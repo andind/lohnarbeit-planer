@@ -1,6 +1,6 @@
 # Automatische Tests der IM-Programme
 
-Stand 30.11.2026 · Tests v1.0
+Stand 30.11.2026 · Tests v1.1
 
 Die Tests prüfen die heiklen Berechnungen, ohne dass ein Browser oder die Dropbox nötig ist. Sie laden dafür die
 echten Programmdateien, ohne sie zu verändern.
@@ -18,6 +18,8 @@ die Liste, welche Prüfung was erwartet hat.
 | `faktura-rechnung.test.js` | Rechnungsbetrag, MWST je Satz, Rundung auf 5 Rappen, Preise inkl./exkl. MWST, Gutschriften, Rabatte (Position, Block, ganze Rechnung), Steuerart und Urproduzent |
 | `faktura-qr.test.js` | QR-Referenz mit Prüfziffer (SIX-Beispiel), IBAN/QR-IBAN, Zeilen des Zahlteils (SPC 0200), Swico-Rechnungsinformationen, QR-Code |
 | `faktura-buchung.test.js` | Beleg-Nr. für AgroOffice, zulässige Konten, Aufteilung von Voll-, Teil- und Überzahlungen, Buchungen über Konto 1090 mit MWST-Codes, XML-Export, Mahngebühren, Datenabgleich zwischen Geräten |
+| `dropbox-abgleich.test.js` | Dropbox-Anmeldung und Abgleich von IM-Verwaltung, IM-Vermietung und IM-Faktura (ganze Programme geladen) gegen eine nachgebildete Dropbox: zwei Geräte speichern abwechselnd, Konflikt beim gleichzeitigen Speichern, neuere Änderung gewinnt, Erneuern und Übernehmen der Anmeldung, Abmelden, Dateien/Ordner lesen, schreiben, löschen |
+| `dropbox-ersatz.js` | nachgebildete Dropbox im Speicher (ohne Netz) |
 | `umgebung.js` | lädt die Programmdateien in eine Testumgebung |
 | `pruefen.js` | führt alle Tests aus und zeigt das Ergebnis |
 

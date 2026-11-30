@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 
-function browserErsatz() {
+function browserErsatz(o = {}) {
   const store = new Map();
   const localStorage = {
     getItem: k => store.has(k) ? store.get(k) : null,
@@ -22,6 +22,10 @@ function browserErsatz() {
     addEventListener() { }, removeEventListener() { }, querySelector: () => null, querySelectorAll: () => [],
     getElementById: () => null, createElement: () => el(), createElementNS: () => el()
   };
+  if (o.dom) { // ganze Programme laden: jedes gesuchte Element «existiert» (Platzhalter, der alles schluckt)
+    document.querySelector = () => el(); document.getElementById = () => el();
+  }
+  const Beobachter = class { observe() { } disconnect() { } unobserve() { } };
   const ctx = {
     console, localStorage, sessionStorage: localStorage, document, navigator: { userAgent: 'node', onLine: true },
     location: { origin: 'http://localhost', href: 'http://localhost/lohnarbeit-planer/', pathname: '/lohnarbeit-planer/', protocol: 'http:', search: '', hash: '' },
@@ -30,6 +34,7 @@ function browserErsatz() {
     fetch: () => Promise.reject(new Error('kein Netz im Test')),
     TextEncoder, TextDecoder, URL, URLSearchParams, Blob: globalThis.Blob, crypto: globalThis.crypto, Intl, structuredClone,
     matchMedia: () => ({ matches: false, addEventListener() { } }), getComputedStyle: () => ({}), requestAnimationFrame: () => 0,
+    MutationObserver: Beobachter, ResizeObserver: Beobachter, IntersectionObserver: Beobachter,
     indexedDB: { open: () => ({}) }, innerWidth: 1400, innerHeight: 900, devicePixelRatio: 1
   };
   ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx;
@@ -37,8 +42,9 @@ function browserErsatz() {
 }
 
 /* lade(['config.js', …]) → Objekt mit get('name') für jede oberste Deklaration der geladenen Dateien */
-function lade(dateien) {
-  const ctx = vm.createContext(browserErsatz());
+function lade(dateien, o = {}) {
+  const ctx = vm.createContext(browserErsatz(o));
+  if (o.fetch) ctx.fetch = o.fetch;
   for (const d of dateien) {
     const f = path.join(ROOT, d);
     vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: d });

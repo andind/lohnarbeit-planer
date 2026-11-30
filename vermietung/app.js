@@ -2,7 +2,7 @@
    Eigenständige Web-App (ohne Fremdbibliotheken). Daten lokal im Browser + Abgleich mit Dropbox (eigene Datei). */
 'use strict';
 
-const APP_VERSION = '1.26', APP_STAND = '25.11.2026';
+const APP_VERSION = '1.27', APP_STAND = '30.11.2026';
 const CFG = Object.assign({ appKey: '', dataPath: '/vermietung.json' }, window.APP_CONFIG || {});
 const COLL = ['kunden', 'maschinen', 'einsaetze', 'einstellungen'];
 const EINHEITEN = ['ha', 'h'];
@@ -95,132 +95,22 @@ function sameData(a, b) {
   });
 }
 
-/* ================= Dropbox-Anmeldung (OAuth 2.0 + PKCE, ohne Server) ================= */
-const Auth = {
-  configured() { return /^[a-z0-9]{8,30}$/i.test(CFG.appKey || ''); },
-  redirectUri() { return location.origin + location.pathname.replace(/index\.html$/, ''); },
-  tokens() { return imTokUebernehmen('mv_tok'); }, // v1.25: Anmeldung mit den anderen IM-Programmen geteilt
-  hasSession() { const t = this.tokens(); return !!(t && (t.refresh || t.access)); },
-  b64url(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
-  async login() {
-    if (!this.configured()) { toast('Zuerst den App-Key in config.js eintragen.'); return; }
-    if (!window.crypto?.subtle) { toast('Anmeldung nur über https möglich.'); return; }
-    const verifier = this.b64url(crypto.getRandomValues(new Uint8Array(48)));
-    const challenge = this.b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-    const state = this.b64url(crypto.getRandomValues(new Uint8Array(16)));
-    lsJson('mv_pkce', { verifier, state });
-    const p = new URLSearchParams({ client_id: CFG.appKey, response_type: 'code', redirect_uri: this.redirectUri(), state, code_challenge: challenge, code_challenge_method: 'S256', token_access_type: 'offline' });
-    location.assign(`https://www.dropbox.com/oauth2/authorize?${p}`);
-  },
-  async handleRedirect() {
-    const q = new URLSearchParams(location.search);
-    if (!q.has('code') && !q.has('error')) return;
-    history.replaceState(null, '', this.redirectUri());
-    const msp = lsJson('mv_mspkce'); if (msp && msp.state === q.get('state')) return MS.handleRedirect(q, msp); // Microsoft-Anmeldung
-    if (q.has('error')) { toast('Anmeldung abgebrochen: ' + (q.get('error_description') || q.get('error')), 6000); return; }
-    const pk = lsJson('mv_pkce'); ls('mv_pkce', null);
-    if (!pk || pk.state !== q.get('state')) { toast('Anmeldung ungültig – bitte nochmals versuchen.'); return; }
-    const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: CFG.appKey, grant_type: 'authorization_code', code: q.get('code'), redirect_uri: this.redirectUri(), code_verifier: pk.verifier }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) { toast('Anmeldung fehlgeschlagen: ' + (j.error_description || j.error || r.status), 8000); return; }
-    this.store(j);
-    try { const me = await (await fetch('https://api.dropboxapi.com/2/users/get_current_account', { method: 'POST', headers: { Authorization: 'Bearer ' + j.access_token } })).json(); ls('mv_user', me.name?.display_name || me.email || ''); } catch {}
-    toast('Mit Dropbox verbunden');
-  },
-  store(j) { lsJson('mv_tok', { access: j.access_token, refresh: j.refresh_token || this.tokens()?.refresh, exp: Date.now() + (j.expires_in || 3600) * 1000 }); },
-  async token() {
-    const t = this.tokens(); if (!t) return null;
-    if (t.access && t.exp - 120000 > Date.now()) return t.access;
-    if (!t.refresh) return null;
-    const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: CFG.appKey, grant_type: 'refresh_token', refresh_token: t.refresh }) });
-    if (r.status === 400 || r.status === 401) { imTokUngueltig(t); ls('mv_tok', null); return this.tokens() ? this.token() : null; }
-    if (!r.ok) throw new Error('Dropbox nicht erreichbar (' + r.status + ')');
-    const j = await r.json(); this.store(j); return j.access_token;
-  },
-  async logout() {
-    const t = this.tokens();
-    if (t?.access && navigator.onLine) { try { await fetch('https://api.dropboxapi.com/2/auth/token/revoke', { method: 'POST', headers: { Authorization: 'Bearer ' + t.access } }); } catch {} }
-    imTokAbmelden(); ls('mv_user', null); Sync.setState('login'); App.render();
+/* ================= Dropbox: Anmeldung, Dateizugriff, Abgleich =================
+   Gemeinsamer Code in gemeinsam/im-basis.js (imDropbox/imSync, seit v1.27 / IM_BASIS 4) – hier nur, was die IM-Vermietung anders macht. */
+const { Auth, Drive } = imDropbox({
+  pre: 'mv', datei: '/vermietung.json',
+  nachAbmelden: () => { Sync.setState('login'); App.render(); },
+  async vorRedirect(q) { // Rückkehr von der Microsoft-Anmeldung (Formular-Excel), erkannt am state
+    const msp = lsJson('mv_mspkce'); if (!msp || msp.state !== q.get('state')) return false;
+    await MS.handleRedirect(q, msp); return true;
   }
-};
-const Drive = {
-  path() { const p = (CFG.dataPath || '/vermietung.json').trim(); return p.startsWith('/') ? p : '/' + p; },
-  async req(url, opt = {}) {
-    const t = await Auth.token(); if (!t) { const e = new Error('Bitte bei Dropbox anmelden'); e.auth = true; throw e; }
-    opt.headers = Object.assign({}, opt.headers, { Authorization: 'Bearer ' + t });
-    const r = await fetch(url, Object.assign({ method: 'POST', cache: 'no-store' }, opt));
-    if (r.status === 401) { ls('mv_tok', null); const e = new Error('Bitte bei Dropbox anmelden'); e.auth = true; throw e; }
-    return r;
-  },
-  async errSummary(r) { try { return (await r.json()).error_summary || ''; } catch { return ''; } },
-  async load() {
-    const r = await this.req('https://api.dropboxapi.com/2/files/get_metadata', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: this.path() }) });
-    if (r.status === 409) { const s = await this.errSummary(r); if (s.includes('not_found')) return { data: null, etag: null }; throw new Error('Dropbox: ' + s); }
-    if (!r.ok) throw new Error('Dropbox: Laden fehlgeschlagen (' + r.status + ')');
-    const meta = await r.json();
-    const r2 = await this.req('https://content.dropboxapi.com/2/files/download', { headers: { 'Dropbox-API-Arg': dbxArg({ path: 'rev:' + meta.rev }) } });
-    if (!r2.ok) throw new Error('Dropbox: Laden fehlgeschlagen (' + r2.status + ')');
-    return { data: JSON.parse((await r2.text()) || '{}'), etag: meta.rev };
-  },
-  async loadPath(path) { // fremde Datei nur lesen (IM-Faktura /faktura.json)
-    const r = await this.req('https://content.dropboxapi.com/2/files/download', { headers: { 'Dropbox-API-Arg': dbxArg({ path }) } });
-    if (r.status === 409) return null;
-    if (!r.ok) throw new Error('Dropbox: Laden fehlgeschlagen (' + r.status + ')');
-    return JSON.parse((await r.text()) || '{}');
-  },
-  async writeJson(path, obj) { // Übergabe an IM-Faktura (/faktura-eingang/<id>.json)
-    const r = await this.req('https://content.dropboxapi.com/2/files/upload', { headers: { 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': dbxArg({ path, mode: 'overwrite', mute: true }) }, body: JSON.stringify(obj) });
-    if (!r.ok) throw new Error('Dropbox ' + r.status);
-  },
-  async save(data, rev) {
-    const arg = { path: this.path(), mode: rev ? { '.tag': 'update', update: rev } : 'add', autorename: false, mute: true };
-    const r = await this.req('https://content.dropboxapi.com/2/files/upload', { headers: { 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': dbxArg(arg) }, body: JSON.stringify(data) });
-    if (r.status === 409) { const s = await this.errSummary(r); const e = new Error('Dropbox: ' + s); if (s.includes('conflict')) e.conflict = true; throw e; }
-    if (!r.ok) throw new Error('Dropbox: Speichern fehlgeschlagen (' + r.status + ')');
-    return (await r.json()).rev;
-  }
-};
-const Sync = {
-  state: 'idle', last: null, err: '', timer: null, running: false, again: false,
-  schedule(ms = 1500) { ls('mv_dirty', '1'); this.setState(); clearTimeout(this.timer); this.timer = setTimeout(() => this.run(), ms); },
-  setState(s) {
-    if (s) this.state = s;
-    const dirty = !!ls('mv_dirty'); let cls = '', txt = '';
-    if (!Auth.configured()) { cls = 'warn'; txt = 'Nur lokal'; }
-    else if (!Auth.hasSession() || this.state === 'login') { cls = 'warn'; txt = 'Anmelden'; }
-    else if (this.state === 'busy') { cls = 'busy'; txt = 'Synchronisiere…'; }
-    else if (!navigator.onLine || this.state === 'offline') { cls = 'warn'; txt = dirty ? 'Offline – lokal gespeichert' : 'Offline'; }
-    else if (this.state === 'error') { cls = 'err'; txt = 'Sync-Fehler'; }
-    else if (dirty) { cls = 'busy'; txt = 'Ungespeichert'; }
-    else if (this.last) { cls = 'ok'; txt = 'Dropbox ' + this.last.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }); }
-    else txt = 'Dropbox';
-    $('#syncDot').className = 'dot ' + cls; $('#syncText').textContent = txt; $('#syncBtn').title = this.err || 'Jetzt synchronisieren';
-  },
-  async run() {
-    if (this.running) { this.again = true; return; }
-    if (!Auth.configured() || !Auth.hasSession()) { this.setState(); return; }
-    if (!navigator.onLine) { this.setState('offline'); return; }
-    this.running = true; this.err = ''; this.setState('busy');
-    try {
-      for (let i = 0; i < 4; i++) {
-        const remote = await Drive.load();
-        if (remote.data) {
-          const merged = mergeData(Store.data, remote.data), changed = !sameData(merged, Store.data);
-          Store.data = merged; Store.save();
-          if (changed && !App.busy()) App.render();
-          if (sameData(merged, remote.data)) break;
-        }
-        try { await Drive.save(Store.data, remote.etag); break; } catch (e) { if (!e.conflict || i === 3) throw e; }
-      }
-      ls('mv_dirty', null); this.last = new Date(); this.setState('ok');
-      if (Date.now() - (FK.last || 0) > 4 * 60 * 1000) FK.sync({ quiet: true });
-    } catch (e) {
-      this.err = e.message || String(e); this.setState(e.auth ? 'login' : (navigator.onLine ? 'error' : 'offline'));
-    } finally { this.running = false; if (this.again) { this.again = false; this.run(); } }
-  }
-};
+});
+const Sync = imSync({
+  pre: 'mv', Auth, Drive,
+  daten: () => Store.data,
+  uebernehmen(merged, changed) { Store.data = merged; Store.save(); if (changed && !App.busy()) App.render(); },
+  danach() { if (Date.now() - (FK.last || 0) > 4 * 60 * 1000) FK.sync({ quiet: true }); } // Kunden aus IM-Faktura
+});
 
 /* ================= Kunden aus IM-Faktura (v1.15) =================
    Die Kunden werden in IM-Faktura verwaltet (/faktura.json, nur lesen). Hier werden sie übernommen und verknüpft (k.fkId):
