@@ -2,11 +2,11 @@
 /* Dropbox-Anmeldung, Dateizugriff und Abgleich (gemeinsam/im-basis.js: imDropbox/imSync) – für IM-Verwaltung,
    IM-Vermietung und IM-Faktura je mit dem echten, vollständig geladenen Programm gegen eine nachgebildete Dropbox.
    Zwei «Geräte» = zwei getrennte Testumgebungen mit derselben Dropbox. */
-const { lade } = require('./umgebung.js');
+const { lade, IMV_DATEIEN } = require('./umgebung.js');
 const { dropboxErsatz } = require('./dropbox-ersatz.js');
 
 const PROGRAMME = [
-  { name: 'IM-Verwaltung', pre: 'lp', datei: '/planung.json', dateien: ['config.js', 'gemeinsam/im-basis.js', 'app.js', 'kulturen.js', 'betrieb.js'] },
+  { name: 'IM-Verwaltung', pre: 'lp', datei: '/planung.json', dateien: ['config.js', 'gemeinsam/im-basis.js', ...IMV_DATEIEN] },
   { name: 'IM-Vermietung', pre: 'mv', datei: '/vermietung.json', dateien: ['vermietung/config.js', 'gemeinsam/im-basis.js', 'vermietung/app.js'] },
   { name: 'IM-Faktura', pre: 'mf', datei: '/faktura.json', dateien: ['faktura/config.js', 'gemeinsam/im-basis.js', 'faktura/qr.js', 'faktura/lib.js', 'faktura/app.js', 'faktura/druck.js', 'faktura/import.js', 'faktura/buchung.js', 'faktura/eingang.js', 'faktura/ansichten.js'] }
 ];

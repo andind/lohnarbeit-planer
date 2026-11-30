@@ -59,4 +59,7 @@ function ladeFaktura() {
   return U;
 }
 
-module.exports = { lade, ladeFaktura, ROOT };
+/* IM-Verwaltung: Programmdateien in der Reihenfolge von index.html (ohne config.js und im-basis.js) – aus index.html gelesen */
+const IMV_DATEIEN = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="([^"?]+)"/g)].map(m => m[1]).filter(f => !/config\.js|im-basis/.test(f));
+
+module.exports = { lade, ladeFaktura, IMV_DATEIEN, ROOT };
