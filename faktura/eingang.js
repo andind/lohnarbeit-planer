@@ -9,22 +9,7 @@ const EIN_PATH = '/faktura-eingang';
 const DEF_EIN = { artPsm: '52', artMiete: '100', mwstArbeit: 2.6 };
 const einCfg = () => Object.assign({}, DEF_EIN, Store.cfg().ein || {});
 
-Object.assign(Drive, {
-  async listFolder(path) {
-    const r = await this.req('https://api.dropboxapi.com/2/files/list_folder', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
-    if (r.status === 409) return [];
-    if (!r.ok) throw new Error('Dropbox: Ordner ' + path + ' nicht lesbar (' + r.status + ')');
-    let j = await r.json(), out = j.entries || [];
-    while (j.has_more) {
-      const r2 = await this.req('https://api.dropboxapi.com/2/files/list_folder/continue', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cursor: j.cursor }) });
-      if (!r2.ok) break; j = await r2.json(); out = out.concat(j.entries || []);
-    }
-    return out;
-  },
-  async deletePath(path) {
-    await this.req('https://api.dropboxapi.com/2/files/delete_v2', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
-  }
-});
+// Drive.listFolder / Drive.deletePath: seit v1.46 in gemeinsam/im-basis.js (imDropbox)
 
 /* ---------- Beilagen (mehrere pro Rechnung, gleicher Titel wird zusammengeführt) ---------- */
 // Beilage als Tabelle (cols/rows) oder – seit v1.14 – als Original-Ausdruck des Absender-Programms (html + css, 1:1 wie dort gedruckt)

@@ -1,5 +1,5 @@
 'use strict';
-/* Prüfprogramm der IM-Programme (Tests v1.0, 30.11.2026)
+/* Prüfprogramm der IM-Programme (Tests v1.1, 30.11.2026)
    Aufruf:  node tests/pruefen.js          → alle Dateien tests/*.test.js
             node tests/pruefen.js faktura  → nur Dateien, deren Name «faktura» enthält
    Ergebnis: Liste aller Prüfungen, am Schluss Anzahl ok/fehlerhaft. Bei einem Fehler endet das Programm mit Code 1. */
@@ -19,11 +19,13 @@ const filter = process.argv[2] || '';
 const dateien = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js') && f.includes(filter)).sort();
 for (const f of dateien) { gruppe = f.replace('.test.js', ''); require(path.join(__dirname, f)); }
 
-let ok = 0, fehler = 0, letzte = '';
-for (const t of T) {
-  if (t.gruppe !== letzte) { console.log(`\n■ ${t.gruppe}`); letzte = t.gruppe; }
-  try { t.fn(); ok++; console.log(`  ✓ ${t.name}`); }
-  catch (e) { fehler++; console.log(`  ✗ ${t.name}\n      ${String(e.message).split('\n').slice(0, 6).join('\n      ')}`); }
-}
-console.log(`\n${ok} Prüfungen in Ordnung, ${fehler} fehlerhaft (${dateien.length} Testdateien).`);
-process.exit(fehler ? 1 : 0);
+(async () => { // Prüfungen dürfen auch async sein (Dropbox-Abgleich)
+  let ok = 0, fehler = 0, letzte = '';
+  for (const t of T) {
+    if (t.gruppe !== letzte) { console.log(`\n■ ${t.gruppe}`); letzte = t.gruppe; }
+    try { await t.fn(); ok++; console.log(`  ✓ ${t.name}`); }
+    catch (e) { fehler++; console.log(`  ✗ ${t.name}\n      ${String(e.message).split('\n').slice(0, 6).join('\n      ')}`); }
+  }
+  console.log(`\n${ok} Prüfungen in Ordnung, ${fehler} fehlerhaft (${dateien.length} Testdateien).`);
+  process.exit(fehler ? 1 : 0);
+})();

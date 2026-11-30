@@ -79,12 +79,12 @@ input[type=text] { font:inherit; font-size:15px; padding:8px 10px; border:1px so
 </main>
 <div id="toast"></div>
 <script src="config.js"></script>
-<script src="../gemeinsam/im-basis.js?v=3"></script>
+<script src="../gemeinsam/im-basis.js?v=4"></script>
 <script>
 'use strict';
 /* IM-Programme – Startseite. Zeigt alle Programme mit Version und Kennzahlen, Hinweise und den Sicherungsstand.
    Nur lesen: ändert keine Daten. Jedes Programm bleibt auch direkt über seine eigene Adresse erreichbar. */
-const VERSION = '1.2', STAND = '25.11.2026';
+const VERSION = '1.3', STAND = '30.11.2026';
 const CFG = window.APP_CONFIG || {}, TOK = 'imstart_tok', PKCE = 'imstart_pkce', CACHE_KEY = 'imstart_cache', NAS_KEY = 'imstart_nas';
 const API = 'https://api.dropboxapi.com/2/', CONTENT = 'https://content.dropboxapi.com/2/';
 const PROG = [
