@@ -33,7 +33,7 @@ function browserErsatz(o = {}) {
     setTimeout: () => 0, clearTimeout() { }, setInterval: () => 0, clearInterval() { },
     fetch: () => Promise.reject(new Error('kein Netz im Test')),
     TextEncoder, TextDecoder, URL, URLSearchParams, Blob: globalThis.Blob, crypto: globalThis.crypto, Intl, structuredClone,
-    matchMedia: () => ({ matches: false, addEventListener() { } }), getComputedStyle: () => ({}), requestAnimationFrame: () => 0,
+    matchMedia: () => ({ matches: false, addEventListener() { } }), scrollTo() { }, scrollBy() { }, print() { }, open: () => null, alert() { }, confirm: () => false, getComputedStyle: () => ({}), requestAnimationFrame: () => 0,
     MutationObserver: Beobachter, ResizeObserver: Beobachter, IntersectionObserver: Beobachter,
     indexedDB: { open: () => ({}) }, innerWidth: 1400, innerHeight: 900, devicePixelRatio: 1
   };
@@ -45,6 +45,7 @@ function browserErsatz(o = {}) {
 function lade(dateien, o = {}) {
   const ctx = vm.createContext(browserErsatz(o));
   if (o.fetch) ctx.fetch = o.fetch;
+  if (o.stumm) ctx.console = { log() { }, info() { }, warn() { }, error() { }, debug() { } }; // Meldungen der Programme (z. B. beim Start ohne Netz) unterdrücken
   for (const d of dateien) {
     const f = path.join(ROOT, d);
     vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: d });
