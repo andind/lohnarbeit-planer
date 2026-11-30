@@ -1,0 +1,24 @@
+# Automatische Tests der IM-Programme
+
+Stand 30.11.2026 · Tests v1.0
+
+Die Tests prüfen die heiklen Berechnungen, ohne dass ein Browser oder die Dropbox nötig ist. Sie laden dafür die
+echten Programmdateien, ohne sie zu verändern.
+
+```
+node tests/pruefen.js            alle Tests
+node tests/pruefen.js faktura    nur IM-Faktura
+```
+
+Voraussetzung: Node.js (ab Version 18). Am Schluss steht «… Prüfungen in Ordnung, 0 fehlerhaft». Bei einem Fehler zeigt
+die Liste, welche Prüfung was erwartet hat.
+
+| Datei | Prüft |
+|---|---|
+| `faktura-rechnung.test.js` | Rechnungsbetrag, MWST je Satz, Rundung auf 5 Rappen, Preise inkl./exkl. MWST, Gutschriften, Rabatte (Position, Block, ganze Rechnung), Steuerart und Urproduzent |
+| `faktura-qr.test.js` | QR-Referenz mit Prüfziffer (SIX-Beispiel), IBAN/QR-IBAN, Zeilen des Zahlteils (SPC 0200), Swico-Rechnungsinformationen, QR-Code |
+| `faktura-buchung.test.js` | Beleg-Nr. für AgroOffice, zulässige Konten, Aufteilung von Voll-, Teil- und Überzahlungen, Buchungen über Konto 1090 mit MWST-Codes, XML-Export, Mahngebühren, Datenabgleich zwischen Geräten |
+| `umgebung.js` | lädt die Programmdateien in eine Testumgebung |
+| `pruefen.js` | führt alle Tests aus und zeigt das Ergebnis |
+
+Die Sollwerte in den Tests sind von Hand gerechnet. Ändert sich eine Berechnung bewusst, wird der Test mit Begründung angepasst.
