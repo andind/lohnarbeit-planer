@@ -124,6 +124,7 @@ Führt die Docs «Entstehungsgeschichte» und «Programmbeschrieb» nach, prüft
 - Karte im Detail (swisstopo-WMTS, ohne Bibliothek) mit virtueller Feldgrenze und Vermessung zum Vergleich; «⬇ Als GeoJSON speichern».
 - **Doppelt gelieferte Arbeitsgänge** (gleiche Art, Beginn, Ende, Kunde, Feld): `jdbApply` behält einen (Bedeckung > Grenze > abgerechnet). **Arbeitsgang korrigieren** (Kunde/Feld/Kultur) nur in der IMV (`jdkorr-<opId>`, jede Änderung mit Rückfrage), MyJohnDeere bleibt unverändert.
 - **Verknüpfte Einträge** (v164): mehrere Aufträge/Arbeitsgänge desselben Kunden = ein Eintrag (`abgrp-<id>`), Flächen/Stunden summiert; die 1:1-Verknüpfung `o.jdLink` bleibt daneben.
+- Neuzeichnen derselben Ansicht (`App.render`, z. B. Ankreuzen in Bericht/Abrechnung) behält die Scroll-Lage von `.dscroll`/`.dfit`/`.tscroll` und der Seite (v167); nur beim Wechsel der Ansicht beginnt sie oben.
 - «Als abgerechnet markieren» / «Wieder offen» immer mit Rückfrage (`abrFrage`). Spritzen › Abrechnung fragt nach Druck/CSV, ob erledigte Aufträge «verrechnet» werden.
 
 ### IM-Verwaltung → IM-Faktura

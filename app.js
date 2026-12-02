@@ -5,7 +5,7 @@
 'use strict';
 
 // Version (bei jedem Update erhöhen – gleich wie CACHE in sw.js und VERSION im NAS-Dienst)
-const APP_VERSION = '166', APP_STAND = '30.11.2026';
+const APP_VERSION = '167', APP_STAND = '02.12.2026';
 const CFG = Object.assign({ appKey: '', dataPath: '/planung.json' }, window.APP_CONFIG || {});
 const COLL = ['kunden', 'maschinen', 'auftraege', 'einstellungen', 'parzellen', 'produkte', 'felder']; // v161: «personal» und «pausen» entfernt (kein Modul Fahrer/Pausen)
 const STATUS = { offen: 'Offen', geplant: 'Geplant', erledigt: 'Erledigt', verrechnet: 'Verrechnet' };
@@ -506,10 +506,17 @@ const App = {
     document.body.classList.toggle('fs-plan', (this.fs && this.view === 'plan') || (this.view === 'jdbericht' && !!(this.jdb && this.jdb.fs)) || (this.view === 'abrechnung' && !!(this.abr && this.abr.fs)));
     if (fresh) $('#toolbar').innerHTML = v.toolbar();
     if (v.refreshToolbar) v.refreshToolbar();
+    // v167: Scroll-Lage der Tabellen und der Seite beim Neuzeichnen derselben Ansicht behalten (z. B. Ankreuzen in Bericht/Abrechnung)
+    const SCR = '.dscroll, .dfit, .tscroll', keep = !fresh ? { y: window.scrollY, x: window.scrollX, el: $$('#content ' + SCR.replace(/, /g, ', #content ')).map(e => [e.scrollTop, e.scrollLeft]) } : null;
     $('#content').innerHTML = v.content();
     vzApply();
     if (v.after) v.after();
     dfitUpd(); dfitObserve();
+    if (keep) {
+      const els = $$('#content ' + SCR.replace(/, /g, ', #content '));
+      if (els.length === keep.el.length) els.forEach((e, i) => { const [t, l] = keep.el[i]; if (t) e.scrollTop = t; if (l) e.scrollLeft = l; });
+      if (keep.y || keep.x) window.scrollTo(keep.x, keep.y);
+    }
     stickyUpd();
     renderSelbar();
     hdrUpdate();
