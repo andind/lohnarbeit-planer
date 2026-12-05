@@ -126,7 +126,7 @@ function edPaper(r) {
   }).join('');
   return `<div class="edpaper">
     <div class="edhead">
-      <div class="edadr edclick" data-act="edKopf" data-f="kunde" title="Kunde wählen oder ändern">${k ? adrBlock(k) : '<span class="edempty">＋ Kunde wählen</span>'}
+      <div class="edadr edclick" data-act="edKopf" data-f="kunde" title="Kunde wählen oder ändern">${k ? adrBlock(k) : '<span class="edempty">＋ Kunde wählen oder Adresse einfügen</span>'}
         ${k && !kAdrOk(k) ? '<div class="hint warn">Adresse unvollständig – <a href="#" data-act="edEditK">ergänzen</a></div>' : ''}</div>
       <div class="edmeta edclick" data-act="edKopf" data-f="datum" title="Datum, Zahlungsfrist ändern">${esc(c.ort ? c.ort + ', ' : '')}${fmtDate(r.datum)}<div class="small muted">Zahlbar innert ${esc(r.frist ?? c.frist)} Tagen</div>${r.betreff ? `<div class="small muted" title="Betreff – intern, wird nicht gedruckt">🔒 ${esc(r.betreff)}</div>` : ''}</div>
     </div>
@@ -143,7 +143,9 @@ function edPaper(r) {
 // Kopfdaten bearbeiten (Kunde, Datum, Frist, Titel, Periode, Betreff, Texte)
 function kopfDialog(fokus) {
   const r = App.ed, c = Store.cfg(), pe = periode(r) || {};
-  openDlg('Rechnung – Kopf und Texte', `<div class="edgrid">
+  openDlg('Rechnung – Kopf und Texte', `<label class="fld"><span>Adresse einfügen <span class="muted small">– eine Zeile, z. B. aus Excel kopiert: Anrede, Name, Vorname, Strasse Nr., PLZ, Ort, E-Mail (mit Tabulator getrennt)</span></span>
+      <div class="row"><textarea class="input" name="adrpaste" rows="1" style="flex:1;resize:none" placeholder="Herrn ⇥ Gygax ⇥ Urs ⇥ Schüpberg 143 ⇥ 3054 ⇥ Schüpfen ⇥ name@mail.ch"></textarea><button type="button" class="btn" id="kpAdr">📋 Übernehmen</button></div></label>
+    <div class="edgrid">
       <label class="fld"><span>Kunde</span><div class="row"><select class="input" name="kunde">${optList(kundenSorted().filter(x => x.aktiv !== false || x.id === r.kunde).map(x => [x.id, kLabel(x)]), r.kunde, '– Kunde wählen –')}</select><button type="button" class="btn" data-act="edNewK" title="Neuer Kunde">＋</button>${r.kunde ? '<button type="button" class="btn" data-act="edEditK" title="Adresse bearbeiten">✎</button>' : ''}</div></label>
       <label class="fld"><span>Datum</span><input class="input" type="date" name="datum" value="${esc(r.datum)}"></label>
       <label class="fld"><span>Zahlungsfrist (Tage)</span><input class="input" type="number" min="0" name="frist" value="${esc(r.frist ?? c.frist)}"></label>
@@ -155,12 +157,41 @@ function kopfDialog(fokus) {
     <label class="fld"><span>Text über den Positionen</span><textarea class="input" name="textOben" rows="2">${esc(r.textOben || '')}</textarea></label>
     <label class="fld"><span>Text unter den Positionen</span><textarea class="input" name="textUnten" rows="2">${esc(r.textUnten || '')}</textarea></label>`,
     `<button class="btn" value="back" formnovalidate>Abbrechen</button><span class="spacer"></span><button class="btn primary" value="ok">✓ Übernehmen</button>`, { onSubmit: (fd, btn) => {
-      if (btn === 'ok') { const kAlt = r.kunde; ['kunde', 'datum', 'titel', 'perVon', 'perBis', 'betreff', 'textOben', 'textUnten'].forEach(f => r[f] = String(fd.get(f) ?? '').trim());
-        r.frist = fd.get('frist') === '' ? null : +fd.get('frist');
-        if (r.kunde !== kAlt) { const kk = kunde(r.kunde); if (kk && kk.frist != null && !r.nr) r.frist = kk.frist; } }
+      if (btn === 'ok') { kopfLesen(fd); if (String(fd.get('adrpaste') || '').trim() && !r.kunde) { kopfAdresse(String(fd.get('adrpaste'))); return false; } }
       rechnungDialog(null, { keep: true }); return false; } });
   App.dlgBack = () => rechnungDialog(null, { keep: true });
+  const ta = $('#dlgForm [name=adrpaste]'), los = () => { const v = ta.value.trim(); if (v) { kopfLesen(new FormData($('#dlgForm'))); kopfAdresse(v); } };
+  ta.addEventListener('paste', () => setTimeout(los, 30));
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); los(); } });
+  $('#kpAdr').addEventListener('click', los);
   setTimeout(() => { const f = $(`#dlgForm [name="${fokus || 'kunde'}"]`); if (f) f.focus(); }, 40);
+}
+function kopfLesen(fd) {
+  const r = App.ed, kAlt = r.kunde;
+  ['kunde', 'datum', 'titel', 'perVon', 'perBis', 'betreff', 'textOben', 'textUnten'].forEach(f => r[f] = String(fd.get(f) ?? '').trim());
+  r.frist = fd.get('frist') === '' ? null : +fd.get('frist');
+  if (r.kunde !== kAlt) kundeSetzen(r, kunde(r.kunde));
+}
+function kundeSetzen(r, kk) { if (!kk) return; r.kunde = kk.id; if (kk.frist != null && !r.nr) r.frist = kk.frist; }
+// v1.47: eingefügte Adresse → bestehenden Kunden nehmen (gleicher Name) oder neuen Kunden anlegen (Kundenfenster zum Prüfen)
+const adrZeile = k => [k.anrede, k.name, k.zusatz, [k.strasse, k.hausnr].filter(Boolean).join(' '), [k.plz, k.ort].filter(Boolean).join(' '), k.mail].filter(x => String(x || '').trim()).join(', ');
+async function kopfAdresse(txt) {
+  const a = adrParse(txt);
+  if (!a) { await meldung('Die Adresse konnte nicht gelesen werden.\nErwartet wird eine Zeile mit Tabulatoren, z. B.:\nHerrn ⇥ Gygax ⇥ Urs ⇥ Schüpberg 143 ⇥ 3054 ⇥ Schüpfen ⇥ name@mail.ch'); return; }
+  const zurueck = () => rechnungDialog(null, { keep: true }), r = App.ed;
+  const nachSpeichern = k => { kundeSetzen(App.ed, k); zurueck(); };
+  const m = matchKunde('', a.name);
+  if (m) {
+    const ja = await frage(`«${a.name}» ist schon als Kunde erfasst${m.how === 'ähnlich' ? ' (ähnlicher Name)' : ''}:\n${adrZeile(m.k)}${m.k.nr ? ' · Kd-Nr. ' + m.k.nr : ''}\n\nDiesen Kunden für die Rechnung nehmen?`, { ok: 'Ja, diesen Kunden nehmen', nein: 'Nein, neuen Kunden anlegen' });
+    if (ja) {
+      const diff = ['anrede', 'strasse', 'hausnr', 'plz', 'ort', 'mail', 'tel'].filter(f => a[f] && String(a[f]).trim() !== String(m.k[f] || '').trim());
+      if (diff.length && await frage(`Die eingefügte Adresse weicht ab:\n${adrZeile(a)}\n\nAdresse beim Kunden «${m.k.name}» aktualisieren?`, { ok: 'Ja, prüfen und aktualisieren', nein: 'Nein, Adresse lassen' })) {
+        const v = {}; diff.forEach(f => v[f] = a[f]); kundeDialog(m.k.id, { vorlage: v, after: nachSpeichern }); App.dlgBack = zurueck; return;
+      }
+      kundeSetzen(r, m.k); toast(`Kunde ${m.k.name} übernommen`); zurueck(); return;
+    }
+  }
+  kundeDialog(null, { vorlage: a, after: nachSpeichern }); App.dlgBack = zurueck;
 }
 // Position bearbeiten
 function posDialog(i, { neu = false } = {}) {
@@ -504,13 +535,14 @@ function viewStamm() {
     ${L.map(k => `<tr class="click ${k.aktiv === false ? 'off' : ''}" data-act="editK" data-id="${k.id}"><td>${esc(k.nr || '')}</td><td>${esc(k.name)}${k.zusatz ? `<div class="small muted">${esc(k.zusatz)}</div>` : ''}</td><td>${esc([k.strasse, k.hausnr].filter(Boolean).join(' '))}</td>
       <td>${kAdrOk(k) ? esc([k.plz, k.ort].join(' ')) : '<span class="chip warn">Adresse fehlt</span>'}</td><td class="small">${esc([k.mail, k.tel].filter(Boolean).join(' · '))}</td><td>${lk(k)}</td><td class="n">${cnt.get(k.id) || ''}</td></tr>`).join('')}</tbody></table>${L.length ? '' : '<div class="empty">Noch keine Kunden – unter Import übernehmen oder «＋ Kunde»</div>'}</div>` };
 }
-function kundeDialog(id, { after } = {}) {
-  const k = id ? Store.get('kunden', id) : { id: uid(), aktiv: true, land: 'CH' }; if (!k) return;
+function kundeDialog(id, { after, vorlage } = {}) { // vorlage (v1.47): vorausgefüllte Angaben, z. B. aus «Adresse einfügen»
+  const k0 = id ? Store.get('kunden', id) : { id: uid(), aktiv: true, land: 'CH' }; if (!k0) return;
+  const k = Object.assign({}, k0, vorlage || {});
   const used = Store.all('rechnungen').some(r => r.kunde === k.id);
   openDlg(id ? 'Kunde bearbeiten' : 'Neuer Kunde', `
     <div class="two"><label class="fld"><span>Name *</span><input class="input" name="name" value="${esc(k.name || '')}" autofocus required placeholder="Nachname Vorname oder Firma"></label>
       <label class="fld"><span>Kunden-Nr.</span><input class="input" name="nr" value="${esc(k.nr || '')}"></label></div>
-    <label class="fld"><span>Zusatz</span><input class="input" name="zusatz" value="${esc(k.zusatz || '')}" placeholder="z. B. Betriebsgemeinschaft, z. Hd. …"></label>
+    <div class="two" style="grid-template-columns:1fr 3fr"><label class="fld"><span>Anrede</span><input class="input" name="anrede" value="${esc(k.anrede || '')}" placeholder="Herrn, Frau, Familie …"></label><label class="fld"><span>Zusatz</span><input class="input" name="zusatz" value="${esc(k.zusatz || '')}" placeholder="z. B. Betriebsgemeinschaft, z. Hd. …"></label></div>
     <div class="two" style="grid-template-columns:3fr 1fr"><label class="fld"><span>Strasse</span><input class="input" name="strasse" value="${esc(k.strasse || '')}"></label><label class="fld"><span>Nr.</span><input class="input" name="hausnr" value="${esc(k.hausnr || '')}"></label></div>
     <div class="three" style="grid-template-columns:1fr 2fr 1fr"><label class="fld"><span>PLZ *</span><input class="input" name="plz" value="${esc(k.plz || '')}" inputmode="numeric"></label><label class="fld"><span>Ort *</span><input class="input" name="ort" value="${esc(k.ort || '')}"></label><label class="fld"><span>Land</span><input class="input" name="land" value="${esc(k.land || 'CH')}" maxlength="2"></label></div>
     <div class="two"><label class="fld"><span>E-Mail</span><input class="input" type="email" name="mail" value="${esc(k.mail || '')}"></label><label class="fld"><span>Telefon</span><input class="input" name="tel" value="${esc(k.tel || '')}"></label></div>
@@ -524,7 +556,7 @@ function kundeDialog(id, { after } = {}) {
     `${id && !used ? '<button class="btn danger" value="del">Löschen</button>' : ''}<span class="spacer"></span><button class="btn primary" value="ok">Speichern</button>`,
     { onSubmit: async (fd, btn) => {
       if (btn === 'del') { if (!await frage('Kunde löschen?')) return false; Store.remove('kunden', k.id); return; }
-      const x = Object.assign({}, k); ['name', 'nr', 'zusatz', 'strasse', 'hausnr', 'plz', 'ort', 'mail', 'tel', 'bem'].forEach(f => { x[f] = String(fd.get(f) || '').trim(); });
+      const x = Object.assign({}, k); ['name', 'nr', 'anrede', 'zusatz', 'strasse', 'hausnr', 'plz', 'ort', 'mail', 'tel', 'bem'].forEach(f => { x[f] = String(fd.get(f) || '').trim(); });
       x.land = (String(fd.get('land') || 'CH').trim() || 'CH').toUpperCase(); if (fd.get('unlink')) { x.imvIds = []; x.vmId = ''; } x.frist = fd.get('frist') === '' ? null : +fd.get('frist'); x.aktiv = fd.get('aktiv') !== '0';
       if (!x.name) { toast('Name fehlt'); return false; }
       if (!x.hausnr && x.strasse) Object.assign(x, splitStreet(x.strasse));

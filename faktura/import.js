@@ -33,6 +33,27 @@ function matchKunde(nr, name) {
   return null;
 }
 
+/* v1.47: einzelne Adresse aus einer Zeile (z. B. aus Excel kopiert, mit Tabulator getrennt):
+   Anrede, Name, Vorname, Strasse Nr., PLZ, Ort, E-Mail (Telefon optional) – Reihenfolge von Strasse/PLZ/Ort/Mail wird erkannt */
+const ANREDEN = /^(herrn?|frau|familie|fam\.?|firma|herr und frau|eheleute)$/i;
+function adrParse(txt) {
+  const line = String(txt || '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
+  const T = (line.includes('\t') ? line.split('\t') : line.split(/\s*;\s*|\s{2,}/)).map(s => s.trim()).filter(Boolean);
+  if (T.length < 3) return null;
+  const o = {}, take = i => T.splice(i, 1)[0];
+  let i = T.findIndex(s => s.includes('@')); if (i >= 0) o.mail = take(i);
+  i = T.findIndex(s => /^\+?[\d\s\/.-]{9,}$/.test(s) && /\d{3}/.test(s) && !/^\d{4,5}$/.test(s)); if (i >= 0) o.tel = take(i);
+  if (ANREDEN.test(T[0])) o.anrede = take(0);
+  i = T.findIndex(s => /^(?:(?:CH|LI|FL|D)[-\s])?\d{4,5}$/i.test(s));
+  if (i >= 0) { const pl = take(i); const m = /^(CH|LI|FL|D)[-\s]/i.exec(pl); if (m) o.land = m[1].toUpperCase() === 'FL' ? 'LI' : m[1].toUpperCase(); o.plz = pl.replace(/^\D+[-\s]/, ''); if (i < T.length && !/\d/.test(T[i])) o.ort = take(i); }
+  else { i = T.findIndex(s => /^(?:(?:CH|LI|FL|D)[-\s])?\d{4,5}\s+\S/i.test(s)); if (i >= 0) Object.assign(o, splitPlzOrt('', take(i))); }
+  i = T.findIndex(s => /\d/.test(s)); if (i >= 0) Object.assign(o, splitStreet(take(i)));
+  const [nach, vor, ...rest] = T; // Name wie in AgroOffice: «Name Vorname»
+  o.name = [nach, vor].filter(Boolean).join(' ');
+  if (rest.length) o.zusatz = rest.join(', ');
+  return o.name ? o : null;
+}
+
 /* ---------- Kunden übernehmen ---------- */
 const KD_F = [['nr', 'Kunden-Nr.', /^(kd|kunden)?[-\s.]*n(r|o|ummer)\.?$|^kdnr/i], ['name', 'Name', /^(name|nachname|kunde|firma|kundenname)$/i], ['vorname', 'Vorname', /^vorname/i],
   ['zusatz', 'Zusatz', /^(zusatz|adresszusatz|z\.?\s?hd)/i], ['strasse', 'Strasse', /^(strasse|straße|adresse)/i], ['hausnr', 'Hausnummer', /^(haus|nr\.?$|hausnr)/i],
