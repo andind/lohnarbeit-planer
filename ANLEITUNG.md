@@ -7,7 +7,7 @@ Alle nutzen **dieselbe Dropbox-App** (gleicher App key in jeder `config.js`, je 
 |---|---|---|---|---|
 | **Startseite IM-Programme** (alle Programme mit Kennzahlen, Hinweise, Sicherungsstand) | `start/` | v1.3 | keine eigenen (liest nur) | unten |
 | IM-Verwaltung (Planung, Aufträge, Spritzen, Betrieb, Bericht, Abrechnung) | `/` | v166 | `/planung.json` | `3_Dokumentation/IM-Verwaltung_Anleitung.pdf` im Gesamtpaket |
-| IM-Faktura (Rechnungen, QR, Buchungen AgroOffice, **Kunden**) | `faktura/` | v1.46 | `/faktura.json` | `faktura/ANLEITUNG.md` |
+| IM-Faktura (Rechnungen, QR, Buchungen AgroOffice, **Kunden**) | `faktura/` | v1.47 | `/faktura.json` | `faktura/ANLEITUNG.md` |
 | IM-Vermietung (Maschinenvermietung) | `vermietung/` | v1.27 | `/vermietung.json` | `vermietung/ANLEITUNG.md` |
 | IM-Applikationskarten (Rx-Karten, Feldgrenzen) | `applikationskarte/` | v1.33 | `/applikationskarten.json` | `applikationskarte/ANLEITUNG.txt` |
 | IM-Feldbereinigung (Felder/Grenzen im Operations Center aufräumen, nur PC) | `feldbereinigung/` | v1.5 | `/feldbereinigung.json` | `feldbereinigung/ANLEITUNG.txt` |

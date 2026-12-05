@@ -53,6 +53,9 @@ Eigene Daten (`faktura.json` in der Dropbox). Hier werden die **Kunden** aller I
 
 ## Kunden
 - Die Kunden werden **in IM-Faktura verwaltet** (Stammdaten › Kunden).
+- **Adresse einfügen** (Rechnungsentwurf › Adresse antippen): eine Zeile aus Excel o. ä. kopieren – Anrede, Name, Vorname, Strasse Nr., PLZ, Ort, E-Mail,
+  mit Tabulator getrennt – und ins Feld «Adresse einfügen» einfügen. Gibt es den Kunden schon, wird gefragt, ob er genommen (und die Adresse aktualisiert) wird;
+  sonst öffnet sich das Kundenfenster vorausgefüllt zum Prüfen und Speichern.
 - **IM-Vermietung** übernimmt Name, Kd-Nr., Adresse und Status von hier; Neukunden aus dem Import («nur hier») legt IM-Faktura beim ersten Senden an.
 - **IM-Verwaltung**: Kunden bleiben aus MyJohnDeere. Stammdaten › «🔗 IM-Verwaltung verknüpfen» ordnet jedem JD-Kunden den Faktura-Kunden zu
   (ein Faktura-Kunde kann mehrere JD-Kunden haben). Übergaben werden über diese Verknüpfung zugeordnet, sonst über Kd-Nr./Namen.

@@ -17,6 +17,7 @@ die Liste, welche Prüfung was erwartet hat.
 |---|---|
 | `faktura-rechnung.test.js` | Rechnungsbetrag, MWST je Satz, Rundung auf 5 Rappen, Preise inkl./exkl. MWST, Gutschriften, Rabatte (Position, Block, ganze Rechnung), Steuerart und Urproduzent |
 | `faktura-qr.test.js` | QR-Referenz mit Prüfziffer (SIX-Beispiel), IBAN/QR-IBAN, Zeilen des Zahlteils (SPC 0200), Swico-Rechnungsinformationen, QR-Code |
+| `faktura-adresse.test.js` | Adresse aus einer Zeile einfügen (Anrede, Name, Vorname, Strasse Nr., PLZ, Ort, E-Mail; Telefon, PLZ+Ort in einer Zelle, Land vor der PLZ) |
 | `faktura-buchung.test.js` | Beleg-Nr. für AgroOffice, zulässige Konten, Aufteilung von Voll-, Teil- und Überzahlungen, Buchungen über Konto 1090 mit MWST-Codes, XML-Export, Mahngebühren, Datenabgleich zwischen Geräten |
 | `dropbox-abgleich.test.js` | Dropbox-Anmeldung und Abgleich von IM-Verwaltung, IM-Vermietung und IM-Faktura (ganze Programme geladen) gegen eine nachgebildete Dropbox: zwei Geräte speichern abwechselnd, Konflikt beim gleichzeitigen Speichern, neuere Änderung gewinnt, Erneuern und Übernehmen der Anmeldung, Abmelden, Dateien/Ordner lesen, schreiben, löschen |
 | `programme-start.test.js` | Jedes Programm startet mit allen Dateien in der Reihenfolge seiner index.html, jede Ansicht lässt sich aufbauen (IM-Verwaltung: alle Ansichten, Spritzen- und Stammdaten-Reiter); jede Datei steht in index.html und sw.js; gleiche Version des gemeinsamen Codes überall; Startseite kennt alle Programme |
