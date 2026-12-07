@@ -174,7 +174,7 @@ dialog h3{font:700 18px var(--display);letter-spacing:.03em;text-transform:upper
 <div class="app">
 <aside>
   <header class="top">
-    <div><h1><a href="../start/" title="Alle IM-Programme (Startseite)" style="color:inherit;text-decoration:none">⌂</a> IM-Applikationskarten</h1><span class="ver">v1.33 · by Andreas Indermühle</span></div>
+    <div><h1><a href="../start/" title="Alle IM-Programme (Startseite)" style="color:inherit;text-decoration:none">⌂</a> IM-Applikationskarten</h1><span class="ver">v1.34 · by Andreas Indermühle</span></div>
     <div class="row">
       <button id="bInstall" class="pri" hidden title="Als App auf diesem Gerät installieren">App installieren</button>
       <button id="bNeu" class="ghost" title="Neue Karte beginnen">Neu</button>
@@ -318,12 +318,12 @@ dialog h3{font:700 18px var(--display);letter-spacing:.03em;text-transform:upper
     </div>
     <div id="orIdx" hidden style="display:flex;flex-direction:column;gap:8px">
       <div class="grid2">
-        <label class="f">Grünindex<select id="orIdxSel"><option value="ExG">ExG (robust)</option><option value="VARI">VARI</option><option value="GLI">GLI</option></select></label>
+        <label class="f" id="orIdxSelRow">Grünindex<select id="orIdxSel"><option value="ExG">ExG (robust)</option><option value="VARI">VARI</option><option value="GLI">GLI</option></select></label>
         <label class="f">Rastergrösse<select id="orCell"><option value="1">1 m</option><option value="2">2 m</option><option value="3" selected>3 m</option><option value="5">5 m</option><option value="10">10 m</option></select></label>
       </div>
       <button id="bOrIdx">Grünindex über dem Feld berechnen</button>
     </div>
-    <div class="hint">GeoTIFF aus WebODM («odm_orthophoto.tif»). Für schnelles Laden in WebODM die Option <b>cog</b> aktivieren. Das Bild wird nicht mitgespeichert, nur angezeigt.</div>
+    <div class="hint">GeoTIFF aus WebODM: RGB-Orthophoto («odm_orthophoto.tif») oder ein Index aus der Multispektralkamera (Karte ansehen › NDVI/NDRE › Exportieren › <b>GeoTIFF (Raw)</b>). Ein Index wird farbig angezeigt und seine echten Werte für die Zonen verwendet. Für schnelles Laden in WebODM die Option <b>cog</b> aktivieren. Das Bild wird nicht mitgespeichert, nur angezeigt.</div>
   </section>
 
   <section>
@@ -469,7 +469,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
 <script>
 "use strict";
-const VERSION = "1.33";
+const VERSION = "1.34";
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
 const RAMP = ["#ffffb2","#a1dab4","#41b6c4","#2c7fb8","#253494"];
@@ -1793,7 +1793,7 @@ function orLat(){ const bb=ortho.bb; return proj4(ortho.def,"EPSG:4326",[(bb[0]+
 function orScale(bits){ return bits>8 ? 255/((2**bits)-1) : 1; }
 async function orRead(bbox, w, h){
   const spp = ortho.spp, samples = spp>=4 ? [0,1,2,3] : spp>=3 ? [0,1,2] : [0];
-  const opt = { width:w, height:h, samples, interleave:true, resampleMethod:"bilinear" };
+  const opt = { width:w, height:h, samples, interleave:true, resampleMethod: ortho.kind==="index" ? "nearest" : "bilinear" };
   if (bbox) opt.bbox = bbox;
   return { data: await ortho.tiff.readRasters(opt), n: samples.length };
 }
@@ -1844,6 +1844,18 @@ async function orRender(){
   if (ortho.url) URL.revokeObjectURL(ortho.url);
   Object.assign(ortho, { layer, url, bounds });
 }
+// v1.34: Index-GeoTIFF – Name aus dem Dateinamen, gültige Werte (kein NoData, normierte Indizes nur −1 … 1)
+const OR_NORM_IDX = new Set(["NDVI","NDRE","GNDVI","ENDVI","NDWI","NDYI","OSAVI","BNDVI","NDREI","GRVI"]);
+function orIdxName(fn){
+  const m = String(fn).toUpperCase().match(/(?:^|[^A-Z])(NDVI|NDRE|GNDVI|ENDVI|BNDVI|NDWI|NDYI|OSAVI|MSAVI|SAVI|EVI|VARI|GLI|EXG|TGI|GRVI|NDREI|MCARI|LAI|CIRE|CIG)(?:[^A-Z]|$)/);
+  return m ? m[1] : "Index";
+}
+function orIdxOk(v){
+  if (v==null || !isFinite(v)) return false;
+  if (ortho.nodata!=null && v===ortho.nodata) return false;
+  if (v<=-9999 || v>=1e30) return false;
+  return !ortho.norm || (v>=-1 && v<=1);
+}
 async function orLoad(file){
   const tiff = await GeoTIFF.fromBlob(file);
   const img = await tiff.getImage();
@@ -1852,16 +1864,36 @@ async function orLoad(file){
   const def = orDef(epsg);
   if (!def) throw new Error(`Koordinatensystem EPSG:${epsg||"?"} wird nicht unterstützt (möglich: UTM, LV95, LV03, WGS84).`);
   const W = img.getWidth(), H = img.getHeight(), spp = img.getSamplesPerPixel(), bits = img.getBitsPerSample();
+  const sf = (img.fileDirectory.SampleFormat || [1])[0], isFloat = sf===3;
+  if (isFloat && spp>1) throw new Error("Mehrkanaliges Multispektralbild – das wird nicht direkt unterstützt. In WebODM bei «Karte ansehen» NDVI oder NDRE wählen und als «GeoTIFF (Raw)» exportieren, dann diese Datei laden.");
   const nImg = await tiff.getImageCount();
   if (nImg===1 && W*H > 120e6) throw new Error("Das Bild ist sehr gross und hat keine Übersichten. In WebODM mit Option «cog» oder gröberer Auflösung (z. B. 5 cm) neu erstellen.");
   if (ortho) orRemove();
   ortho = { tiff, img, def, epsg, bb:img.getBoundingBox(), W, H, spp, bits, name:file.name, size:file.size, date:file.lastModified, metric: epsg!==4326, T:OR_ID, pairs:[], mode:"auto" };
+  if (spp===1 && (isFloat || bits>16)){
+    // v1.34: Index-GeoTIFF (z. B. NDVI «GeoTIFF (Raw)» aus WebODM) – ein Kanal mit Kommazahlen
+    const nd = img.getGDALNoData(), name = orIdxName(file.name);
+    Object.assign(ortho, { kind:"index", idxName:name, nodata: nd==null || isNaN(nd) ? null : nd, norm: OR_NORM_IDX.has(name) });
+  }
   const sc = Math.min(1, OR_MAX/Math.max(W,H)), tw = Math.max(1,Math.round(W*sc)), th = Math.max(1,Math.round(H*sc));
   const { data, n } = await orRead(null, tw, th);
   const k = orScale(bits);
   const src = document.createElement("canvas"); src.width = tw; src.height = th;
   const sctx = src.getContext("2d"), id = sctx.createImageData(tw, th), px = id.data;
-  for (let p=0, q=0; p<tw*th; p++, q+=n){
+  if (ortho.kind==="index"){
+    const ok = [];
+    for (let p=0; p<tw*th; p++){ const v = data[p]; if (orIdxOk(v)) ok.push(v); }
+    if (!ok.length) throw new Error("Im Index-Bild wurden keine gültigen Werte gefunden.");
+    ok.sort((a,b)=>a-b);
+    const q = f => ok[Math.min(ok.length-1, Math.floor(ok.length*f))];
+    const lo = q(.02), hi = q(.98); Object.assign(ortho, { lo, hi });
+    for (let p=0; p<tw*th; p++){
+      const v = data[p];
+      if (!orIdxOk(v)){ px[p*4+3] = 0; continue; }
+      const c = s2Hex(s2Color(hi>lo ? (v-lo)/(hi-lo) : .5));
+      px[p*4]=c[0]; px[p*4+1]=c[1]; px[p*4+2]=c[2]; px[p*4+3]=255;
+    }
+  } else for (let p=0, q=0; p<tw*th; p++, q+=n){
     const r = data[q]*k, g = n>=3 ? data[q+1]*k : r, b = n>=3 ? data[q+2]*k : r;
     let a = n===4 ? data[q+3]*k : 255;
     if (n<4 && r===0 && g===0 && b===0) a = 0;
@@ -1968,7 +2000,11 @@ function orInit(){
       await orLoad(file);
       $("orInfo").innerHTML = `<b>${fmt(ortho.gsd, ortho.gsd<10?1:0)} cm</b> · ${fmt(ortho.areaHa,1)} ha`;
       ["bOrZoom","bOrDel","orOpRow","orAlign"].forEach(id => $(id).hidden = false);
-      $("orIdx").hidden = !ortho.metric || ortho.spp<3;
+      const isIdx = ortho.kind==="index";
+      $("orIdx").hidden = !ortho.metric || (ortho.spp<3 && !isIdx);
+      $("orIdxSelRow").hidden = isIdx;
+      $("bOrIdx").textContent = isIdx ? `${ortho.idxName} über dem Feld übernehmen` : "Grünindex über dem Feld berechnen";
+      if (isIdx) $("orInfo").innerHTML += ` · ${ortho.idxName} ${fmt(ortho.lo,2)} bis ${fmt(ortho.hi,2)}`;
       map.fitBounds(ortho.bounds, { padding:[20,20] });
       orDrawPts(); orAlignUI();
       toast(ortho.restored ? `Orthophoto geladen – gespeicherte Ausrichtung mit ${ortho.pairs.length} Passpunkt${ortho.pairs.length>1?"en":""} angewendet` : `Orthophoto geladen: ${file.name}`);
@@ -1992,7 +2028,7 @@ function orInit(){
       s2Data = await orIndex(feat(S.field), $("orIdxSel").value, +$("orCell").value);
       if (!s2Data.nOk) toast("Über dem Feld wurden keine Bildpixel gefunden.");
       idxShow(`${s2Data.idx} · Drohne · ${new Date(s2Data.date).toLocaleDateString("de-CH")}`);
-    } catch(err){ console.warn(err); toast(err.message || "Grünindex konnte nicht berechnet werden."); }
+    } catch(err){ console.warn(err); toast(err.message || (ortho && ortho.kind==="index" ? "Index konnte nicht übernommen werden." : "Grünindex konnte nicht berechnet werden.")); }
     finally { btn.disabled = false; btn.textContent = old; }
   });
 }
@@ -2011,7 +2047,9 @@ async function orIndex(field, idx, cell){
   const x0 = fb[0], y1 = fb[1] + h*cellU;
   let sub = 4; while (w*h*sub*sub > 12e6 && sub>1) sub--;
   const { data, n } = await orRead([x0, fb[1], x0+w*cellU, y1], w*sub, h*sub);
-  if (n<3) throw new Error("Das Bild hat keine Farbkanäle (RGB).");
+  const isIdx = ortho.kind==="index";
+  if (isIdx) idx = ortho.idxName;
+  else if (n<3) throw new Error("Das Bild hat keine Farbkanäle (RGB).");
   const k = orScale(ortho.bits), W2 = w*sub;
   const vals = new Float32Array(w*h).fill(NaN), inField = new Uint8Array(w*h);
   const toLL = p => proj4(def, "EPSG:4326", T.fwd(p));
@@ -2025,6 +2063,7 @@ async function orIndex(field, idx, cell){
     let sum = 0, cnt = 0;
     for (let sj=0; sj<sub; sj++) for (let si=0; si<sub; si++){
       const q = ((j*sub+sj)*W2 + (i*sub+si))*n;
+      if (isIdx){ const v = data[q]; if (orIdxOk(v)){ sum += v; cnt++; } continue; }
       if (n===4 && data[q+3]===0) continue;
       const R = data[q]*k, G = data[q+1]*k, B = data[q+2]*k, Tt = R+G+B;
       if (Tt<=0) continue;
