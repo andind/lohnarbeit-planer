@@ -9,7 +9,7 @@ Alle nutzen **dieselbe Dropbox-App** (gleicher App key in jeder `config.js`, je 
 | IM-Verwaltung (Planung, Aufträge, Spritzen, Betrieb, Bericht, Abrechnung) | `/` | v166 | `/planung.json` | `3_Dokumentation/IM-Verwaltung_Anleitung.pdf` im Gesamtpaket |
 | IM-Faktura (Rechnungen, QR, Buchungen AgroOffice, **Kunden**) | `faktura/` | v1.47 | `/faktura.json` | `faktura/ANLEITUNG.md` |
 | IM-Vermietung (Maschinenvermietung) | `vermietung/` | v1.27 | `/vermietung.json` | `vermietung/ANLEITUNG.md` |
-| IM-Applikationskarten (Rx-Karten, Feldgrenzen) | `applikationskarte/` | v1.34 | `/applikationskarten.json` | `applikationskarte/ANLEITUNG.txt` |
+| IM-Applikationskarten (Rx-Karten, Feldgrenzen) | `applikationskarte/` | v1.35 | `/applikationskarten.json` | `applikationskarte/ANLEITUNG.txt` |
 | IM-Feldbereinigung (Felder/Grenzen im Operations Center aufräumen, nur PC) | `feldbereinigung/` | v1.5 | `/feldbereinigung.json` | `feldbereinigung/ANLEITUNG.txt` |
 | NAS-Dienst jd-sync (MyJohnDeere, Aufträge an JD, **Datensicherung aller Programme**) | `nas-dienst/jd-sync/` (auf dem Synology-NAS) | v74 | `jd-*.json`, `Sicherungen/` | `nas-dienst/jd-sync/ANLEITUNG-NAS.md` |
 

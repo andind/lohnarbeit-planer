@@ -174,7 +174,7 @@ dialog h3{font:700 18px var(--display);letter-spacing:.03em;text-transform:upper
 <div class="app">
 <aside>
   <header class="top">
-    <div><h1><a href="../start/" title="Alle IM-Programme (Startseite)" style="color:inherit;text-decoration:none">⌂</a> IM-Applikationskarten</h1><span class="ver">v1.34 · by Andreas Indermühle</span></div>
+    <div><h1><a href="../start/" title="Alle IM-Programme (Startseite)" style="color:inherit;text-decoration:none">⌂</a> IM-Applikationskarten</h1><span class="ver">v1.35 · by Andreas Indermühle</span></div>
     <div class="row">
       <button id="bInstall" class="pri" hidden title="Als App auf diesem Gerät installieren">App installieren</button>
       <button id="bNeu" class="ghost" title="Neue Karte beginnen">Neu</button>
@@ -360,6 +360,17 @@ dialog h3{font:700 18px var(--display);letter-spacing:.03em;text-transform:upper
         <label class="f">Rate bei hohem Index<input type="number" step="any" min="0" id="s2Hi"></label>
       </div>
       <div class="row"><button id="bS2Swap" class="ghost" title="Raten tauschen">⇅ Raten tauschen</button></div>
+      <label class="check"><input type="checkbox" id="cZr"><span>Zonenraster in Bearbeitungsrichtung drehen</span></label>
+      <div id="zrBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <div class="grid2">
+          <label class="f">Richtung (° ab Nord)<input type="number" id="iZrAz" min="0" max="180" step="0.5"></label>
+          <label class="f">&nbsp;<button id="bZrPick" type="button" title="Zwei Punkte entlang einer Fahrspur anklicken">Auf Karte zeigen</button></label>
+          <label class="f">Breite quer (m)<input type="number" id="iZrW" min="1" max="100" step="any"></label>
+          <label class="f">Länge längs (m)<input type="number" id="iZrL" min="1" max="200" step="any"></label>
+        </div>
+        <div class="row"><button id="bZrLong" type="button" class="ghost">Längste Seite der Feldgrenze</button><button id="bZrPrev" type="button" class="ghost">Raster zeigen</button></div>
+        <div class="hint">Die Zonen werden aus Rechtecken in Fahrtrichtung gebildet: Breite quer = Arbeitsbreite (z. B. Streuer oder Spritze), Länge längs = wie fein die Rate entlang der Fahrspur wechseln darf. Die Streifen beginnen an der Feldgrenze. Richtung: 0° = Nord–Süd, 90° = Ost–West.</div>
+      </div>
       <div class="hint">Zonen mit gleich viel Fläche (Quantile). Zwischenzonen werden linear abgestuft. Vorgabe: schwache Stellen mehr, starke weniger (Ausgleich) – für Ertragspotenzial die Raten tauschen.</div>
       <button id="bS2Zones" class="pri">Zonen erstellen</button>
       <div id="s2Repl" class="row" hidden><span class="status">Bestehende Zonen ersetzen?</span><button id="bS2ReplYes" class="pri">Ja, ersetzen</button><button id="bS2ReplNo">Nein</button></div>
@@ -469,7 +480,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
 <script>
 "use strict";
-const VERSION = "1.34";
+const VERSION = "1.35";
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
 const RAMP = ["#ffffb2","#a1dab4","#41b6c4","#2c7fb8","#253494"];
@@ -771,6 +782,7 @@ function syncForm(){
   document.querySelectorAll("#segArbeit button").forEach(b => b.classList.toggle("on", b.dataset.a===S.arbeit));
   fillUnits();
   if (window.jdOnForm) window.jdOnForm();
+  if (typeof zrUI==="function" && $("cZr")) zrUI();
 }
 document.querySelectorAll("#segArbeit button").forEach(b => b.addEventListener("click", () => {
   if (S.arbeit===b.dataset.a) return;
@@ -810,7 +822,7 @@ function startDraw(mode, shape){
   $("bFinish").hidden = shape==="Rectangle";
   $("drawbar").hidden = false;
 }
-function endDraw(){ if (drawMode==="pick") endPick(); if (drawMode==="or1" || drawMode==="or2") orPickEnd(); drawMode = null; map.pm.disableDraw(); $("drawbar").hidden = true; }
+function endDraw(){ if (drawMode==="pick") endPick(); if (drawMode==="or1" || drawMode==="or2") orPickEnd(); if (drawMode==="zr") zrPickEnd(); drawMode = null; map.pm.disableDraw(); $("drawbar").hidden = true; }
 /* ---------- Parzellen anklicken (geo.admin.ch) ---------- */
 const pickLayer = L.layerGroup().addTo(map);
 let picked = [];      // { egrid, nr, geom }
@@ -890,7 +902,7 @@ $("bParzPick").addEventListener("click", () => drawMode==="pick" ? finishPick() 
 $("bCancel").addEventListener("click", () => { endDraw(); stopEdit(); });
 $("bFinish").addEventListener("click", () => {
   if (drawMode==="pick"){ finishPick(); return; }
-  if (drawMode==="or1" || drawMode==="or2"){ endDraw(); return; }
+  if (drawMode==="or1" || drawMode==="or2" || drawMode==="zr"){ endDraw(); return; }
   if (editing!==null){ stopEdit(); return; }
   try { if (map.pm.Draw.Polygon._enabled) map.pm.Draw.Polygon._finishShape(); } catch(e){ toast("Mindestens drei Punkte setzen."); }
 });
@@ -1135,7 +1147,7 @@ async function askBeforeOut(what){
 }
 function resetKeep(extra){
   s2Reset();
-  const keep = { modus:S.modus, betrieb:S.betrieb, vgShow:S.vgShow, vgBreite:S.vgBreite, vgRunden:S.vgRunden, kunde:S.kunde, feld:"", arbeit:S.arbeit, einheit:S.einheit, grundrate:S.grundrate, produkt:S.produkt };
+  const keep = { modus:S.modus, betrieb:S.betrieb, vgShow:S.vgShow, vgBreite:S.vgBreite, vgRunden:S.vgRunden, kunde:S.kunde, feld:"", arbeit:S.arbeit, einheit:S.einheit, grundrate:S.grundrate, produkt:S.produkt, zr: S.zr ? { on:S.zr.on, az:0, cw:S.zr.cw, cl:S.zr.cl } : undefined };
   loadState(Object.assign(blank(), keep, extra || {}), false); savedSig = null; fillProj();
 }
 $("bSave").addEventListener("click", saveDialog);
@@ -1643,18 +1655,21 @@ function s2MakeZones(){
   if (!s2Data) return;
   const n = +$("s2N").value, passes = +$("s2Smooth").value;
   const lo = num($("s2Lo").value), hi = num($("s2Hi").value);
-  const { cls, breaks } = s2Classify(s2Data.grid, n, passes);
+  // v1.35: auf Wunsch zuerst auf ein Raster in Bearbeitungsrichtung umrechnen
+  const D = zrAktiv() ? zrGrid(s2Data) : s2Data;
+  if (!D || !D.nOk){ toast("Im gedrehten Raster liegen keine verwertbaren Werte – Richtung und Zellgrösse prüfen."); return; }
+  const { cls, breaks } = s2Classify(D.grid, n, passes);
   // Pixel ausserhalb des Feldes zuerst leeren …
-  const g0 = s2Data.grid;
+  const g0 = D.grid;
   for (let k=0;k<cls.length;k++) if (!g0.inField[k]) cls[k] = -1;
   // … dann leere Zellen am Rand (und verdeckte Stellen) der häufigsten Nachbarzone zuschlagen, damit am Feldrand keine
   // Zwickel mit Grundrate übrig bleiben (Zellmitte knapp ausserhalb der Grenze). Die Zonen werden danach auf die Feldgrenze zugeschnitten.
   s2FillEdge(g0, cls, n, 3);
-  const mps = s2ClassPolys(s2Data.grid, cls, n);
+  const mps = s2ClassPolys(D.grid, cls, n);
   stopEdit(); endDraw();
   zoneLayers.forEach(l=>map.removeLayer(l)); zoneLayers.clear();
   S.zones = []; S.nextNo = 1;
-  const lab = s2Data.idx, edges = [s2Data.min, ...breaks, s2Data.max];
+  const lab = s2Data.idx, edges = [D.min, ...breaks, D.max];
   mps.forEach((mp, c) => {
     const g = s2Dissolve(mp); if (!g) return;
     const rate = n>1 ? s2Round(lo + (hi-lo)*c/(n-1)) : lo;
@@ -1666,7 +1681,136 @@ function s2MakeZones(){
   $("s2Repl").hidden = true;
   s2Op = 0.25; $("rS2").value = s2Op; s2Draw();
   render();
-  toast(`${S.zones.length} Zonen aus ${lab} vom ${new Date(s2Data.date).toLocaleDateString("de-CH")} erstellt`);
+  zrPrevClear();
+  toast(`${S.zones.length} Zonen aus ${lab} vom ${new Date(s2Data.date).toLocaleDateString("de-CH")} erstellt` + (D.zr ? ` – Raster ${fmt(D.zr.cw,0)} × ${fmt(D.zr.cl,0)} m in Richtung ${fmt(D.zr.az,1)}°` : ""));
+}
+/* ---------- v1.35: Zonenraster in Bearbeitungsrichtung drehen ----------
+   Ein beliebiges Quellraster (Satellit, Drohne, Ertrag, Kombination; corner(i,j) → lon/lat) wird auf Rechtecke
+   gebracht, die in Fahrtrichtung liegen: Spalten i quer (nach rechts der Fahrtrichtung), Zeilen j längs.
+   Gerechnet wird in einem örtlichen Meter-System um die Feldmitte (für Feldgrössen genau genug). */
+function zrDef(){ return { on:false, az:0, cw:Math.max(1, +S.vgBreite || 12), cl:Math.max(1, +S.vgBreite || 12) }; }
+function zrGet(){ if (!S.zr) S.zr = zrDef(); return S.zr; }
+function zrAktiv(){ return !!(S.zr && S.zr.on && S.field); }
+function zrLocal(lon0, lat0){
+  const kx = 111319.49 * Math.cos(lat0 * Math.PI / 180), ky = 111132.954;
+  return { f:c => [(c[0]-lon0)*kx, (c[1]-lat0)*ky], b:p => [lon0 + p[0]/kx, lat0 + p[1]/ky] };
+}
+function zrAzimut(a, b){ const az = Math.atan2(b[0]-a[0], b[1]-a[1]) * 180 / Math.PI; return Math.round((((az % 180) + 180) % 180) * 10) / 10; }
+// leeres gedrehtes Raster über dem Feld: { w, h, corner, center, inField, P }
+function zrLattice(z){
+  const field = feat(S.field), [x0, y0, x1, y1] = turf.bbox(field), P = zrLocal((x0+x1)/2, (y0+y1)/2);
+  const t = z.az * Math.PI / 180, A = [Math.sin(t), Math.cos(t)], B = [Math.cos(t), -Math.sin(t)];   // A längs, B quer (rechts)
+  const uv = turf.coordAll(field).map(c => { const p = P.f(c); return [p[0]*B[0] + p[1]*B[1], p[0]*A[0] + p[1]*A[1]]; });
+  const cw = z.cw, cl = z.cl;
+  const u0 = Math.min(...uv.map(p=>p[0])) - cw, u1 = Math.max(...uv.map(p=>p[0])) + cw;
+  const v0 = Math.min(...uv.map(p=>p[1])) - cl, v1 = Math.max(...uv.map(p=>p[1])) + cl;
+  const w = Math.ceil((u1-u0)/cw), h = Math.ceil((v1-v0)/cl);
+  if (w*h > 4e6) throw new Error("Das Raster wäre zu fein – Breite oder Länge grösser wählen.");
+  const xy = (u, v) => [u*B[0] + v*A[0], u*B[1] + v*A[1]];
+  const corners = new Array((w+1)*(h+1));
+  for (let j=0;j<=h;j++) for (let i=0;i<=w;i++) corners[j*(w+1)+i] = P.b(xy(u0 + i*cw, v1 - j*cl)).map(v=>+v.toFixed(8));
+  const inField = new Uint8Array(w*h);
+  for (let j=0;j<h;j++) for (let i=0;i<w;i++) if (turf.booleanPointInPolygon(P.b(xy(u0 + (i+.5)*cw, v1 - (j+.5)*cl)), field)) inField[j*w+i] = 1;
+  return { w, h, inField, P, xy, u0, v1, cw, cl, corner:(i,j) => corners[j*(w+1)+i] };
+}
+function zrGrid(D){
+  const z = zrGet(), T = zrLattice(z), g = D.grid, P = T.P;
+  // Quellraster als Parallelogramm (affin) im Meter-System: Punkt → Zelle
+  const O = P.f(g.corner(0,0)), Ui = P.f(g.corner(g.w,0)), Vj = P.f(g.corner(0,g.h));
+  const U = [(Ui[0]-O[0])/g.w, (Ui[1]-O[1])/g.w], V = [(Vj[0]-O[0])/g.h, (Vj[1]-O[1])/g.h], det = U[0]*V[1] - U[1]*V[0];
+  if (!det) throw new Error("Quellraster ungültig.");
+  const srcVal = p => { const dx = p[0]-O[0], dy = p[1]-O[1];
+    const i = Math.floor((dx*V[1] - dy*V[0]) / det), j = Math.floor((U[0]*dy - U[1]*dx) / det);
+    if (i<0 || j<0 || i>=g.w || j>=g.h) return NaN; const v = g.vals[j*g.w+i]; return v==null ? NaN : v; };
+  const res = D.res || 5, ns = Math.max(2, Math.min(8, Math.ceil(Math.max(T.cw, T.cl) / res) * 2));
+  const vals = new Float32Array(T.w*T.h).fill(NaN); let nIn = 0, nOk = 0;
+  for (let j=0;j<T.h;j++) for (let i=0;i<T.w;i++){
+    const k = j*T.w+i; if (!T.inField[k]) continue; nIn++;
+    let s = 0, c = 0;
+    for (let b=0;b<ns;b++) for (let a=0;a<ns;a++){
+      const v = srcVal(T.xy(T.u0 + (i + (a+.5)/ns)*T.cw, T.v1 - (j + (b+.5)/ns)*T.cl));
+      if (v===v){ s += v; c++; }
+    }
+    if (c){ vals[k] = s/c; nOk++; }
+  }
+  const ok = Array.from(vals).filter(v=>v===v).sort((a,b)=>a-b);
+  const q = p => ok.length ? ok[Math.min(ok.length-1, Math.floor(ok.length*p))] : NaN;
+  return Object.assign({}, D, { grid:{ w:T.w, h:T.h, vals, inField:T.inField, corner:T.corner }, nIn, nOk,
+    mean: ok.length ? ok.reduce((a,b)=>a+b,0)/ok.length : NaN, p02:q(.02), p98:q(.98), min:ok[0], max:ok[ok.length-1],
+    res:T.cw, zr:{ az:z.az, cw:z.cw, cl:z.cl } });
+}
+// Vorschau: Rasterlinien über dem Feld
+var zrPrevLayer = null;   // var: zrUI() kann schon beim Start aus syncForm() kommen
+function zrPrevClear(){ if (zrPrevLayer){ map.removeLayer(zrPrevLayer); zrPrevLayer = null; } }
+function zrPreview(){
+  zrPrevClear(); if (!zrAktiv()) return;
+  let T; try { T = zrLattice(zrGet()); } catch(e){ toast(e.message); return; }
+  zrPrevLayer = L.layerGroup().addTo(map);
+  for (let j=0;j<T.h;j++) for (let i=0;i<T.w;i++){
+    if (!T.inField[j*T.w+i]) continue;
+    const ring = [T.corner(i,j), T.corner(i+1,j), T.corner(i+1,j+1), T.corner(i,j+1)].map(c=>[c[1],c[0]]);
+    L.polygon(ring, { renderer:s2Renderer, pmIgnore:true, interactive:false, color:"#ffffff", weight:1, opacity:.9, fill:false }).addTo(zrPrevLayer);
+  }
+}
+function zrUI(){
+  const z = S.zr || zrDef();   // nur lesen – S.zr erst bei einer Änderung anlegen
+  $("cZr").checked = !!z.on; $("zrBox").hidden = !z.on;
+  $("iZrAz").value = z.az; $("iZrW").value = z.cw; $("iZrL").value = z.cl;
+  if (!z.on) zrPrevClear();
+}
+function zrSet(ch, prev){
+  Object.assign(zrGet(), ch); zrUI(); saveDraft(); fileNameUI();
+  if (prev || zrPrevLayer) zrPreview();
+}
+// Richtung mit zwei Klicks entlang einer Fahrspur
+var zrPick = null, zrPickLine = null;
+function zrPickEnd(){ if (zrPickLine){ map.removeLayer(zrPickLine); zrPickLine = null; } zrPick = null; map.getContainer().classList.remove("picking"); }
+function zrInit(){
+  $("cZr").addEventListener("change", e => {
+    if (e.target.checked && !S.field){ e.target.checked = false; toast("Zuerst eine Feldgrenze zeichnen oder laden."); return; }
+    zrSet({ on:e.target.checked }, e.target.checked);
+  });
+  $("iZrAz").addEventListener("change", e => { let v = num(e.target.value); if (!(v===v)) v = 0; v = ((v % 180) + 180) % 180; zrSet({ az:Math.round(v*10)/10 }); });
+  $("iZrW").addEventListener("change", e => { const v = num(e.target.value); if (v>=1) zrSet({ cw:v }); else zrUI(); });
+  $("iZrL").addEventListener("change", e => { const v = num(e.target.value); if (v>=1) zrSet({ cl:v }); else zrUI(); });
+  $("bZrPrev").addEventListener("click", () => { if (zrPrevLayer) zrPrevClear(); else zrPreview(); });
+  $("bZrLong").addEventListener("click", () => {
+    if (!S.field) return;
+    const f = feat(S.field), [x0, y0, x1, y1] = turf.bbox(f), P = zrLocal((x0+x1)/2, (y0+y1)/2);
+    let best = null, bl = 0;
+    turf.flattenEach(f, part => (part.geometry.coordinates || []).slice(0,1).forEach(ring => {
+      for (let k=0;k<ring.length-1;k++){ const a = P.f(ring[k]), b = P.f(ring[k+1]), l = Math.hypot(b[0]-a[0], b[1]-a[1]); if (l > bl){ bl = l; best = [a, b]; } }
+    }));
+    if (!best) return;
+    zrSet({ az:zrAzimut(best[0], best[1]) }, true);
+    toast(`Richtung ${fmt(zrGet().az,1)}° von der längsten Seite (${fmt(bl,0)} m) übernommen`);
+  });
+  $("bZrPick").addEventListener("click", () => {
+    endDraw(); stopEdit(); drawMode = "zr"; zrPick = null;
+    map.getContainer().classList.add("picking");
+    $("drawTxt").textContent = "Richtung: ersten Punkt auf einer Fahrspur anklicken";
+    $("bFinish").hidden = true; $("drawbar").hidden = false;
+  });
+  map.on("click", e => {
+    if (drawMode!=="zr") return;
+    if (!zrPick){
+      zrPick = e.latlng;
+      zrPickLine = L.polyline([zrPick, zrPick], { pmIgnore:true, interactive:false, color:"#ffd400", weight:3, dashArray:"6,6" }).addTo(map);
+      $("drawTxt").textContent = "Richtung: zweiten Punkt weiter vorne auf derselben Fahrspur anklicken";
+      return;
+    }
+    const P = zrLocal(zrPick.lng, zrPick.lat), a = P.f([zrPick.lng, zrPick.lat]), b = P.f([e.latlng.lng, e.latlng.lat]);
+    if (Math.hypot(b[0]-a[0], b[1]-a[1]) < 5){ toast("Die beiden Punkte liegen zu nahe beieinander – weiter auseinander klicken."); return; }
+    const az = zrAzimut(a, b); endDraw();
+    zrSet({ az }, true); toast(`Richtung ${fmt(az,1)}° übernommen`);
+  });
+  map.on("mousemove", e => {
+    if (drawMode!=="zr" || !zrPick || !zrPickLine) return;
+    zrPickLine.setLatLngs([zrPick, e.latlng]);
+    const P = zrLocal(zrPick.lng, zrPick.lat);
+    $("drawTxt").textContent = `Richtung ${fmt(zrAzimut(P.f([zrPick.lng, zrPick.lat]), P.f([e.latlng.lng, e.latlng.lat])),1)}° – zweiten Punkt anklicken`;
+  });
+  zrUI();
 }
 function s2Init(){
   const today = new Date(), from = new Date(today.getTime() - 120*864e5);
@@ -1681,6 +1825,7 @@ function s2Init(){
   $("bS2ReplNo").addEventListener("click", () => $("s2Repl").hidden = true);
 }
 s2Init();
+zrInit();
 
 /* ---------- Drohne: Orthophoto (GeoTIFF aus WebODM) ---------- */
 const OR_DEFS = {
