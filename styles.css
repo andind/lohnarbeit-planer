@@ -1339,3 +1339,5 @@ body.fsmode #selbar { left: 12px; }
 .abgrpbox .btab td { padding: 3px 8px; }
 /* v168: Rübensamen › Bestellung – Bemerkung je Sorte */
 .rsneed input.rsbem { width: 100%; min-width: 220px; text-align: left; }
+/* v169: Rübensamen › Flächen & Saat – Bemerkung je Kunde */
+.rstab input.rsbem { width: 100%; min-width: 200px; text-align: left; }
