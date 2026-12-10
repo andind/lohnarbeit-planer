@@ -28,7 +28,10 @@ Zeitaufwand: ca. 20 Minuten.
 
 ## 1 · John-Deere-App vorbereiten (developer.deere.com)
 
-Du kannst die App verwenden, die du für JD_Arbeitsbericht angelegt hast.
+Die John-Deere-App heisst seit 10.12.2026 **«IM-Verwaltung»** (früher «Auswertungsprogramm Lohnarbeiten», ursprünglich für
+JD_Arbeitsbericht angelegt, das nicht mehr gebraucht wird). Lizenzen: Organizations, Clients, Farms, Fields, Boundaries,
+Field Operations, Operations Data Export, Files, Equipment. Production-Freigabe am 10.12.2026 per Support-Ticket beantragt.
+Ab Version 75 holt jd-sync Listen mit 100 statt 10 Einträgen pro Seite (`itemLimit`, abschaltbar mit `"itemLimit": 0` in `data/config.json`).
 
 1. <https://developer.deere.com> › *My Applications* › deine App öffnen.
 2. **Redirect URI** ergänzen: `http://localhost:9090/callback`

@@ -7,7 +7,7 @@
    Eingang IM-Faktura, MyJohnDeere-Daten) täglich auf NAS und Dropbox, wöchentliche Excel-Exporte und Prüfung der Datenbeziehungen.
    Keine externen Abhängigkeiten (Node 18+). */
 'use strict';
-const VERSION = '74', STAND = '22.11.2026'; // v74: Bedeckungs-/Ertragsberechnung mit wenig Speicher (dbf beim Entpacken spaltenweise gelesen, Shapefile-Index und Punkte in Typed Arrays, Export nur einmal entpackt) · v73: Absturz bei einer Bedeckungskarte erkannt (bedeckung-aktiv.json) – Arbeitsgang danach zuletzt, nach 2 Abstürzen übersprungen; Ertragskarten sofort gespeichert · v72: Ertrags-Kunden geändert → Felder ohne eTag ganz holen, archivierte Felder dieser Kunden mit, Speichern startet Abgleich · v71: Ertragskarten – Ernten der ausgewählten Kunden zuerst exportieren, Übersicht je Kunde und Jahr auf der Statusseite (gefunden, mit Ertragskarte, wartend, ohne Ertragsdaten, früheste Arbeit bei John Deere) · v70: Meldungen aufs Handy über Telegram (Sicherung, Datenprüfung, Abgleich 3× fehlgeschlagen, Aufträge an MyJohnDeere), alte Excel-Namen einmalig umbenannt statt dauernd mitgeprüft · v69: Sicherungsplan für alle IM-Programme (neu IM-Faktura mit Jahressicherungen 10 Jahre + Excel, IM-Applikationskarten, IM-Feldbereinigung, Eingang IM-Faktura, MyJohnDeere-Daten wöchentlich als ZIP), unveränderte Dateien nicht doppelt, neueste Sicherung bleibt immer, Warnung bei stark weniger Einträgen, Prüfung der Datenbeziehungen zwischen den Programmen, /Sicherungen/status.json für alle Programme · v68: Arbeitsgänge mit bedeckter Fläche, aber ohne virtuelle Feldgrenze werden einmal neu berechnet (cov.gz) · v67: Feld archivieren/wiederherstellen (v66, art feld-status) wieder entfernt – Felder werden nur angelegt, nie geändert; Feldgrenzen-Aufträge (grenze-status) auch aus IM-Feldbereinigung · v65: Ertragskarten nur für ausgewählte Kunden (cfg.ertragKunden), dafür Ernten ab cfg.ertragSeit (längere Historie, nur für Ertragskarten, nicht in jd-arbeiten.json) · v64: Felder anlegen (art feld), Grenzen aktiv/archiviert setzen (art grenze-status), Grenz-IDs in jd-sync/jd-feldgrenzen, Ertragskarten (Raster 5 m je Ernte → /jd-ertrag), nach Aufträgen nur Stammdaten abgleichen · v63: zweiter Versuch ohne Schlusspunkt nur bei Geometrie-Fehler (nicht bei doppeltem Grenznamen) · v62: Feldgrenzen als gültiges GeoJSON (geschlossene Ringe, Umlaufsinn nach RFC 7946, doppelte Punkte entfernt; Rückfall ohne Schlusspunkt) · v61: Hochladen aus IM-Applikationskarten (Applikationskarten → Files-API, Feldgrenzen → Boundaries), Schreibrechte ag3/files · v60: Programmname IM-Verwaltung (Excel-Sicherung IM-Verwaltung-Daten_…xlsx, alte Namen werden weiter aufgeräumt) · v59: Geometrie der Vermessungen als eigene Datei jd-feldgrenzen.json (für IM-Applikationskarten) · v58: eTags (nur Änderungen abholen) · v57: Sicherung und wöchentlicher Excel-Export auch für die IM-Vermietung · v53: Bedeckung ohne Überlappungen, virtuelle Feldgrenzen, neue Operations-Data-Export-API · v54: WGS84-Ellipsoid statt Kugel · v55: virtuelle Feldgrenze ohne Randzuschlag · v56: Lücken < 10 m² innerhalb der Grenze zählen als bearbeitet // gleiche Nummer wie die IM-Verwaltung (APP_VERSION)
+const VERSION = '75', STAND = '10.12.2026'; // v75: Listen mit Seitengrösse 100 statt 10 (?itemLimit=100, Empfehlung John Deere für den Production-Antrag; bei Ablehnung ohne wiederholt, cfg.itemLimit = 0 schaltet ab) · v74: Bedeckungs-/Ertragsberechnung mit wenig Speicher (dbf beim Entpacken spaltenweise gelesen, Shapefile-Index und Punkte in Typed Arrays, Export nur einmal entpackt) · v73: Absturz bei einer Bedeckungskarte erkannt (bedeckung-aktiv.json) – Arbeitsgang danach zuletzt, nach 2 Abstürzen übersprungen; Ertragskarten sofort gespeichert · v72: Ertrags-Kunden geändert → Felder ohne eTag ganz holen, archivierte Felder dieser Kunden mit, Speichern startet Abgleich · v71: Ertragskarten – Ernten der ausgewählten Kunden zuerst exportieren, Übersicht je Kunde und Jahr auf der Statusseite (gefunden, mit Ertragskarte, wartend, ohne Ertragsdaten, früheste Arbeit bei John Deere) · v70: Meldungen aufs Handy über Telegram (Sicherung, Datenprüfung, Abgleich 3× fehlgeschlagen, Aufträge an MyJohnDeere), alte Excel-Namen einmalig umbenannt statt dauernd mitgeprüft · v69: Sicherungsplan für alle IM-Programme (neu IM-Faktura mit Jahressicherungen 10 Jahre + Excel, IM-Applikationskarten, IM-Feldbereinigung, Eingang IM-Faktura, MyJohnDeere-Daten wöchentlich als ZIP), unveränderte Dateien nicht doppelt, neueste Sicherung bleibt immer, Warnung bei stark weniger Einträgen, Prüfung der Datenbeziehungen zwischen den Programmen, /Sicherungen/status.json für alle Programme · v68: Arbeitsgänge mit bedeckter Fläche, aber ohne virtuelle Feldgrenze werden einmal neu berechnet (cov.gz) · v67: Feld archivieren/wiederherstellen (v66, art feld-status) wieder entfernt – Felder werden nur angelegt, nie geändert; Feldgrenzen-Aufträge (grenze-status) auch aus IM-Feldbereinigung · v65: Ertragskarten nur für ausgewählte Kunden (cfg.ertragKunden), dafür Ernten ab cfg.ertragSeit (längere Historie, nur für Ertragskarten, nicht in jd-arbeiten.json) · v64: Felder anlegen (art feld), Grenzen aktiv/archiviert setzen (art grenze-status), Grenz-IDs in jd-sync/jd-feldgrenzen, Ertragskarten (Raster 5 m je Ernte → /jd-ertrag), nach Aufträgen nur Stammdaten abgleichen · v63: zweiter Versuch ohne Schlusspunkt nur bei Geometrie-Fehler (nicht bei doppeltem Grenznamen) · v62: Feldgrenzen als gültiges GeoJSON (geschlossene Ringe, Umlaufsinn nach RFC 7946, doppelte Punkte entfernt; Rückfall ohne Schlusspunkt) · v61: Hochladen aus IM-Applikationskarten (Applikationskarten → Files-API, Feldgrenzen → Boundaries), Schreibrechte ag3/files · v60: Programmname IM-Verwaltung (Excel-Sicherung IM-Verwaltung-Daten_…xlsx, alte Namen werden weiter aufgeräumt) · v59: Geometrie der Vermessungen als eigene Datei jd-feldgrenzen.json (für IM-Applikationskarten) · v58: eTags (nur Änderungen abholen) · v57: Sicherung und wöchentlicher Excel-Export auch für die IM-Vermietung · v53: Bedeckung ohne Überlappungen, virtuelle Feldgrenzen, neue Operations-Data-Export-API · v54: WGS84-Ellipsoid statt Kugel · v55: virtuelle Feldgrenze ohne Randzuschlag · v56: Lücken < 10 m² innerhalb der Grenze zählen als bearbeitet // gleiche Nummer wie die IM-Verwaltung (APP_VERSION)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -133,9 +133,30 @@ async function jdSend(method, url, body, contentType, tries = 0) {
 }
 const hasFiles = () => !!st.jd?.scope && /\bfiles\b/.test(st.jd.scope);
 const hasAg3 = () => !!st.jd?.scope && /\bag3\b/.test(st.jd.scope);
+/* v75: Seitengrösse – John Deere liefert ohne Angabe nur 10 Einträge pro Seite. Listen werden mit ?itemLimit=100 abgefragt
+   (Empfehlung John Deere für den Production-Antrag, spart viele Abrufe). Die nextPage-Links von John Deere übernehmen den Wert.
+   Lehnt eine Schnittstelle den Parameter ab (400), wird ohne wiederholt und das Pfadmuster bis zum Neustart gemerkt.
+   cfg.itemLimit = 0 schaltet es ab. */
+const LIMIT = () => (cfg.itemLimit === 0 ? 0 : Math.min(100, +cfg.itemLimit || 100));
+const NO_LIM = new Set();
+const limMuster = u => String(u || '').split('?')[0].replace(/^https?:\/\/[^/]+/, '').replace(/\/[^/]*\d[^/]*(?=\/|$)/g, '/*');
+function mitLimit(u) {
+  const n = LIMIT();
+  if (!n || !u || /[?&](itemLimit|pageOffset)=/.test(u) || NO_LIM.has(limMuster(u))) return u;
+  return u + (u.includes('?') ? '&' : '?') + 'itemLimit=' + n;
+}
+function ohneLimitMerken(url, e) {
+  const m = limMuster(url); if (NO_LIM.has(m)) return;
+  NO_LIM.add(m); log(`itemLimit bei ${m} abgelehnt (${e.status}) – ohne Seitengrösse wiederholt`);
+}
 async function jdAll(url, quiet400) { // alle Seiten einer Liste
-  const out = []; let next = url, guard = 0;
-  while (next && guard++ < 500) { const j = await jdGet(next, 0, quiet400); out.push(...(j.values || [])); next = link(j, 'nextPage'); }
+  const out = []; let next = mitLimit(url), guard = 0, erste = true;
+  while (next && guard++ < 500) {
+    let j;
+    try { j = await jdGet(next, 0, quiet400); }
+    catch (e) { if (erste && next !== url && e.status === 400) { ohneLimitMerken(url, e); next = url; continue; } throw e; }
+    erste = false; out.push(...(j.values || [])); next = link(j, 'nextPage');
+  }
   return out;
 }
 /* ---------- eTags (v58): nur Änderungen abholen ----------
@@ -164,7 +185,10 @@ async function jdAllE(key, url, quiet400) {
   if (cfg.etags === false) return jdAll(url, quiet400);
   const e = ETAGS[key], voll = !e || !e.sig || !e.full || Date.now() - Date.parse(e.full) > ETAG_VOLL_MS;
   try {
-    const r = await jdGetSig(url, voll ? '' : e.sig);
+    const lu = mitLimit(url);
+    let r;
+    try { r = await jdGetSig(lu, voll ? '' : e.sig); }
+    catch (err) { if (lu !== url && err.status === 400) { ohneLimitMerken(url, err); r = await jdGetSig(url, voll ? '' : e.sig); } else throw err; }
     if (r.status === 304) { etagStat.gleich++; e.at = new Date().toISOString(); return Object.values(e.items); }
     let vals = (r.json && r.json.values) || [], next = link(r.json, 'nextPage'), guard = 0;
     while (next && guard++ < 500) { const j = await jdGet(next, 0, quiet400); vals.push(...(j.values || [])); next = link(j, 'nextPage'); } // falls doch Seiten kommen

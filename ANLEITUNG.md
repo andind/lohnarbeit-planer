@@ -11,7 +11,7 @@ Alle nutzen **dieselbe Dropbox-App** (gleicher App key in jeder `config.js`, je 
 | IM-Vermietung (Maschinenvermietung) | `vermietung/` | v1.27 | `/vermietung.json` | `vermietung/ANLEITUNG.md` |
 | IM-Applikationskarten (Rx-Karten, Feldgrenzen) | `applikationskarte/` | v1.35 | `/applikationskarten.json` | `applikationskarte/ANLEITUNG.txt` |
 | IM-Feldbereinigung (Felder/Grenzen im Operations Center aufräumen, nur PC) | `feldbereinigung/` | v1.5 | `/feldbereinigung.json` | `feldbereinigung/ANLEITUNG.txt` |
-| NAS-Dienst jd-sync (MyJohnDeere, Aufträge an JD, **Datensicherung aller Programme**) | `nas-dienst/jd-sync/` (auf dem Synology-NAS) | v74 | `jd-*.json`, `Sicherungen/` | `nas-dienst/jd-sync/ANLEITUNG-NAS.md` |
+| NAS-Dienst jd-sync (MyJohnDeere, Aufträge an JD, **Datensicherung aller Programme**) | `nas-dienst/jd-sync/` (auf dem Synology-NAS) | v75 | `jd-*.json`, `Sicherungen/` | `nas-dienst/jd-sync/ANLEITUNG-NAS.md` |
 
 **Datensicherung:** übernimmt der NAS-Dienst für alle Programme (täglich, NAS + Dropbox › Sicherungen, mit Jahressicherungen;
 IM-Faktura mindestens 10 Jahre). Jedes Programm zeigt unter *Mehr* den letzten Stand. Details: `ANLEITUNG-NAS.md` › Datensicherung.
