@@ -151,14 +151,15 @@ function rsOrderView(rec) {
       <td class="n"><input class="vbin" inputmode="decimal" data-rsin="rest" data-k="${x.key}" data-rsk="r-${x.key}" value="${x.rest || ''}" placeholder="0" title="Restmenge an Lager (Dosen)"></td>
       <td class="n">${x.extra ? fmtNum(x.extra) : ''}</td><td class="n">${fmtNum(x.total)}</td>
       <td class="n"><input class="vbin ${x.manuell ? '' : 'auto'}" inputmode="decimal" data-rsin="best" data-k="${x.key}" data-rsk="b-${x.key}" value="${x.manuell ? x.best : ''}" placeholder="${x.vorschlag}" title="${x.manuell ? 'von Hand (leeren = Vorschlag)' : 'Vorschlag = Total aufgerundet'}"></td>
-      <td class="n">${x.pd != null ? chf(x.pd) : '<span class="nr">–</span>'}</td><td class="n"><b>${x.betrag ? chf(x.betrag) : ''}</b></td></tr>`; };
+      <td class="n">${x.pd != null ? chf(x.pd) : '<span class="nr">–</span>'}</td><td class="n"><b>${x.betrag ? chf(x.betrag) : ''}</b></td>
+      <td><input class="vbin rsbem" data-rsin="bem" data-k="${x.key}" data-rsk="bm-${x.key}" value="${esc((rec.bem || {})[x.key] || '')}" placeholder="Bemerkung" title="Bemerkung zur Bestellung dieser Sorte (erscheint im Ausdruck und im Excel)"></td></tr>`; };
   const ex = rec.extra.map(e => `<tr><th class="vbrh"><input class="vbin wide" data-rsin="exName" data-id="${e.id}" data-rsk="en-${e.id}" value="${esc(e.name || '')}" placeholder="Abnehmer"></th>
       ${All.map(s => `<td class="n"><input class="vbin" inputmode="decimal" data-rsin="exD" data-id="${e.id}" data-s="${s.id}" data-rsk="ed-${e.id}-${s.id}" value="${(e.d || {})[s.id] ?? ''}"></td>`).join('')}
       <td><button type="button" class="x" data-rs="exDel" data-id="${e.id}" aria-label="Entfernen">×</button></td></tr>`).join('');
   return `<div class="panel"><h2>Bestellung ${rec.jahr}</h2>
-    <div class="tscroll"><table class="need vbneed rsneed"><thead><tr><th>Sorte</th><th class="n">ha</th><th class="n">Bedarf Dosen</th><th class="n">Restmenge</th><th class="n">Zusätzlich</th><th class="n">Total Bedarf</th><th class="n">Bestellung</th><th class="n">Preis/Dose</th><th class="n">Betrag CHF</th></tr></thead>
-      <tbody>${need.map(tr).join('') || '<tr><td colspan="9" class="nr">Noch keine Sorten.</td></tr>'}</tbody>
-      <tfoot><tr><th colspan="6">Total Bestellung</th><td class="n"><b>${fmtNum(need.reduce((t, x) => t + (x.key === 'cone' ? 0 : x.best), 0))} Dosen</b></td><td></td><td class="n"><b>${chf(sum)}</b></td></tr></tfoot></table></div>
+    <div class="tscroll"><table class="need vbneed rsneed"><thead><tr><th>Sorte</th><th class="n">ha</th><th class="n">Bedarf Dosen</th><th class="n">Restmenge</th><th class="n">Zusätzlich</th><th class="n">Total Bedarf</th><th class="n">Bestellung</th><th class="n">Preis/Dose</th><th class="n">Betrag CHF</th><th style="text-align:left">Bemerkung</th></tr></thead>
+      <tbody>${need.map(tr).join('') || '<tr><td colspan="10" class="nr">Noch keine Sorten.</td></tr>'}</tbody>
+      <tfoot><tr><th colspan="6">Total Bestellung</th><td class="n"><b>${fmtNum(need.reduce((t, x) => t + (x.key === 'cone' ? 0 : x.best), 0))} Dosen</b></td><td></td><td class="n"><b>${chf(sum)}</b></td><td></td></tr></tfoot></table></div>
     <p class="nr">Bedarf = ha × Saatgutverbrauch des Kunden (ohne eigene Werte ${fmtNum(rec.dpha)} Dosen/ha${rec.ueber ? `, inkl. ${fmtNum(r2(rec.ueber * 100))} % Zuschlag für Überlappungen` : ''}; Conviso One: ha × ${fmtNum(rec.cone.faktor ?? 1)}). Total Bedarf = Bedarf − Restmenge + Zusätzlich. Bestellung grau = Vorschlag (aufgerundet), überschreibbar. Preis/Dose = Grundpreis + ${fmtNum(r2((rec.mwst || 0) * 100))} % MwSt + Vertriebskosten.</p></div>
     <div class="panel"><h2>Zusätzliche Abnehmer <small class="nr">Dosen, z.B. Dardel</small></h2>
       ${rec.extra.length ? `<div class="vbmatrix"><table class="vbtab"><thead><tr><th class="vbc">Abnehmer</th>${All.map(s => `<th class="n">${esc(s.name)}</th>`).join('')}<th></th></tr></thead><tbody>${ex}</tbody></table></div>` : '<p class="nr">Keine.</p>'}
@@ -286,7 +287,7 @@ function rsFromPrev() {
   const body = `<p style="margin-top:0">Übernimmt Sorten, Preise, Einstellungen und die Kunden aus ${y - 1}.</p>
     <label class="tog"><input type="checkbox" name="fl"> Flächen aus ${y - 1} als Vorschlag übernehmen</label>`;
   Dlg.open(`Rübensamen ${y} aus ${y - 1}`, body, `<span class="spacer"></span><button type="button" class="btn" data-act="close">Abbrechen</button><button type="submit" class="btn primary">Übernehmen</button>`, fd => {
-    const r = structuredClone(prev); r.id = rsId(y); r.jahr = y; r.rest = {}; r.best = {}; r.extra = r.extra.map(e => ({ ...e, d: {} }));
+    const r = structuredClone(prev); r.id = rsId(y); r.jahr = y; r.rest = {}; r.best = {}; r.bem = {}; r.extra = r.extra.map(e => ({ ...e, d: {} }));
     r.rows = r.rows.map(x => ({ ...x, id: uid(), saat: [], notiz: '', cone: fd.get('fl') ? x.cone : null, ha: fd.get('fl') ? { ...x.ha } : {} }));
     rsSave(r); toast(`Rübensamen ${y} angelegt`); return true;
   });
@@ -303,9 +304,10 @@ function rsOrderNew(rid) {
 /* ---------- Druck & Excel ---------- */
 function rsPrint() {
   const rec = rsRec(), need = rsNeed(rec), All = rsSorted(rec), sum = need.reduce((t, x) => t + x.betrag, 0);
-  const order = `<h2>Bestellung</h2><table class="btab"><thead><tr><th>Sorte</th><th class="n">ha</th><th class="n">Bedarf</th><th class="n">Restmenge</th><th class="n">Zusätzlich</th><th class="n">Total</th><th class="n">Bestellung</th><th class="n">Preis/Dose</th><th class="n">Betrag CHF</th></tr></thead><tbody>
-    ${need.map(x => `<tr><td>${esc(x.name)}</td><td class="n">${fmtNum(x.ha)}</td><td class="n">${fmtNum(x.bedarf)}</td><td class="n">${x.rest ? fmtNum(x.rest) : ''}</td><td class="n">${x.extra ? fmtNum(x.extra) : ''}</td><td class="n">${fmtNum(x.total)}</td><td class="n"><b>${fmtNum(x.best)}</b></td><td class="n">${x.pd != null ? chf(x.pd) : ''}</td><td class="n">${x.betrag ? chf(x.betrag) : ''}</td></tr>`).join('')}
-    <tr class="gp"><td colspan="8"><b>Total</b></td><td class="n"><b>${chf(sum)}</b></td></tr></tbody></table>
+  const bem = rec.bem || {}, bemOn = need.some(x => bem[x.key]); // Spalte Bemerkung nur, wenn etwas erfasst ist
+  const order = `<h2>Bestellung</h2><table class="btab"><thead><tr><th>Sorte</th><th class="n">ha</th><th class="n">Bedarf</th><th class="n">Restmenge</th><th class="n">Zusätzlich</th><th class="n">Total</th><th class="n">Bestellung</th><th class="n">Preis/Dose</th><th class="n">Betrag CHF</th>${bemOn ? '<th>Bemerkung</th>' : ''}</tr></thead><tbody>
+    ${need.map(x => `<tr><td>${esc(x.name)}</td><td class="n">${fmtNum(x.ha)}</td><td class="n">${fmtNum(x.bedarf)}</td><td class="n">${x.rest ? fmtNum(x.rest) : ''}</td><td class="n">${x.extra ? fmtNum(x.extra) : ''}</td><td class="n">${fmtNum(x.total)}</td><td class="n"><b>${fmtNum(x.best)}</b></td><td class="n">${x.pd != null ? chf(x.pd) : ''}</td><td class="n">${x.betrag ? chf(x.betrag) : ''}</td>${bemOn ? `<td>${esc(bem[x.key] || '')}</td>` : ''}</tr>`).join('')}
+    <tr class="gp"><td colspan="8"><b>Total</b></td><td class="n"><b>${chf(sum)}</b></td>${bemOn ? '<td></td>' : ''}</tr></tbody></table>
     ${rec.extra.length ? `<p>Zusätzlich: ${rec.extra.map(e => `${esc(e.name)} (${All.filter(s => (e.d || {})[s.id]).map(s => `${esc(s.name)} ${fmtNum(e.d[s.id])}`).join(', ')})`).join('; ')}</p>` : ''}`;
   const area = `<h2 style="break-before:page">Flächen ${rec.jahr} (ha) · ${fmtNum(rec.dpha)} Dosen/ha</h2><table class="btab"><thead><tr><th>Kunde</th><th class="n">Dosen/ha</th>${All.map(s => `<th class="n">${esc(s.name)}</th>`).join('')}<th class="n">Total</th><th class="n">${esc(rec.cone.name || 'Conviso One')}</th><th>Saat</th></tr></thead><tbody>
     ${rec.rows.map(r => `<tr><td>${esc(rsRowName(r))}</td><td class="n">${fmtNum(rsRowDpha(rec, r))}</td>${All.map(s => `<td class="n">${fmtNum((r.ha || {})[s.id]) || ''}</td>`).join('')}<td class="n">${fmtNum(rsRowHa(rec, r))}</td><td class="n">${fmtNum(rsRowCone(rec, r)) || ''}</td><td>${rsSaatHtml(rec, r).replace(/<[^>]+>/g, ' ')}</td></tr>`).join('')}
@@ -316,7 +318,7 @@ function rsXlsx() {
   const rec = rsRec(), need = rsNeed(rec), All = rsSorted(rec);
   const fl = [['Kunde', 'Legeabstand cm', 'Fahrgasse m', 'Dosen/ha', ...All.map(s => s.name), 'Total ha', rec.cone.name || 'Conviso One', 'Saat', 'Bemerkung'], ...rec.rows.map(r => [rsRowName(r), r.lege ?? '', rsFgTxt(r.fga), rsRowDpha(rec, r), ...All.map(s => (r.ha || {})[s.id] ?? ''), rsRowHa(rec, r), rsRowCone(rec, r) || '', rsSaatHtml(rec, r).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), r.notiz || ''])];
   fl.push(['Total', '', '', '', ...All.map(s => need.find(x => x.key === s.id)?.ha ?? ''), r2(rec.rows.reduce((t, r) => t + rsRowHa(rec, r), 0)), need.find(x => x.key === 'cone')?.ha ?? '']);
-  const be = [['Sorte', 'Gruppe', 'ha', 'Bedarf Dosen', 'Restmenge', 'Zusätzlich', 'Total Bedarf', 'Bestellung', 'Preis/Dose CHF', 'Betrag CHF'], ...need.map(x => [x.name, x.gruppe === 'conv' ? 'Conviso Smart' : x.gruppe === 'cone' ? 'Herbizid' : 'Standard', x.ha, x.bedarf, x.rest || '', x.extra || '', x.total, x.best, x.pd ?? '', x.betrag || ''])];
+  const be = [['Sorte', 'Gruppe', 'ha', 'Bedarf Dosen', 'Restmenge', 'Zusätzlich', 'Total Bedarf', 'Bestellung', 'Preis/Dose CHF', 'Betrag CHF', 'Bemerkung'], ...need.map(x => [x.name, x.gruppe === 'conv' ? 'Conviso Smart' : x.gruppe === 'cone' ? 'Herbizid' : 'Standard', x.ha, x.bedarf, x.rest || '', x.extra || '', x.total, x.best, x.pd ?? '', x.betrag || '', (rec.bem || {})[x.key] || ''])];
   const ko = [['Kunde', 'Dosen/ha', 'Sorte', 'bestellt ha', 'gesät ha', 'Dosen', 'Preis/Dose CHF', 'Betrag CHF', 'Abgerechnet']]; rsAbr(rec).forEach(k => k.pos.forEach(p => ko.push([rsRowName(k.r), k.dp, p.name, p.geplant, p.ha ?? '', p.d, p.pd ?? '', p.betrag ?? '', k.r.abr || ''])));
   download(`Ruebensamen_${rec.jahr}.xlsx`, xlsxBlob([{ name: `Bestellung ${rec.jahr}`, rows: be }, { name: `Flächen ${rec.jahr}`, rows: fl }, { name: 'Abrechnung', rows: ko }]));
 }
@@ -374,6 +376,7 @@ document.addEventListener('change', e => {
     case 'cone': { const row = r.rows.find(x => x.id === t.dataset.r); if (!row) return; row.cone = v.trim() === '' ? null : n; break; }
     case 'coneAbr': { const row = r.rows.find(x => x.id === t.dataset.r); if (!row) return; row.coneAbr = v.trim() === '' ? null : n; break; }
     case 'rest': if (n) r.rest[t.dataset.k] = n; else delete r.rest[t.dataset.k]; break;
+    case 'bem': { r.bem = r.bem || {}; if (v.trim()) r.bem[t.dataset.k] = v.trim(); else delete r.bem[t.dataset.k]; break; } // v168: Bemerkung je Sorte in der Bestellung
     case 'best': if (v.trim() === '') delete r.best[t.dataset.k]; else if (n != null) r.best[t.dataset.k] = n; break;
     case 'exName': { const x = r.extra.find(x => x.id === t.dataset.id); if (x) x.name = v.trim(); break; }
     case 'exD': { const x = r.extra.find(x => x.id === t.dataset.id); if (!x) return; x.d = x.d || {}; if (n) x.d[t.dataset.s] = n; else delete x.d[t.dataset.s]; break; }

@@ -1,5 +1,5 @@
 // Service Worker: App offline verfügbar machen (Netz zuerst, sonst Zwischenspeicher)
-const CACHE = 'lohnarbeit-v167';
+const CACHE = 'lohnarbeit-v168';
 const FILES = ['./', 'index.html', 'gemeinsam/im-basis.js?v=4', 'styles.css', 'app.js', 'imv/faktura.js', 'imv/spritzen.js', 'imv/auftragsliste.js', 'imv/myjohndeere.js', 'imv/abrechnung.js', 'imv/vorbestellung.js', 'imv/kalenderabo.js', 'imv/ruebensamen.js', 'imv/start.js', 'kulturen.js', 'betrieb.js', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo.jpg'];
 // einzeln laden: fehlt eine Datei, wird der Rest trotzdem offline verfügbar

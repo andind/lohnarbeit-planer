@@ -1337,3 +1337,5 @@ body.fsmode #selbar { left: 12px; }
 .abgrpm { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 8px; background: var(--accent-soft, #e3efe6); font-size: .85em; font-weight: 600; white-space: nowrap; }
 .abgrpbox { border: 1px solid var(--line, #d5dad5); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; background: var(--surface-2, #f6f7f4); }
 .abgrpbox .btab td { padding: 3px 8px; }
+/* v168: Rübensamen › Bestellung – Bemerkung je Sorte */
+.rsneed input.rsbem { width: 100%; min-width: 220px; text-align: left; }
