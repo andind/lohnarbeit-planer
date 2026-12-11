@@ -21,7 +21,7 @@ Commit-Nachrichten und in den Docs «Entstehungsgeschichte» / «Programmbeschri
 | Automatische Tests | `tests/` | `tests/LIESMICH.md` | – | – |
 
 - Programmnamen seit v129 «IM-Verwaltung» usw.; **Ordner, Dateien, Adressen und Speicher-Schlüssel bleiben bewusst alt** (`lp_*`, `lohnarbeit-vNN`, `applikationskarte/`), damit installierte Apps weiterlaufen.
-- Öffentliche Seite `info/index.html` (Deutsch/Englisch) für den John-Deere-Production-Antrag: Zweck, genutzte JD-Daten und Scopes, Datenschutz, Kontakt. **Bei neuen JD-Schnittstellen dort nachführen.** Kein JD-Logo (Sandbox-Regel). JD-App auf developer.deere.com heisst seit 10.12.2026 «IM-Verwaltung» (vorher «Auswertungsprogramm Lohnarbeiten», Status Sandbox, Production-Antrag über Support-Ticket); File Transfers ist weder lizenziert noch umgesetzt – erst auf der Info-Seite nennen, wenn eingebaut.
+- Öffentliche Seite `info/index.html` (Deutsch/Englisch) für den John-Deere-Production-Antrag: Zweck, genutzte JD-Daten und Scopes, Datenschutz, Kontakt. **Bei neuen JD-Schnittstellen dort nachführen.** Kein JD-Logo (Sandbox-Regel). JD-App auf developer.deere.com heisst seit 10.12.2026 «IM-Verwaltung» (vorher «Auswertungsprogramm Lohnarbeiten», Production freigegeben 11.12.2026, API-Lizenzvertrag IC-186621 ohne Versicherungsklausel, Ticket 4749309); File Transfers ist weder lizenziert noch umgesetzt – erst auf der Info-Seite nennen, wenn eingebaut.
 
 ## Technik
 - Reine Web-Apps (HTML/JS/CSS, **keine Fremdbibliotheken**, ausser turf in IM-Applikationskarten), PWAs; laufen auf Windows-PC, iPhone, iPad mini, Galaxy Tab Active3.
