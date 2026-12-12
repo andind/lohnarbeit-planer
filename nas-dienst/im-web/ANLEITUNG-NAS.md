@@ -1,6 +1,6 @@
-# im-web v1.2 – IM-Programme und Daten vom NAS (Plan B ohne GitHub und ohne Dropbox)
+# im-web v1.3 – IM-Programme und Daten vom NAS (Plan B ohne GitHub und ohne Dropbox)
 
-Stand 12.12.2026 · v1.2: Sicherheit (Node 24, Sperre nach falschen Schlüsseln, Schlüssel mind. 16 Zeichen) · v1.1: Datenquelle NAS (Container `im-daten`)
+Stand 12.12.2026 · v1.3: kein «502 Bad Gateway» mehr nach Neuerstellen von im-daten · v1.2: Sicherheit (Node 24, Sperre nach falschen Schlüsseln, Schlüssel mind. 16 Zeichen) · v1.1: Datenquelle NAS (Container `im-daten`)
 
 **im-web** legt eine Kopie aller IM-Programme auf dem NAS ab und liefert sie dort aus: IM-Verwaltung, IM-Vermietung,
 IM-Faktura, IM-Applikationskarten, IM-Feldbereinigung und die Startseite.
@@ -117,6 +117,9 @@ Gut zu wissen:
   `docker/im-web/programme/lohnarbeit-planer` ersetzen (aus dem Gesamtpaket). Den Container `im-web-update` in dem Fall anhalten.
 - **im-web selbst aktualisieren:** neue Dateien in `docker/im-web` kopieren (Schlüssel und Datenpfad in `docker-compose.yml` wieder
   eintragen), im Container Manager das Projekt anhalten und neu erstellen.
+- **Update auf v1.3:** nur `nginx.conf` (und `daten/server.js`) ersetzen, Container `im-web` neu starten.
+- **«502 Bad Gateway» unter `/im-daten/…`:** Container Manager › Container › `im-daten` – läuft er? Wenn nicht: Protokoll ansehen
+  (häufig: Datenpfad in docker-compose.yml falsch, Image `node:24-alpine` fehlt). Läuft er: Container `im-web` neu starten (bis v1.2 nötig).
 - **Update von v1.1 auf v1.2 (Sicherheit):** `daten/server.js`, `nginx.conf` und `update.sh` ersetzen. In der vorhandenen
   `docker-compose.yml` (nicht überschreiben) beim Container `im-daten` `image: node:20-alpine` → `image: node:24-alpine` ändern und
   `NAS_SCHLUESSEL` auf mind. 16 Zeichen verlängern. Projekt anhalten › Aktion › Erstellen (holt auch neue nginx- und git-Images).

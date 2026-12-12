@@ -1,4 +1,4 @@
-# im-web v1.2 – Kopie aller IM-Programme auf dem NAS (Plan B ohne GitHub) + Datenquelle NAS (Notbetrieb ohne Dropbox)
+# im-web v1.3 – Kopie aller IM-Programme auf dem NAS (Plan B ohne GitHub) + Datenquelle NAS (Notbetrieb ohne Dropbox)
 # Synology: Container Manager › Projekt › Erstellen › Pfad = dieser Ordner (z.B. /volume1/docker/im-web)
 services:
   im-web:
@@ -33,7 +33,7 @@ services:
     command: ["node", "/app/server.js"]
     environment:
       - TZ=Europe/Zurich
-      - NAS_SCHLUESSEL=HIER-EIN-SCHLUESSEL-WAEHLEN   # mind. 6 Zeichen; wird einmal auf der Startseite eingegeben
+      - NAS_SCHLUESSEL=HIER-EIN-SCHLUESSEL-WAEHLEN   # mind. 16 Zeichen; wird einmal auf der Startseite eingegeben
     volumes:
       - ./daten/server.js:/app/server.js:ro
       # Ordner auf dem NAS, in dem planung.json, vermietung.json und faktura.json liegen (Cloud-Sync-Kopie des Dropbox-App-Ordners):

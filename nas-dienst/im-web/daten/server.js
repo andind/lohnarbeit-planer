@@ -1,5 +1,5 @@
 'use strict';
-/* im-daten v1.2 – Datenquelle NAS für den Notbetrieb der IM-Programme (Teil von im-web).
+/* im-daten v1.3 – Datenquelle NAS für den Notbetrieb der IM-Programme (Teil von im-web).
    Bildet die wenigen Dropbox-Befehle nach, die IM-Verwaltung, IM-Vermietung, IM-Faktura und die Startseite brauchen,
    und arbeitet direkt im Cloud-Sync-Ordner des Dropbox-App-Ordners auf dem NAS (/daten im Container).
    Cloud Sync (bidirektional) bringt Änderungen später wieder in die Dropbox.
@@ -7,7 +7,7 @@
    Keine Fremdbibliotheken. */
 const http = require('http'), fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto');
 
-const VERSION = '1.2', STAND = '12.12.2026'; // v1.2: Schlüsselvergleich zeitkonstant, Sperre 15 min nach 10 falschen Schlüsseln, Warnung bei Schlüssel < 16 Zeichen, Node 24
+const VERSION = '1.3', STAND = '12.12.2026'; // v1.3: nginx löst im-daten bei jeder Anfrage neu auf (kein 502 nach Neuerstellen) · v1.2: Schlüsselvergleich zeitkonstant, Sperre 15 min nach 10 falschen Schlüsseln, Warnung bei Schlüssel < 16 Zeichen, Node 24
 const ROOT = path.resolve(process.env.DATEN || '/daten');
 const KEY = (process.env.NAS_SCHLUESSEL || '').trim();
 const PORT = +(process.env.PORT || 8790);
