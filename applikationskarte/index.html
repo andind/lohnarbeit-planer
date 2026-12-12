@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-9bSTBb3wOqVaPXuY8mFK3AJdClK7FBmaMthNUGz4CK8=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-b8foG9/Ub+jpNofPl2KvrppDwmmKDIMCGi7rXIZ2L6U=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -483,7 +483,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="lib/proj4.js"></script>
 <script>
 "use strict";
-const VERSION = "1.37";
+const VERSION = "1.38";
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
 const RAMP = ["#ffffb2","#a1dab4","#41b6c4","#2c7fb8","#253494"];
@@ -1170,7 +1170,7 @@ async function saveDialog(){
 async function askKeep(why){
   if (!isDirty()) return true;
   const r = await ask({ title:"Aktuelle Karte speichern?", name:S.name || defaultName(),
-    text:`${why} Die bisherigen Eingaben (Feldgrenze, Zonen) werden dabei geleert.`,
+    text:`${jdEsc(why)} Die bisherigen Eingaben (Feldgrenze, Zonen) werden dabei geleert.`,   // v1.38: Text maskieren (enthält Kunden-/Feldnamen, auch aus der Adresse ?kunde=&feld=)
     buttons:[{ v:"save", l:"Speichern", pri:1 }, { v:"no", l:"Nicht speichern" }, { v:"cancel", l:"Abbrechen", ghost:1 }] });
   if (r.v==="cancel") return false;
   if (r.v==="save") return doSave(r.name);
