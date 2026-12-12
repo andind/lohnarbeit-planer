@@ -36,6 +36,12 @@ pruefe('Keine Kundendaten: keine Datendateien mit Adresslisten, keine echten E-M
   gleich([...mails].filter(m => !erlaubt.test(m)), [], 'unbekannte E-Mail-Adressen');
 });
 
+pruefe('GitHub Pages liefert interne Notizen und Werkzeuge nicht aus (_config.yml)', () => {
+  const c = lies('_config.yml');
+  for (const x of ['CLAUDE.md', 'doku/', 'nas-dienst/', 'tests/', 'werkzeuge/']) wahr(c.includes('  - ' + x), 'fehlt in exclude: ' + x);
+  wahr(!fs.existsSync(path.join(ROOT, '.nojekyll')), '.nojekyll würde _config.yml ausser Kraft setzen');
+});
+
 gruppe('Sicherheit · Programme im Browser');
 
 pruefe('Content-Security-Policy in jeder Seite vorhanden und aktuell, keine Dateien von fremden Servern', () => {

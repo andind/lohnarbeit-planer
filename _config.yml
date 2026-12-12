@@ -1,0 +1,8 @@
+# GitHub Pages (Jekyll) – nur die Programme ausliefern, interne Notizen und Werkzeuge nicht (Sicherheitsbericht M14, 12.12.2026).
+# Sie bleiben im Repository für die Weiterentwicklung, sind aber unter andind.github.io/lohnarbeit-planer/… nicht mehr abrufbar.
+exclude:
+  - CLAUDE.md
+  - doku/
+  - nas-dienst/
+  - tests/
+  - werkzeuge/
