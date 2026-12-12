@@ -8,7 +8,15 @@ echten Programmdateien, ohne sie zu verändern.
 ```
 node tests/pruefen.js            alle Tests
 node tests/pruefen.js faktura    nur IM-Faktura
+npm run pruefen                  Gesamtprüfung: Syntax, gemeinsamer Code, ESLint, Prettier, diese Tests, Browser-Rauchtest
 ```
+
+**Gesamtprüfung** (`werkzeuge/qualitaet.js`, seit 12.12.2026): Voraussetzung Node ≥ 22.13 (empfohlen 24) und einmal `npm ci`;
+für den Browser-Rauchtest Python mit Playwright (`pip install playwright` und `python -m playwright install chromium`).
+Jeder Schritt meldet ✓/✗; bei ✗ steht darunter die Datei mit Zeile. Vorgehen bei Fehlern: Syntax/gemeinsamer Code/ESLint-Fehler
+sind echte Fehler im Code – beheben. Prettier ✗ = eine freigegebene Datei ist nicht formatiert – `npx prettier --write <datei>`.
+Test ✗ = eine Berechnung, der Abgleich oder ein Programmstart hat sich geändert – Ursache klären, den Test nicht einfach anpassen.
+Dieselbe Prüfung läuft auf GitHub bei jedem Push (Reiter «Actions», Workflow «Pruefen»).
 
 Voraussetzung: Node.js (ab Version 18). Am Schluss steht «… Prüfungen in Ordnung, 0 fehlerhaft». Bei einem Fehler zeigt
 die Liste, welche Prüfung was erwartet hat.

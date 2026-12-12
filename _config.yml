@@ -6,3 +6,6 @@ exclude:
   - nas-dienst/
   - tests/
   - werkzeuge/
+  - package.json
+  - package-lock.json
+  - eslint.config.js

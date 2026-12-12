@@ -1,0 +1,14 @@
+# Prettier (Qualität v1.0, 12.12.2026)
+# Bestehende Programmdateien werden bewusst NICHT umformatiert (kleine, nachvollziehbare Git-Diffs).
+# Prettier gilt nur für die unten freigegebenen Dateien. Neue Dateien hier mit «!» freigeben und mit
+# «npx prettier --write <datei>» formatieren. Eine bestehende Datei erst freigeben, wenn sie ohnehin stark umgebaut wird.
+/*
+/.*
+!/.prettierrc.json
+!/eslint.config.js
+!/werkzeuge/
+/werkzeuge/*
+!/werkzeuge/qualitaet.js
+!/.github/
+/.github/*
+!/.github/workflows/

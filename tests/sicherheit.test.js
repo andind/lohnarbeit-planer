@@ -74,6 +74,7 @@ pruefe('jd-sync: Formulare nur von der eigenen Seite, Sperre nach falschen Passw
 pruefe('jd-sync: Herkunftsprüfung lehnt fremde Seiten ab und lässt die eigene durch', () => {
   const s = lies('nas-dienst/jd-sync/app/server.js');
   const code = s.slice(s.indexOf('function herkunftOk'), s.indexOf('\n}', s.indexOf('function herkunftOk')) + 2);
+  // eslint-disable-next-line no-new-func -- bewusst: die Funktion aus server.js isoliert prüfen, ohne den ganzen Dienst zu starten
   const herkunftOk = new Function(code + '; return herkunftOk;')();
   const r = (method, h) => herkunftOk({ method, headers: Object.assign({ host: 'nas:8787' }, h) });
   wahr(r('GET', { 'sec-fetch-site': 'cross-site' }), 'GET bleibt erlaubt');

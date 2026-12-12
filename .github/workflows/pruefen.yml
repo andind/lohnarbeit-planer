@@ -1,0 +1,51 @@
+# Qualitätsprüfung der IM-Programme (Qualität v1.0, 12.12.2026)
+# Läuft bei jedem Hochladen (push) und jedem Pull Request. Nur Prüfen und Bericht:
+# keine Secrets, keine Änderungen am Repository, keine Versionsnummern, keine Bereitstellung
+# (GitHub Pages läuft wie bisher getrennt davon).
+name: Pruefen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruefen:
+    name: Syntax, ESLint, Prettier, Tests, Browser-Rauchtest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Repository holen
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Node 24 einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Qualitätswerkzeuge installieren (genau nach package-lock.json)
+        run: npm ci --ignore-scripts
+
+      - name: Python einrichten (für den Browser-Rauchtest)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Playwright mit Chromium installieren
+        run: |
+          python -m pip install --quiet playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Gesamtprüfung
+        run: node werkzeuge/qualitaet.js
