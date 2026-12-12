@@ -15,6 +15,7 @@ Commit-Nachrichten und in den Docs «Entstehungsgeschichte» / «Programmbeschri
 | **IM-Applikationskarten** (Rx-Karten, Feldgrenzen) | `applikationskarte/` | `VERSION` in index.html, `CACHE 'appkarte-vX.Y'` | `/applikationskarten.json` | `appkarte.*` |
 | **IM-Feldbereinigung** (Felder/Grenzen im Operations Center aufräumen, nur PC) | `feldbereinigung/` | `VERSION`/`STAND` in index.html (kein Service Worker) | `/feldbereinigung.json` | `feldber.*` |
 | **Startseite IM-Programme** | `start/` | `VERSION`/`STAND` in index.html, `CACHE 'imstart-vX.Y'` | keine (liest nur) | `imstart_*` |
+| **IM-Vermessung** (Android-Tablet-App: Grenzsteinsuche mit RTK/u-blox, Aufnahmen, Linien/Flächen) | **nicht im Repository** (eigenes Android-Projekt, APK) | `AppInfo.VERSION` | `/vermessung.json` (schreibt), liest `jd-sync.json`/`jd-feldgrenzen.json` | – |
 | Gemeinsamer Code | `gemeinsam/im-basis.js` | `IM_BASIS` | – | – |
 | NAS-Dienst **jd-sync** | `nas-dienst/jd-sync/` | `VERSION`/`STAND` in app/server.js | `jd-*.json`, `/jd-upload/`, `/jd-ertrag/`, `/Sicherungen/` | – |
 | NAS-Dienst **im-web** (Plan B / Notbetrieb) | `nas-dienst/im-web/` | `VERSION` in daten/server.js + Kopfzeilen | – | `im_nas` |
@@ -150,6 +151,7 @@ Führt die Docs «Entstehungsgeschichte» und «Programmbeschrieb» nach, prüft
 
 ### IM-Applikationskarten und IM-Feldbereinigung
 - **IM-Applikationskarten**: eigenständig (eine `index.html`, turf), Feldgrenze und Zonen (Sentinel-2 NDVI/NDRE, Drohnen-GeoTIFF, Ertragskarten aus `/jd-ertrag/`, Kombination), Export für Operations Center/USB (`Rx/`), Senden und Feldgrenzen speichern über `/jd-upload`. Gespeicherte Karten `/applikationskarten.json` (je Karte neuerer `saved` gewinnt). Eigener Entwurf `appkarte.app.entwurf`. Updates: `index.html` + `CACHE`, keine IMV-Version nötig.
+- **IM-Vermessung → IM-Applikationskarten** (Entscheid 12.12.2026, «Weg 2»): Die Tablet-App schreibt Linien/Flächen nach Dropbox `/vermessung.json` (`format:'im-vermessung'`, `grenzen:[{id, upd, name, typ:'flaeche'|'linie', layer, notiz, ha, flaecheM2, laengeM, erfasst, geo (WGS84 RFC 7946), lv95:[[E,N,H,Genauigkeit,Lösung,Zeit]]}]`, Löschvermerk `{id, upd, geloescht:true}`, neuere `upd` gewinnt, mehrere Tablets). IM-Applikationskarten liest nur («Aus IM-Vermessung» → Feldgrenze → «In MyJohnDeere speichern …»), übernommene merkt sie sich lokal (`appkarte.vm.taken`). Dropbox-Anmeldung der App: gleiche Dropbox-App, PKCE ohne Redirect (Code einfügen). Gesichert vom NAS-Dienst (`vs`, ab v76).
 - **IM-Feldbereinigung** (nur PC): Vorschläge doppelter/angrenzender Felder, Feldgrenzen bereinigen (inaktive archivieren, aktiv setzen) über `grenze-status`; **Feldgrenzen ändert das Programm, Felder nur neu anlegen** – archivieren/zusammenführen immer von Hand im Operations Center. `?demo` = Beispieldaten.
 
 ### Startseite
