@@ -2,13 +2,13 @@
 # Synology: Container Manager › Projekt › Erstellen › Pfad = dieser Ordner (z.B. /volume1/docker/jd-sync)
 services:
   jd-sync:
-    image: node:20-alpine
+    image: node:24-alpine   # Node 24 = LTS mit Sicherheitsupdates bis 30.04.2028 (Node 20 seit 30.04.2026 ohne Updates)
     container_name: jd-sync
     restart: unless-stopped
     command: ["node", "/app/server.js"]
     environment:
       - TZ=Europe/Zurich
-      - UI_PASSWORD=HIER-EIN-PASSWORT-WAEHLEN   # Schutz der Weboberfläche (Benutzername beliebig)
+      - UI_PASSWORD=HIER-EIN-PASSWORT-WAEHLEN   # Schutz der Weboberfläche (Benutzername beliebig), mind. 16 Zeichen
     ports:
       - "8787:8787"
     volumes:

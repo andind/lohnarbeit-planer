@@ -2,7 +2,7 @@
    Eigenständige Web-App (ohne Fremdbibliotheken). Daten lokal im Browser + Abgleich mit Dropbox (eigene Datei). */
 'use strict';
 
-const APP_VERSION = '1.27', APP_STAND = '30.11.2026';
+const APP_VERSION = '1.28', APP_STAND = '12.12.2026';
 const CFG = Object.assign({ appKey: '', dataPath: '/vermietung.json' }, window.APP_CONFIG || {});
 const COLL = ['kunden', 'maschinen', 'einsaetze', 'einstellungen'];
 const EINHEITEN = ['ha', 'h'];
@@ -44,14 +44,6 @@ const Store = {
     this.data = lsJson('mv_data');
     if (!this.data || typeof this.data !== 'object') this.data = { v: 1 };
     COLL.forEach(c => { if (!Array.isArray(this.data[c])) this.data[c] = []; });
-  },
-  async seed() { // Startdaten (bereinigte Einsätze 2025/26) einmalig übernehmen – feste IDs, damit mehrere Geräte nichts doppelt anlegen
-    if (ls('mv_seeded')) return;
-    try {
-      const r = await fetch('startdaten.json', { cache: 'no-store' }); if (!r.ok) return;
-      const s = await r.json();
-      this.data = mergeData(s, this.data); this.save(); ls('mv_seeded', '1');
-    } catch (e) { console.warn('Startdaten', e); }
   },
   save() { ls('mv_data', JSON.stringify(this.data)); },
   all(c) { return this.data[c].filter(x => !x.del); },
@@ -1518,7 +1510,6 @@ document.addEventListener('keydown', e => {
   $('#appVer').textContent = 'v' + APP_VERSION; Zoom.apply();
   Store.load(); App.init();
   try { await Auth.handleRedirect(); } catch (e) { toast('Anmeldung fehlgeschlagen: ' + e.message, 6000); }
-  await Store.seed();
   App.render(); Sync.setState(); Sync.run();
   if (App.afterBoot) { const f = App.afterBoot; App.afterBoot = null; setTimeout(f, 300); }
   setInterval(() => { if (document.visibilityState === 'visible') Sync.run(); }, 5 * 60 * 1000);

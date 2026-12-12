@@ -1,6 +1,6 @@
-# im-web v1.1 – IM-Programme und Daten vom NAS (Plan B ohne GitHub und ohne Dropbox)
+# im-web v1.2 – IM-Programme und Daten vom NAS (Plan B ohne GitHub und ohne Dropbox)
 
-Stand 25.11.2026 · v1.1: Datenquelle NAS (Container `im-daten`)
+Stand 12.12.2026 · v1.2: Sicherheit (Node 24, Sperre nach falschen Schlüsseln, Schlüssel mind. 16 Zeichen) · v1.1: Datenquelle NAS (Container `im-daten`)
 
 **im-web** legt eine Kopie aller IM-Programme auf dem NAS ab und liefert sie dort aus: IM-Verwaltung, IM-Vermietung,
 IM-Faktura, IM-Applikationskarten, IM-Feldbereinigung und die Startseite.
@@ -44,7 +44,7 @@ im-web-pc-einrichten.cmd    für den Arbeits-PC (nicht aufs NAS kopieren)
 1. In der **File Station** den Ordner `docker/im-web` anlegen. `docker-compose.yml`, `nginx.conf`, `update.sh`, den Ordner
    `daten` (mit `server.js`) und den leeren Ordner `programme` hineinkopieren.
 2. `docker-compose.yml` öffnen (Rechtsklick › Öffnen mit Texteditor) und beim Container `im-daten` zwei Stellen anpassen:
-   - `NAS_SCHLUESSEL=` ein eigenes Passwort (mind. 6 Zeichen). Es wird einmal auf der Startseite eingegeben.
+   - `NAS_SCHLUESSEL=` ein eigenes Passwort (**mind. 16 Zeichen**, z. B. vier zufällige Wörter). Es wird einmal auf der Startseite eingegeben.
    - `/volume1/HIER-PFAD-ZUM-APP-ORDNER` durch den Ordner ersetzen, in dem `planung.json`, `vermietung.json` und `faktura.json` liegen.
      Das ist die Cloud-Sync-Kopie des Dropbox-App-Ordners, meist `<Cloud-Sync-Ordner>/Apps/<Name der Dropbox-App>`.
      So findest du den Pfad: in der File Station zum Ordner mit `planung.json` gehen › Rechtsklick › Eigenschaften › «Speicherort».
@@ -117,6 +117,13 @@ Gut zu wissen:
   `docker/im-web/programme/lohnarbeit-planer` ersetzen (aus dem Gesamtpaket). Den Container `im-web-update` in dem Fall anhalten.
 - **im-web selbst aktualisieren:** neue Dateien in `docker/im-web` kopieren (Schlüssel und Datenpfad in `docker-compose.yml` wieder
   eintragen), im Container Manager das Projekt anhalten und neu erstellen.
+- **Update von v1.1 auf v1.2 (Sicherheit):** `daten/server.js`, `nginx.conf` und `update.sh` ersetzen. In der vorhandenen
+  `docker-compose.yml` (nicht überschreiben) beim Container `im-daten` `image: node:20-alpine` → `image: node:24-alpine` ändern und
+  `NAS_SCHLUESSEL` auf mind. 16 Zeichen verlängern. Projekt anhalten › Aktion › Erstellen (holt auch neue nginx- und git-Images).
+  Danach auf der Startseite unter Notbetrieb den neuen Schlüssel eingeben. Kontrolle: `…/im-daten/status` zeigt `"schluesselKurz":false`.
+  Nach 10 falschen Schlüsseln sperrt im-daten die Adresse 15 Minuten.
+- **Monatlich:** Projekt anhalten › Aktion › Erstellen – holt die neuesten Images (nginx, git, Node) mit Sicherheitsupdates.
+- **Ports 8788 nie am Router freigeben** – von unterwegs nur über WireGuard.
 - **Update von v1.0 auf v1.1:** Ordner `daten` mit `server.js` neu, `docker-compose.yml`, `nginx.conf` und `update.sh` ersetzen,
   Schlüssel und Datenpfad eintragen, Projekt anhalten › Aktion › Erstellen (bzw. neu erstellen).
 

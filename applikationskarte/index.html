@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-9bSTBb3wOqVaPXuY8mFK3AJdClK7FBmaMthNUGz4CK8=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,10 +13,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IM-Applikationskarten">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
+<link rel="stylesheet" href="../gemeinsam/schriften/schriften.css">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/leaflet-geoman.css">
 <style>
 /* Layout: Arbeitsspalte links (Auftrag → Feld → Zonen → Export), Karte rechts; auf dem Handy Karte oben, Spalte darunter */
 :root{
@@ -474,16 +474,16 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 }
 </script>
 <script src="config.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.min.js"></script>
-<script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
-<script src="https://unpkg.com/shpjs@4.0.4/dist/shp.min.js"></script>
-<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://unpkg.com/geotiff@2.1.3/dist-browser/geotiff.js"></script>
-<script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
+<script src="lib/leaflet.js"></script>
+<script src="lib/leaflet-geoman.min.js"></script>
+<script src="lib/turf.min.js"></script>
+<script src="lib/shp.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="lib/geotiff.js"></script>
+<script src="lib/proj4.js"></script>
 <script>
 "use strict";
-const VERSION = "1.36";
+const VERSION = "1.37";
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
 const RAMP = ["#ffffb2","#a1dab4","#41b6c4","#2c7fb8","#253494"];

@@ -13,8 +13,8 @@ Eigene Kunden, Maschinen und Einsätze in einer eigenen Datei (`vermietung.json`
 5. Für das Scannen: unter *Mehr › Scan* einen eigenen API-Schlüssel von console.anthropic.com eintragen (wird nur auf dem Gerät gespeichert).
 6. Unter *Stammdaten › Maschinen* die Preise pro ha bzw. h eintragen.
 
-Beim ersten Start übernimmt die App die bereinigten Einsätze 2025/26 (155 Einsätze, 52 Kunden, 13 Maschinen mit Art.-Nr. 101–113)
-aus `startdaten.json`.
+Die Daten kommen ausschliesslich aus der Dropbox (`vermietung.json`). Seit v1.28 liegen keine Startdaten mehr im Programm
+(Kundendaten gehören nicht ins öffentliche Repository).
 
 ## Bedienung
 - **Ansicht**: Aussehen wie IM-Verwaltung. Die Seite bleibt fest, nur Tabellen bzw. der Inhalt scrollen. Zoom oben rechts (− 115 % +)

@@ -1,6 +1,6 @@
 # jd-sync auf dem Synology-NAS einrichten
 
-**jd-sync** (Version 70, Stand 19.11.2026) ist der Hintergrunddienst aller IM-Programme. Er läuft als Container auf dem
+**jd-sync** (Version 77, Stand 12.12.2026) ist der Hintergrunddienst aller IM-Programme. Er läuft als Container auf dem
 Synology-NAS und erledigt, was kein Browser-Programm selbst kann:
 
 | Aufgabe | Ergebnis in der Dropbox | genutzt von |
@@ -184,6 +184,13 @@ Token und Chat-ID bleiben in `data/config.json` auf dem NAS.
 
 ## Wartung
 
+- **Update auf Version 77 (Sicherheit):** `server.js` ersetzen. In der vorhandenen `docker-compose.yml` auf dem NAS (nicht überschreiben)
+  von Hand zwei Stellen ändern: `image: node:20-alpine` → `image: node:24-alpine` und bei `UI_PASSWORD=` ein **Passwort mit mindestens
+  16 Zeichen** eintragen (z. B. vier zufällige Wörter). Dann Container Manager › Projekt jd-sync › Anhalten › Aktion › **Erstellen**
+  (holt das neue Node-Image). Im Protokoll steht danach «läuft … mit Node 24…». Neu: Formulare der Seite werden nur noch von der
+  jd-sync-Seite selbst angenommen; nach 10 falschen Passwörtern ist die Seite 15 Minuten gesperrt (Telegram-Meldung); die
+  John-Deere-Rückleitung braucht eine Anmeldung, die auf dieser Seite gestartet wurde.
+- **Monatlich:** Container Manager › Projekt › Anhalten › Aktion › Erstellen – holt die neuesten Images mit Sicherheitsupdates.
 - **Version:** steht oben auf der Seite von jd-sync (z.B. «Version 52 · Datum») und beim Start im Protokoll; die IM-Verwaltung zeigt sie unter *Mehr › Version*.
 - **Aktualisieren:** neue `server.js` in `docker/jd-sync/app` kopieren, im Container Manager das Projekt neu starten.
 - **Update auf Version 70:** nur `server.js` ersetzen und neu starten; danach im Abschnitt «Meldungen aufs Handy» Telegram eintragen. Alte Excel-Sicherungen «Lohnarbeit-Daten_…»/«IM-Verwalter-Daten_…» werden bei der nächsten Sicherung einmalig in «IM-Verwaltung-Daten_…» umbenannt.
@@ -195,6 +202,7 @@ Token und Chat-ID bleiben in `data/config.json` auf dem NAS.
   Mandanten und Felder laufen normal weiter.
 - **John Deere meldet «Anmeldung abgelaufen»:** in jd-sync erneut «Bei John Deere anmelden» (Schritt 4.2).
 - Zugangsdaten liegen in `docker/jd-sync/data` (nur auf dem NAS). Diesen Ordner nicht freigeben.
+- **Port 8787 nie am Router freigeben** – von unterwegs nur über WireGuard.
 
 ## Variante ohne Container
 

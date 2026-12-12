@@ -1,4 +1,4 @@
-# im-web v1.1 – Kopie aller IM-Programme auf dem NAS (Plan B ohne GitHub) + Datenquelle NAS (Notbetrieb ohne Dropbox)
+# im-web v1.2 – Kopie aller IM-Programme auf dem NAS (Plan B ohne GitHub) + Datenquelle NAS (Notbetrieb ohne Dropbox)
 # Synology: Container Manager › Projekt › Erstellen › Pfad = dieser Ordner (z.B. /volume1/docker/im-web)
 services:
   im-web:
@@ -27,7 +27,7 @@ services:
       - ./programme:/programme
 
   im-daten:                  # Datenquelle NAS: arbeitet im Cloud-Sync-Ordner der Dropbox-App (nur über im-web erreichbar)
-    image: node:20-alpine
+    image: node:24-alpine   # Node 24 = LTS mit Sicherheitsupdates bis 30.04.2028 (Node 20 seit 30.04.2026 ohne Updates)
     container_name: im-daten
     restart: unless-stopped
     command: ["node", "/app/server.js"]

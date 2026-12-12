@@ -1,5 +1,5 @@
 'use strict';
-/* im-daten v1.1 – Datenquelle NAS für den Notbetrieb der IM-Programme (Teil von im-web).
+/* im-daten v1.2 – Datenquelle NAS für den Notbetrieb der IM-Programme (Teil von im-web).
    Bildet die wenigen Dropbox-Befehle nach, die IM-Verwaltung, IM-Vermietung, IM-Faktura und die Startseite brauchen,
    und arbeitet direkt im Cloud-Sync-Ordner des Dropbox-App-Ordners auf dem NAS (/daten im Container).
    Cloud Sync (bidirektional) bringt Änderungen später wieder in die Dropbox.
@@ -7,7 +7,7 @@
    Keine Fremdbibliotheken. */
 const http = require('http'), fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto');
 
-const VERSION = '1.1', STAND = '25.11.2026';
+const VERSION = '1.2', STAND = '12.12.2026'; // v1.2: Schlüsselvergleich zeitkonstant, Sperre 15 min nach 10 falschen Schlüsseln, Warnung bei Schlüssel < 16 Zeichen, Node 24
 const ROOT = path.resolve(process.env.DATEN || '/daten');
 const KEY = (process.env.NAS_SCHLUESSEL || '').trim();
 const PORT = +(process.env.PORT || 8790);
@@ -15,6 +15,11 @@ const MAX_BODY = 300 * 1024 * 1024;
 const KENNDATEIEN = ['planung.json', 'vermietung.json', 'faktura.json']; // mindestens eine muss im Ordner liegen
 
 const keyOk = () => KEY.length >= 6 && !/HIER/i.test(KEY);
+const keyKurz = () => KEY.length < 16;
+const hash = t => crypto.createHash('sha256').update(String(t)).digest();
+const keyGleich = k => crypto.timingSafeEqual(hash(k), hash(KEY));
+const FEHL = new Map(); // IP → { n, bis }
+const ipOf = req => String(req.headers['x-real-ip'] || req.socket.remoteAddress || '');
 const log = (...a) => console.log(new Date().toISOString().replace('T', ' ').slice(0, 19), ...a);
 
 /* ---------- Hilfen ---------- */
@@ -172,11 +177,18 @@ http.createServer(async (req, res) => {
   const route = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/+|\/+$/g, '');
   try {
     if (route === 'status') {
-      return send(res, 200, { imDaten: true, version: VERSION, stand: STAND, ordnerOk: await ordnerOk(), schluesselGesetzt: keyOk(), zeit: new Date().toISOString() });
+      return send(res, 200, { imDaten: true, version: VERSION, stand: STAND, ordnerOk: await ordnerOk(), schluesselGesetzt: keyOk(), schluesselKurz: keyOk() && keyKurz(), zeit: new Date().toISOString() });
     }
     if (req.method !== 'POST') return send(res, 405, { error_summary: 'nur POST' });
     if (!keyOk()) return send(res, 503, { error_summary: 'nas/schluessel_fehlt/', hinweis: 'NAS_SCHLUESSEL in docker-compose.yml setzen' });
-    if ((req.headers['x-im-schluessel'] || '') !== KEY) return send(res, 403, { error_summary: 'nas/schluessel_falsch/' });
+    const ip = ipOf(req), fl = FEHL.get(ip);
+    if (fl && fl.bis > Date.now()) return send(res, 429, { error_summary: 'nas/gesperrt/', hinweis: 'zu viele falsche Schlüssel – 15 min warten' });
+    if (!keyGleich(req.headers['x-im-schluessel'] || '')) {
+      const f = fl || { n: 0, bis: 0 }; f.n++;
+      if (f.n >= 10) { f.bis = Date.now() + 15 * 60000; f.n = 0; log('WARNUNG: 10 falsche Schlüssel von', ip, '– 15 min gesperrt'); }
+      FEHL.set(ip, f); return send(res, 403, { error_summary: 'nas/schluessel_falsch/' });
+    }
+    FEHL.delete(ip);
     if (!await ordnerOk()) return send(res, 503, { error_summary: 'nas/datenordner_fehlt/', hinweis: 'Datenordner in docker-compose.yml prüfen' });
     const f = R[route];
     if (!f) return fehler(res, 'nas/nicht_unterstuetzt/' + route);
@@ -189,5 +201,6 @@ http.createServer(async (req, res) => {
 }).listen(PORT, async () => {
   log(`im-daten v${VERSION} läuft auf Port ${PORT}, Datenordner ${ROOT}`);
   if (!keyOk()) log('WARNUNG: NAS_SCHLUESSEL fehlt – Zugriff gesperrt');
+  else if (keyKurz()) log('WARNUNG: NAS_SCHLUESSEL ist kürzer als 16 Zeichen – bitte verlängern');
   if (!await ordnerOk()) log('WARNUNG: im Datenordner liegt keine ' + KENNDATEIEN.join('/') + ' – Pfad in docker-compose.yml prüfen');
 });

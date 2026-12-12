@@ -1,4 +1,4 @@
-IM-Feldbereinigung v1.4 (19.11.2026) – Felder und Feldgrenzen im John Deere Operations Center aufräumen (nur PC)
+IM-Feldbereinigung v1.6 (12.12.2026; v1.6: Schriften lokal statt Google Fonts, Content-Security-Policy) – Felder und Feldgrenzen im John Deere Operations Center aufräumen (nur PC)
 
 Grundsatz
 - Feldgrenzen ändert das Programm selber (archivieren, aktiv setzen) – über den NAS-Dienst jd-sync.

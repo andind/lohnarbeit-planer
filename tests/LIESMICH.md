@@ -1,6 +1,6 @@
 # Automatische Tests der IM-Programme
 
-Stand 30.11.2026 · Tests v1.2
+Stand 12.12.2026 · Tests v1.3
 
 Die Tests prüfen die heiklen Berechnungen, ohne dass ein Browser oder die Dropbox nötig ist. Sie laden dafür die
 echten Programmdateien, ohne sie zu verändern.
@@ -21,6 +21,7 @@ die Liste, welche Prüfung was erwartet hat.
 | `faktura-buchung.test.js` | Beleg-Nr. für AgroOffice, zulässige Konten, Aufteilung von Voll-, Teil- und Überzahlungen, Buchungen über Konto 1090 mit MWST-Codes, XML-Export, Mahngebühren, Datenabgleich zwischen Geräten |
 | `dropbox-abgleich.test.js` | Dropbox-Anmeldung und Abgleich von IM-Verwaltung, IM-Vermietung und IM-Faktura (ganze Programme geladen) gegen eine nachgebildete Dropbox: zwei Geräte speichern abwechselnd, Konflikt beim gleichzeitigen Speichern, neuere Änderung gewinnt, Erneuern und Übernehmen der Anmeldung, Abmelden, Dateien/Ordner lesen, schreiben, löschen |
 | `programme-start.test.js` | Jedes Programm startet mit allen Dateien in der Reihenfolge seiner index.html, jede Ansicht lässt sich aufbauen (IM-Verwaltung: alle Ansichten, Spritzen- und Stammdaten-Reiter); jede Datei steht in index.html und sw.js; gleiche Version des gemeinsamen Codes überall; Startseite kennt alle Programme |
+| `sicherheit.test.js` | Öffentliches Repository ohne Zugangsdaten und ohne Kundendaten (Adresslisten, fremde E-Mail-Adressen), nur Platzhalter in docker-compose.yml; Content-Security-Policy in jeder Seite aktuell (`werkzeuge/csp.js`), keine Dateien von fremden Servern, Bibliotheken von IM-Applikationskarten lokal; NAS-Dienste mit Node ≥ 22, jd-sync mit Herkunftsprüfung, Sperre und state-Prüfung, im-daten mit Sperre |
 | `browser-rauchtest.py` | zusätzlich im echten Browser (Chromium, Playwright): Start ohne Fehler, Abgleich mit nachgebildeter Dropbox, IM-Verwaltung alle Ansichten, Reiter anklicken, Auftrag öffnen. Aufruf `python3 tests/browser-rauchtest.py` (übersprungen, wenn Playwright fehlt) |
 | `dropbox-ersatz.js` | nachgebildete Dropbox im Speicher (ohne Netz) |
 | `umgebung.js` | lädt die Programmdateien in eine Testumgebung |

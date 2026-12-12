@@ -2,6 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HQC6lhJE/9MPORRTxzaCbNUBbyaQ7cFAx0tBDds95M4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IM-Programme</title>
 <meta name="theme-color" content="#2f6b3a">
@@ -84,7 +85,7 @@ input[type=text] { font:inherit; font-size:15px; padding:8px 10px; border:1px so
 'use strict';
 /* IM-Programme – Startseite. Zeigt alle Programme mit Version und Kennzahlen, Hinweise und den Sicherungsstand.
    Nur lesen: ändert keine Daten. Jedes Programm bleibt auch direkt über seine eigene Adresse erreichbar. */
-const VERSION = '1.3', STAND = '30.11.2026';
+const VERSION = '1.4', STAND = '12.12.2026';
 const CFG = window.APP_CONFIG || {}, TOK = 'imstart_tok', PKCE = 'imstart_pkce', CACHE_KEY = 'imstart_cache', NAS_KEY = 'imstart_nas';
 const API = 'https://api.dropboxapi.com/2/', CONTENT = 'https://content.dropboxapi.com/2/';
 const PROG = [
@@ -277,7 +278,8 @@ async function nasBox() {
   if (!st) { box.hidden = true; return; }
   box.hidden = false;
   const zustand = !st.schluesselGesetzt ? '<span style="color:#b3261e">Schlüssel fehlt – NAS_SCHLUESSEL in docker-compose.yml setzen.</span>'
-    : !st.ordnerOk ? '<span style="color:#b3261e">Datenordner nicht gefunden – Pfad in docker-compose.yml prüfen.</span>' : 'bereit';
+    : !st.ordnerOk ? '<span style="color:#b3261e">Datenordner nicht gefunden – Pfad in docker-compose.yml prüfen.</span>'
+    : st.schluesselKurz ? 'bereit · <span style="color:#b5580b">Schlüssel kürzer als 16 Zeichen – in docker-compose.yml verlängern und hier neu eingeben.</span>' : 'bereit';
   box.innerHTML = IM_NAS.aktiv
     ? `<h4 style="margin:0 0 6px">Notbetrieb: Datenquelle NAS – <span style="color:#b3261e">eingeschaltet</span></h4>
        <p class="small">Seit ${esc(dt(IM_NAS.seit()))}. IM-Verwaltung, IM-Vermietung, IM-Faktura und diese Startseite arbeiten mit den Dateien im Cloud-Sync-Ordner auf dem NAS.

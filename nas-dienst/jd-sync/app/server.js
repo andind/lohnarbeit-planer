@@ -7,7 +7,7 @@
    Eingang IM-Faktura, MyJohnDeere-Daten) täglich auf NAS und Dropbox, wöchentliche Excel-Exporte und Prüfung der Datenbeziehungen.
    Keine externen Abhängigkeiten (Node 18+). */
 'use strict';
-const VERSION = '76', STAND = '12.12.2026'; // v76: Datensicherung neu auch für die Tablet-App IM-Vermessung (Dropbox /vermessung.json – mit RTK aufgezeichnete Linien und Flächen) · v75: Listen mit Seitengrösse 100 statt 10 (?itemLimit=100, Empfehlung John Deere für den Production-Antrag; bei Ablehnung ohne wiederholt, cfg.itemLimit = 0 schaltet ab) · v74: Bedeckungs-/Ertragsberechnung mit wenig Speicher (dbf beim Entpacken spaltenweise gelesen, Shapefile-Index und Punkte in Typed Arrays, Export nur einmal entpackt) · v73: Absturz bei einer Bedeckungskarte erkannt (bedeckung-aktiv.json) – Arbeitsgang danach zuletzt, nach 2 Abstürzen übersprungen; Ertragskarten sofort gespeichert · v72: Ertrags-Kunden geändert → Felder ohne eTag ganz holen, archivierte Felder dieser Kunden mit, Speichern startet Abgleich · v71: Ertragskarten – Ernten der ausgewählten Kunden zuerst exportieren, Übersicht je Kunde und Jahr auf der Statusseite (gefunden, mit Ertragskarte, wartend, ohne Ertragsdaten, früheste Arbeit bei John Deere) · v70: Meldungen aufs Handy über Telegram (Sicherung, Datenprüfung, Abgleich 3× fehlgeschlagen, Aufträge an MyJohnDeere), alte Excel-Namen einmalig umbenannt statt dauernd mitgeprüft · v69: Sicherungsplan für alle IM-Programme (neu IM-Faktura mit Jahressicherungen 10 Jahre + Excel, IM-Applikationskarten, IM-Feldbereinigung, Eingang IM-Faktura, MyJohnDeere-Daten wöchentlich als ZIP), unveränderte Dateien nicht doppelt, neueste Sicherung bleibt immer, Warnung bei stark weniger Einträgen, Prüfung der Datenbeziehungen zwischen den Programmen, /Sicherungen/status.json für alle Programme · v68: Arbeitsgänge mit bedeckter Fläche, aber ohne virtuelle Feldgrenze werden einmal neu berechnet (cov.gz) · v67: Feld archivieren/wiederherstellen (v66, art feld-status) wieder entfernt – Felder werden nur angelegt, nie geändert; Feldgrenzen-Aufträge (grenze-status) auch aus IM-Feldbereinigung · v65: Ertragskarten nur für ausgewählte Kunden (cfg.ertragKunden), dafür Ernten ab cfg.ertragSeit (längere Historie, nur für Ertragskarten, nicht in jd-arbeiten.json) · v64: Felder anlegen (art feld), Grenzen aktiv/archiviert setzen (art grenze-status), Grenz-IDs in jd-sync/jd-feldgrenzen, Ertragskarten (Raster 5 m je Ernte → /jd-ertrag), nach Aufträgen nur Stammdaten abgleichen · v63: zweiter Versuch ohne Schlusspunkt nur bei Geometrie-Fehler (nicht bei doppeltem Grenznamen) · v62: Feldgrenzen als gültiges GeoJSON (geschlossene Ringe, Umlaufsinn nach RFC 7946, doppelte Punkte entfernt; Rückfall ohne Schlusspunkt) · v61: Hochladen aus IM-Applikationskarten (Applikationskarten → Files-API, Feldgrenzen → Boundaries), Schreibrechte ag3/files · v60: Programmname IM-Verwaltung (Excel-Sicherung IM-Verwaltung-Daten_…xlsx, alte Namen werden weiter aufgeräumt) · v59: Geometrie der Vermessungen als eigene Datei jd-feldgrenzen.json (für IM-Applikationskarten) · v58: eTags (nur Änderungen abholen) · v57: Sicherung und wöchentlicher Excel-Export auch für die IM-Vermietung · v53: Bedeckung ohne Überlappungen, virtuelle Feldgrenzen, neue Operations-Data-Export-API · v54: WGS84-Ellipsoid statt Kugel · v55: virtuelle Feldgrenze ohne Randzuschlag · v56: Lücken < 10 m² innerhalb der Grenze zählen als bearbeitet // gleiche Nummer wie die IM-Verwaltung (APP_VERSION)
+const VERSION = '77', STAND = '12.12.2026'; // v77: Sicherheit – Formulare nur von der eigenen Seite (Schutz gegen fremde Webseiten, CSRF), John-Deere-Rückleitung nur mit passendem state, Sperre 15 min nach 10 falschen Passwörtern, Warnung bei kurzem Passwort (< 16 Zeichen), Seite nicht in fremde Rahmen einbettbar, Node 24 · v76: Datensicherung neu auch für die Tablet-App IM-Vermessung (Dropbox /vermessung.json – mit RTK aufgezeichnete Linien und Flächen) · v75: Listen mit Seitengrösse 100 statt 10 (?itemLimit=100, Empfehlung John Deere für den Production-Antrag; bei Ablehnung ohne wiederholt, cfg.itemLimit = 0 schaltet ab) · v74: Bedeckungs-/Ertragsberechnung mit wenig Speicher (dbf beim Entpacken spaltenweise gelesen, Shapefile-Index und Punkte in Typed Arrays, Export nur einmal entpackt) · v73: Absturz bei einer Bedeckungskarte erkannt (bedeckung-aktiv.json) – Arbeitsgang danach zuletzt, nach 2 Abstürzen übersprungen; Ertragskarten sofort gespeichert · v72: Ertrags-Kunden geändert → Felder ohne eTag ganz holen, archivierte Felder dieser Kunden mit, Speichern startet Abgleich · v71: Ertragskarten – Ernten der ausgewählten Kunden zuerst exportieren, Übersicht je Kunde und Jahr auf der Statusseite (gefunden, mit Ertragskarte, wartend, ohne Ertragsdaten, früheste Arbeit bei John Deere) · v70: Meldungen aufs Handy über Telegram (Sicherung, Datenprüfung, Abgleich 3× fehlgeschlagen, Aufträge an MyJohnDeere), alte Excel-Namen einmalig umbenannt statt dauernd mitgeprüft · v69: Sicherungsplan für alle IM-Programme (neu IM-Faktura mit Jahressicherungen 10 Jahre + Excel, IM-Applikationskarten, IM-Feldbereinigung, Eingang IM-Faktura, MyJohnDeere-Daten wöchentlich als ZIP), unveränderte Dateien nicht doppelt, neueste Sicherung bleibt immer, Warnung bei stark weniger Einträgen, Prüfung der Datenbeziehungen zwischen den Programmen, /Sicherungen/status.json für alle Programme · v68: Arbeitsgänge mit bedeckter Fläche, aber ohne virtuelle Feldgrenze werden einmal neu berechnet (cov.gz) · v67: Feld archivieren/wiederherstellen (v66, art feld-status) wieder entfernt – Felder werden nur angelegt, nie geändert; Feldgrenzen-Aufträge (grenze-status) auch aus IM-Feldbereinigung · v65: Ertragskarten nur für ausgewählte Kunden (cfg.ertragKunden), dafür Ernten ab cfg.ertragSeit (längere Historie, nur für Ertragskarten, nicht in jd-arbeiten.json) · v64: Felder anlegen (art feld), Grenzen aktiv/archiviert setzen (art grenze-status), Grenz-IDs in jd-sync/jd-feldgrenzen, Ertragskarten (Raster 5 m je Ernte → /jd-ertrag), nach Aufträgen nur Stammdaten abgleichen · v63: zweiter Versuch ohne Schlusspunkt nur bei Geometrie-Fehler (nicht bei doppeltem Grenznamen) · v62: Feldgrenzen als gültiges GeoJSON (geschlossene Ringe, Umlaufsinn nach RFC 7946, doppelte Punkte entfernt; Rückfall ohne Schlusspunkt) · v61: Hochladen aus IM-Applikationskarten (Applikationskarten → Files-API, Feldgrenzen → Boundaries), Schreibrechte ag3/files · v60: Programmname IM-Verwaltung (Excel-Sicherung IM-Verwaltung-Daten_…xlsx, alte Namen werden weiter aufgeräumt) · v59: Geometrie der Vermessungen als eigene Datei jd-feldgrenzen.json (für IM-Applikationskarten) · v58: eTags (nur Änderungen abholen) · v57: Sicherung und wöchentlicher Excel-Export auch für die IM-Vermietung · v53: Bedeckung ohne Überlappungen, virtuelle Feldgrenzen, neue Operations-Data-Export-API · v54: WGS84-Ellipsoid statt Kugel · v55: virtuelle Feldgrenze ohne Randzuschlag · v56: Lücken < 10 m² innerhalb der Grenze zählen als bearbeitet // gleiche Nummer wie die IM-Verwaltung (APP_VERSION)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -83,7 +83,7 @@ async function jdToken(params) {
     scope: j.scope || (params.grant_type === 'authorization_code' ? scopes() : (st.jd?.scope || SCOPES_OLD)) };
   saveSt();
 }
-async function jdCodeFromUrl(input) {
+async function jdCodeFromUrl(input, { streng } = {}) {
   let code = input.trim(), state = null;
   if (/^https?:/i.test(code) || code.includes('code=')) {
     const u = new URL(code.includes('://') ? code : 'http://x/?' + code.replace(/^\?/, ''));
@@ -91,6 +91,7 @@ async function jdCodeFromUrl(input) {
     if (u.searchParams.get('error')) throw new Error('John Deere: ' + (u.searchParams.get('error_description') || u.searchParams.get('error')));
   }
   if (!code) throw new Error('Kein Code gefunden – bitte die ganze Adresse aus der Browserzeile einfügen.');
+  if (streng && (!state || !st.pending.jdState)) throw new Error('Anmeldung nicht über diese Seite gestartet – bitte «Bei John Deere anmelden» wählen.');
   if (state && st.pending.jdState && state !== st.pending.jdState) throw new Error('Anmeldung veraltet – bitte nochmals «Bei John Deere anmelden» wählen.');
   await jdToken({ grant_type: 'authorization_code', code, redirect_uri: cfg.redirectUri });
   delete st.pending.jdState; saveSt();
@@ -2006,6 +2007,7 @@ button,.btn{display:inline-block;margin-top:10px;padding:9px 14px;border-radius:
 pre{background:#f6f5f1;border-radius:8px;padding:10px;font-size:12px;max-height:340px;overflow:auto;white-space:pre-wrap}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}small{color:#666}</style></head><body><main>
 <h1>jd-sync · MyJohnDeere → IM-Verwaltung <small style="font-size:.5em;font-weight:500;color:#6b7280;white-space:nowrap">Version ${VERSION} · ${STAND}</small></h1>
 ${msg ? `<p class="msg">${esc(msg)}</p>` : ''}
+${!UI_PASSWORD || PW_KURZ ? `<p class="msg" style="background:#fde7e5">⚠ ${UI_PASSWORD ? 'Das Passwort der Weboberfläche ist kürzer als 16 Zeichen.' : 'Die Weboberfläche hat kein Passwort.'} Bitte in docker-compose.yml bei <b>UI_PASSWORD</b> ein langes Passwort (mind. 16 Zeichen) eintragen und das Projekt neu erstellen (Anleitung Abschnitt «Sicherheit»).</p>` : ''}
 <section><h2>Status</h2><div class="row"><div>${ok(cfg.clientId && cfg.clientSecret, 'John-Deere-App eingetragen')}<br>${ok(!!st.jd, 'Bei John Deere angemeldet')}<br>${ok(!!cfg.orgId, 'Organisation: ' + esc(cfg.orgName || '–'))}<br>${ok(!!st.dbx, 'Mit Dropbox verbunden')}</div>
 <div>Letzter Abgleich: ${st.last ? `${esc(new Date(st.last.at).toLocaleString('de-CH'))} ${st.last.ok ? '<span class="ok">ok</span>' : `<span class="no">Fehler</span><br><small>${esc(st.last.error)}</small>`}` : '–'}<br>
 ${st.lastOk ? `${st.lastOk.clients} Kunden (${st.lastOk.ebene === 'farms' ? 'aus Betrieben' : 'aus Mandanten'}) · ${st.lastOk.fields} Felder (${st.lastOk.withArea} mit Fläche)` : ''}<br>Abgleich ${esc(rhythmText())} · nächster: ${esc(nextSync())}<br>Sicherung: ${cfg.sicherungAktiv ? `täglich ${esc(cfg.sicherungZeit)} Uhr` : 'aus'}${st.backupLast ? ` · zuletzt ${esc(new Date(st.backupLast.at).toLocaleString('de-CH'))} ${st.backupLast.ok ? '<span class="ok">ok</span>' : '<span class="no">Fehler</span>'}` : ''}</div></div>
@@ -2076,17 +2078,38 @@ ${orgs.filter(o => o.connect).map(o => `<p class="no">«${esc(o.name)}» ist noc
 <section><h2>Protokoll</h2><pre>${esc((st.log || []).slice(0, 80).join('\n'))}</pre></section>
 </main></body></html>`;
 }
+/* ---------- Schutz der Weboberfläche (v77) ---------- */
+const PW_KURZ = !!UI_PASSWORD && (UI_PASSWORD.length < 16 || /HIER/i.test(UI_PASSWORD));
+const FEHL = new Map(); // IP → { n, bis }  (Sperre nach 10 falschen Passwörtern für 15 min)
+const ipOf = req => String(req.socket.remoteAddress || ''); // direkt, ohne Proxy – Kopfzeilen wie X-Forwarded-For könnte jeder fälschen
+function gesperrt(req) { const f = FEHL.get(ipOf(req)); return !!(f && f.bis && f.bis > Date.now()); }
 function authOk(req) {
   if (!UI_PASSWORD) return true;
   const h = req.headers.authorization || ''; if (!h.startsWith('Basic ')) return false;
-  const [, pw] = Buffer.from(h.slice(6), 'base64').toString().split(':');
-  const a = Buffer.from(pw || ''), b = Buffer.from(UI_PASSWORD);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  const pw = Buffer.from(h.slice(6), 'base64').toString().split(':').slice(1).join(':');
+  const a = crypto.createHash('sha256').update(pw).digest(), b = crypto.createHash('sha256').update(UI_PASSWORD).digest();
+  const ok = crypto.timingSafeEqual(a, b), ip = ipOf(req);
+  if (ok) { FEHL.delete(ip); return true; }
+  const f = FEHL.get(ip) || { n: 0 }; f.n++;
+  if (f.n >= 10) { f.bis = Date.now() + 15 * 60000; f.n = 0; log(`Weboberfläche: 10 falsche Passwörter von ${ip} – 15 min gesperrt`); tgSend(`⚠️ jd-sync: 10 falsche Passwörter von ${ip} – Weboberfläche 15 min gesperrt`).catch(() => { }); }
+  FEHL.set(ip, f); return false;
+}
+// Formulare und Aktionen nur von der eigenen Seite annehmen (Schutz gegen fremde Webseiten im selben Browser, «CSRF»)
+function herkunftOk(req) {
+  if (req.method === 'GET' || req.method === 'HEAD') return true;
+  const sfs = req.headers['sec-fetch-site'];
+  if (sfs) return sfs === 'same-origin' || sfs === 'none';
+  const o = req.headers.origin || req.headers.referer;
+  if (!o) return true; // z. B. curl im Heimnetz
+  try { return new URL(o).host === req.headers.host; } catch { return false; }
 }
 const body = req => new Promise(r => { let s = ''; req.on('data', c => { s += c; if (s.length > 1e5) req.destroy(); }); req.on('end', () => r(new URLSearchParams(s))); });
-const send = (res, code, html, headers = {}) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...headers }); res.end(html); };
+const SICH_HDR = { 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'", 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' };
+const send = (res, code, html, headers = {}) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SICH_HDR, ...headers }); res.end(html); };
 http.createServer(async (req, res) => {
+  if (gesperrt(req)) return send(res, 429, 'Zu viele falsche Passwörter – Weboberfläche für 15 Minuten gesperrt.');
   if (!authOk(req)) return send(res, 401, 'Anmeldung erforderlich', { 'WWW-Authenticate': 'Basic realm="jd-sync"' });
+  if (!herkunftOk(req)) { log(`Abgelehnt: ${req.method} ${req.url} von fremder Seite (${req.headers.origin || req.headers.referer || req.headers['sec-fetch-site']})`); return send(res, 403, 'Abgelehnt: Anfrage kam nicht von der jd-sync-Seite.'); }
   const u = new URL(req.url, 'http://x');
   try {
     if (req.method === 'GET' && u.pathname === '/') return send(res, 200, page());
@@ -2104,7 +2127,7 @@ http.createServer(async (req, res) => {
     if (u.pathname === '/jd/login') { if (!cfg.clientId || !cfg.clientSecret) return send(res, 200, page('Zuerst Client-ID und Secret eintragen.', true)); res.writeHead(302, { Location: await jdAuthUrl() }); return res.end(); }
     if (req.method === 'POST' && u.pathname === '/jd/code') { const f = await body(req); await jdCodeFromUrl(f.get('url') || ''); return send(res, 200, page('Bei John Deere angemeldet.')); }
     let cbPath = ''; try { cbPath = new URL(cfg.redirectUri).pathname; } catch { }
-    if (req.method === 'GET' && cbPath && u.pathname === cbPath && u.searchParams.get('code')) { await jdCodeFromUrl(u.href); return send(res, 200, page('Bei John Deere angemeldet.')); }
+    if (req.method === 'GET' && cbPath && u.pathname === cbPath && u.searchParams.get('code')) { await jdCodeFromUrl(u.href, { streng: true }); return send(res, 200, page('Bei John Deere angemeldet.')); }
     if (u.pathname === '/orgs') { await loadOrgs(); return send(res, 200, page('Organisationen neu geladen.')); }
     if (req.method === 'POST' && u.pathname === '/org') { const f = await body(req); const o = (st.orgs || []).find(x => x.id === f.get('orgId')); if (o) { cfg.orgId = o.id; cfg.orgName = o.name; saveCfg(); } return send(res, 200, page(o ? `Organisation «${o.name}» gewählt.` : 'Unbekannte Organisation', !o)); }
     if (u.pathname === '/dbx/login') { if (!cfg.dbxAppKey) return send(res, 200, page('Zuerst den Dropbox App key eintragen.', true)); res.writeHead(302, { Location: dbxAuthUrl() }); return res.end(); }
@@ -2159,4 +2182,4 @@ http.createServer(async (req, res) => {
     if (req.method === 'POST' && u.pathname === '/run') { runSync('manuell'); await sleep(300); return send(res, 200, page('Abgleich gestartet – Seite in ein paar Sekunden neu laden.')); }
     return send(res, 404, 'Nicht gefunden');
   } catch (e) { log('Fehler: ' + e.message); return send(res, 200, page(e.message, true)); }
-}).listen(PORT, () => log(`jd-sync Version ${VERSION} (${STAND}) läuft auf Port ${PORT}`));
+}).listen(PORT, () => { log(`jd-sync Version ${VERSION} (${STAND}) läuft auf Port ${PORT} mit Node ${process.versions.node}`); if (!UI_PASSWORD || PW_KURZ) log('WARNUNG: UI_PASSWORD fehlt oder ist kürzer als 16 Zeichen'); if (+process.versions.node.split('.')[0] < 22) log('WARNUNG: Node ' + process.versions.node + ' erhält keine Sicherheitsupdates mehr – in docker-compose.yml image: node:24-alpine eintragen'); });

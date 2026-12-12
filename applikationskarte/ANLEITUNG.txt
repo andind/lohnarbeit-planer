@@ -21,7 +21,11 @@ Internet kommt. Als Datei vom PC (Doppelklick) läuft sie weiterhin, aber ohne
    - Android-Tablet (Chrome): Menü → «App installieren».
 
 3. Updates
-   - Neue Version: index.html (und sw.js) auf GitHub ersetzen. Die App lädt die
+   - Neue Version: index.html (und sw.js) auf GitHub ersetzen. Seit v1.37 liegen die
+     Bibliotheken (Karte, Zeichnen, turf, Shapefile, ZIP, GeoTIFF, proj4) im Ordner lib/
+     und die Schriften in ../gemeinsam/schriften/ – nichts mehr von fremden Servern.
+     Nach Änderungen am <script> in index.html: node werkzeuge/csp.js ausführen.
+     Die App lädt die
      neue Version beim nächsten Start und meldet «Neue Version geladen».
 
 Hinweise
