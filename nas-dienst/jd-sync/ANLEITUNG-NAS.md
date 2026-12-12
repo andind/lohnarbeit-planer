@@ -9,7 +9,7 @@ Synology-NAS und erledigt, was kein Browser-Programm selbst kann:
 | Geometrie aller Vermessungen (seit v59) | `jd-feldgrenzen.json` | IM-Applikationskarten, IM-Feldbereinigung, IM-Verwaltung (Karte des Feldes) |
 | Arbeitsgänge mit Messwerten, bedeckte Fläche ohne Überlappungen, virtuelle Feldgrenzen (seit v53) | `jd-arbeiten.json`, `jd-grenzen.json` | IM-Verwaltung › Bericht und Abrechnung, IM-Feldbereinigung |
 | Ertragskarten der ausgewählten Kunden (seit v64) | `/jd-ertrag/` | IM-Applikationskarten |
-| Aufträge an MyJohnDeere ausführen (seit v61/v64): Applikationskarten hochladen, Feldgrenzen speichern, Grenzen aktiv/archiviert setzen, Felder anlegen | `/jd-upload/` (Auftrag → Rückmeldung `.status.json`) | IM-Applikationskarten, IM-Feldbereinigung, IM-Verwaltung |
+| Aufträge an MyJohnDeere ausführen (seit v61/v64): Applikationskarten hochladen, Feldgrenzen speichern, Grenzen aktiv/archiviert setzen, Felder anlegen | `/jd-upload/` (Auftrag → Rückmeldung `.status.json`) | IM-Applikationskarten, IM-Feldbereinigung, IM-Verwaltung, IM-Vermessung (Tablet, Feldgrenzen und neue Felder) |
 | **Datensicherung aller Programme** + wöchentliche Excel-Dateien + Prüfung der Datenbeziehungen (v69) | `Sicherungen/` | alle |
 | Meldungen aufs Handy bei Problemen (Telegram, v70) | – | Andreas |
 
