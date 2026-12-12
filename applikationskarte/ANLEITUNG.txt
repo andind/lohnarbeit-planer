@@ -34,6 +34,12 @@ Hinweise
      bisher im Browser gespeicherten Karten nicht automatisch dabei. Vorher mit
      «Als Datei sichern (.json)» sichern und in der App mit «Datei laden» öffnen.
 
+Flächen aus der Tablet-App IM-Vermessung (ab v1.36)
+   - Mit der Android-App IM-Vermessung (RTK-Empfänger) abgeschrittene oder umfahrene Flächen
+     landen in Dropbox › vermessung.json. Abschnitt Feldgrenze › «Aus IM-Vermessung» zeigt sie an
+     (neueste zuerst, übernommene mit ✓). Fläche wählen → wird als Feldgrenze geladen → Kunde und
+     Feld wählen → «In MyJohnDeere speichern …».
+
 Datensicherung (ab NAS-Dienst jd-sync Version 69)
    - Die gespeicherten Karten (Dropbox /applikationskarten.json) sichert der NAS-Dienst täglich
      nach Dropbox › Sicherungen/Applikationskarten und auf das NAS (30 Tage, je Monat 24 Monate,
