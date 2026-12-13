@@ -3,7 +3,7 @@
 Programme von Andreas Indermühle, «Indermühle Lohnarbeiten · Maschinenvermietung», Schüpfen. Alles auf Deutsch (Schweizer Schreibweise, «ss»).
 Diese Datei beschreibt den **heutigen Stand, die Regeln und die festgelegten Entscheidungen**. Die frühere, ausführliche Fassung mit allen
 Versionsnotizen liegt in `doku/arbeitsnotizen-archiv.md` (nur zum Nachschlagen, nicht mehr ergänzen); die Geschichte steht in den
-Commit-Nachrichten und in den Docs «Entstehungsgeschichte» / «Programmbeschrieb» (vom Wochenabschluss nachgeführt).
+Commit-Nachrichten und in den Docs «Entstehungsgeschichte» / «Programmbeschrieb» / «Programmbeschrieb IM-Applikationskarten» (vom Wochenabschluss nachgeführt).
 
 ## Programme
 
@@ -51,8 +51,8 @@ Commit-Nachrichten und in den Docs «Entstehungsgeschichte» / «Programmbeschri
 - **Datenquelle NAS**: Container `im-daten` (`daten/server.js`, intern Port 8790, nginx `/im-daten/`) bildet die genutzten Dropbox-Befehle nach (token, get_current_account, revoke, get_metadata, download inkl. `rev:`, upload add/overwrite/update, list_folder(+continue), delete_v2) auf dem Cloud-Sync-Ordner; Schlüssel im Header `X-IM-Schluessel`. Im Browser leitet `IM_NAS` (im-basis.js) `fetch` auf `/im-daten/` um, wenn auf der Startseite eingeschaltet – Programmcode unverändert, roter Balken «Zurück zu Dropbox». Nicht dabei: IM-Applikationskarten, IM-Feldbereinigung, Kalender-Abo.
 - **Neue Dropbox-Befehle in den Programmen → auch in `daten/server.js` und `tests/dropbox-ersatz.js` nachbilden.**
 
-### Wöchentliche Aufgabe «IM-Programme Wochenabschluss» (So 19:33)
-Führt die Docs «Entstehungsgeschichte» und «Programmbeschrieb» nach, prüft Anleitungen, Sicherungsplan, Notbetrieb und die automatischen Tests (nur lesen) und sendet das Gesamtpaket (1_IM-Programme, 2_NAS-Dienst jd-sync + im-web, 3_Dokumentation) als ZIP.
+### Wöchentliche Aufgabe «IM-Programme Wochenabschluss» (So 21:00)
+Führt die Docs «Entstehungsgeschichte», «Programmbeschrieb» (IM-Verwaltung), «Programmbeschrieb IM-Applikationskarten» und den Sicherheitsbericht nach, prüft Anleitungen, Sicherungsplan, Notbetrieb, Gesamtprüfung, Codequalität und Sicherheit (nur lesen) und sendet das Gesamtpaket (1_IM-Programme, 2_NAS-Dienst jd-sync + im-web, 3_Dokumentation mit vier PDF) als ZIP. Beschrieb (Claude Doc): https://claude.ai/artifact/3KLEbCKw7s1fBmaWz5o1ro
 
 ### Sicherheit (Sicherheitsbericht 12.12.2026, wöchentlich geprüft im Wochenabschluss)
 - Repository ist **öffentlich**: **keine Kundendaten** (Namen, Adressen, E-Mail, Einsätze – auch nicht als Beispiel/Startdaten; Beispiele nur «Muster Hans, Dorfstrasse 1, …@example.ch»), keine Zugangsdaten. `vermietung/startdaten.json` wurde am 12.12.2026 samt Git-Geschichte entfernt (v170).
