@@ -100,7 +100,7 @@ Führt die Docs «Entstehungsgeschichte», «Programmbeschrieb» (IM-Verwaltung)
 - **Planung** – Maschinen nebeneinander, 24h-Zeitachse, Andocken ohne Überlappung, Mehrfachauswahl, Tagesplan pro Maschine als Bild, mehrtägige Aufträge, Kalenderabo `planung.ics`.
 - **Aufträge** – Kunde, Arbeit, Kultur, Feld, Wunschdatum, Fläche, Bemerkungen; Karten oder Liste mit Filter/Export.
 - **Spritzen** – Planung, Spritzprogramme, Journal, Abrechnung, ÖLN-Nachweis, Vorbestellung, Stammdaten (Nachfolger von Access «ErfassungPS»).
-- **Rübensamen** – Saisonmodul, ein-/ausschaltbar (`rsOn`). Spalte Bemerkung in der Bestellung je Sorte (`rec.bem[key]`, v168) und in Flächen & Saat je Kunde (`r.notiz`, direkt eintippen, v169), beide auch im Druck/Excel. **Betrieb** – Eigener Betrieb, ein-/ausschaltbar (`ebOn`), ersetzt Excel «Düngungs- und Anbauplanung».
+- **Rübensamen** – Saisonmodul, ein-/ausschaltbar (`rsOn`). Spalte Bemerkung in der Bestellung je Sorte (`rec.bem[key]`, v168) und in Flächen & Saat je Kunde (`r.notiz`, direkt eintippen, v169), beide auch im Druck/Excel. Flächen & Saat: «Total ha» direkt hinter dem Kunden, Kunden ohne Fläche gelb (`rsleer`) mit Hinweis «N Kunden noch ohne Bestellung» (v171). **Betrieb** – Eigener Betrieb, ein-/ausschaltbar (`ebOn`), ersetzt Excel «Düngungs- und Anbauplanung».
 - **Verwaltung** – Bericht (JD-Arbeitsgänge), Abrechnung (Aufträge + MyJohnDeere), Kunden.
 - **Mehr** – Maschinen, Einstellungen, Dropbox, Datensicherung, Datenprüfung, Version.
 

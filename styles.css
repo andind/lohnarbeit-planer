@@ -1341,3 +1341,10 @@ body.fsmode #selbar { left: 12px; }
 .rsneed input.rsbem { width: 100%; min-width: 220px; text-align: left; }
 /* v169: Rübensamen › Flächen & Saat – Bemerkung je Kunde */
 .rstab input.rsbem { width: 100%; min-width: 200px; text-align: left; }
+/* v171: Rübensamen › Flächen & Saat – Total ha hinter dem Kunden, Kunden ohne Fläche gelb */
+.rstab td.rstot, .rstab th.rstot { font-weight: 700; color: var(--text); border-right: 1px solid var(--line); }
+.rstab tr.rsleer > th.vbrh, .rstab tr.rsleer > td.rstot { background: #fff3a8; }
+.rstab .rsleerm { font-weight: 500; font-size: .85em; color: #8a6d00; }
+.rsleerchip { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: #fff3a8; color: #6b5400; font-size: 13px; font-weight: 600; vertical-align: middle; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rstab tr.rsleer > th.vbrh, :root:not([data-theme="light"]) .rstab tr.rsleer > td.rstot, :root:not([data-theme="light"]) .rsleerchip { background: #4a4210; color: #ffe97a; } }
+:root[data-theme="dark"] .rstab tr.rsleer > th.vbrh, :root[data-theme="dark"] .rstab tr.rsleer > td.rstot, :root[data-theme="dark"] .rsleerchip { background: #4a4210; color: #ffe97a; }
