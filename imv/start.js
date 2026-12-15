@@ -284,6 +284,7 @@ document.addEventListener('touchmove', e => { if (App.tdrag) e.preventDefault();
   Undo.base(); undoBtns();
   App.render();
   try { await Auth.handleRedirect(); } catch (e) { toast('Anmeldung fehlgeschlagen: ' + e.message, 6000); }
+  imvAdresse(); // nach der Dropbox-Anmeldung zeigt die Adresse wieder auf …/ – zurück auf index.html (Geltungsbereich der App)
   App.render();
   try { prodApplyDue(); } catch { }
   Sync.run().then(() => { altBereinigen(); return jdAuto(); }).then(() => prodApplyDue()).catch(() => { });

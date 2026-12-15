@@ -1,8 +1,9 @@
 {
   "name": "IM-Verwaltung",
   "short_name": "IM-Verwaltung",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/lohnarbeit-planer/",
+  "start_url": "./index.html",
+  "scope": "./index.html",
   "display": "standalone",
   "background_color": "#f3f2ee",
   "theme_color": "#2f6b3a",

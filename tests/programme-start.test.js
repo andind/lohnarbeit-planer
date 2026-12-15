@@ -81,3 +81,18 @@ pruefe('Startseite lädt ohne Fehler und kennt alle Programme', async () => {
   still(() => U.run(code)); await warte();
   wahr(Array.isArray(U.get('PROG')) && U.get('PROG').length >= 5);
 });
+
+gruppe('Programmstart · Installation als eigene Apps');
+pruefe('Jedes Programm hat eine eigene App-ID, und kein Geltungsbereich (scope) umfasst ein anderes Programm', () => {
+  const basis = 'https://x/lohnarbeit-planer/', P = {};
+  for (const o of ['', 'faktura', 'vermietung', 'applikationskarte', 'feldbereinigung', 'start']) {
+    const ordner = basis + (o ? o + '/' : ''), m = JSON.parse(fs.readFileSync(path.join(ROOT, o, 'manifest.webmanifest'), 'utf8'));
+    const start = new URL(m.start_url || './', ordner).href, scope = new URL(m.scope || './', ordner).href;
+    wahr(m.id && !m.id.startsWith('.'), `${o || 'IM-Verwaltung'}: id fehlt oder relativ`);
+    wahr(new URL(start).pathname.startsWith(new URL(scope).pathname), `${o || 'IM-Verwaltung'}: start_url ausserhalb scope`);
+    P[o || 'IM-Verwaltung'] = { ordner, scope, id: new URL(m.id, basis).href };
+  }
+  const ids = Object.values(P).map(p => p.id); gleich(new Set(ids).size, ids.length, 'App-IDs eindeutig');
+  for (const [a, A] of Object.entries(P)) for (const [b, B] of Object.entries(P))
+    if (a !== b) wahr(!B.ordner.startsWith(A.scope), `scope von ${a} (${A.scope}) umfasst ${b} – ${b} liesse sich nicht installieren`);
+});

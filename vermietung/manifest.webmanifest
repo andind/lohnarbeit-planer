@@ -1,6 +1,7 @@
 {
   "name": "IM-Vermietung",
   "short_name": "IM-Vermietung",
+  "id": "/lohnarbeit-planer/vermietung/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
