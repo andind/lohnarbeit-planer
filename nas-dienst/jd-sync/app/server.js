@@ -7,7 +7,7 @@
    Eingang IM-Faktura, MyJohnDeere-Daten) täglich auf NAS und Dropbox, wöchentliche Excel-Exporte und Prüfung der Datenbeziehungen.
    Keine externen Abhängigkeiten (Node 18+). */
 'use strict';
-const VERSION = '77', STAND = '12.12.2026'; // v77: Sicherheit – Formulare nur von der eigenen Seite (Schutz gegen fremde Webseiten, CSRF), John-Deere-Rückleitung nur mit passendem state, Sperre 15 min nach 10 falschen Passwörtern, Warnung bei kurzem Passwort (< 16 Zeichen), Seite nicht in fremde Rahmen einbettbar, Node 24 · v76: Datensicherung neu auch für die Tablet-App IM-Vermessung (Dropbox /vermessung.json – mit RTK aufgezeichnete Linien und Flächen) · v75: Listen mit Seitengrösse 100 statt 10 (?itemLimit=100, Empfehlung John Deere für den Production-Antrag; bei Ablehnung ohne wiederholt, cfg.itemLimit = 0 schaltet ab) · v74: Bedeckungs-/Ertragsberechnung mit wenig Speicher (dbf beim Entpacken spaltenweise gelesen, Shapefile-Index und Punkte in Typed Arrays, Export nur einmal entpackt) · v73: Absturz bei einer Bedeckungskarte erkannt (bedeckung-aktiv.json) – Arbeitsgang danach zuletzt, nach 2 Abstürzen übersprungen; Ertragskarten sofort gespeichert · v72: Ertrags-Kunden geändert → Felder ohne eTag ganz holen, archivierte Felder dieser Kunden mit, Speichern startet Abgleich · v71: Ertragskarten – Ernten der ausgewählten Kunden zuerst exportieren, Übersicht je Kunde und Jahr auf der Statusseite (gefunden, mit Ertragskarte, wartend, ohne Ertragsdaten, früheste Arbeit bei John Deere) · v70: Meldungen aufs Handy über Telegram (Sicherung, Datenprüfung, Abgleich 3× fehlgeschlagen, Aufträge an MyJohnDeere), alte Excel-Namen einmalig umbenannt statt dauernd mitgeprüft · v69: Sicherungsplan für alle IM-Programme (neu IM-Faktura mit Jahressicherungen 10 Jahre + Excel, IM-Applikationskarten, IM-Feldbereinigung, Eingang IM-Faktura, MyJohnDeere-Daten wöchentlich als ZIP), unveränderte Dateien nicht doppelt, neueste Sicherung bleibt immer, Warnung bei stark weniger Einträgen, Prüfung der Datenbeziehungen zwischen den Programmen, /Sicherungen/status.json für alle Programme · v68: Arbeitsgänge mit bedeckter Fläche, aber ohne virtuelle Feldgrenze werden einmal neu berechnet (cov.gz) · v67: Feld archivieren/wiederherstellen (v66, art feld-status) wieder entfernt – Felder werden nur angelegt, nie geändert; Feldgrenzen-Aufträge (grenze-status) auch aus IM-Feldbereinigung · v65: Ertragskarten nur für ausgewählte Kunden (cfg.ertragKunden), dafür Ernten ab cfg.ertragSeit (längere Historie, nur für Ertragskarten, nicht in jd-arbeiten.json) · v64: Felder anlegen (art feld), Grenzen aktiv/archiviert setzen (art grenze-status), Grenz-IDs in jd-sync/jd-feldgrenzen, Ertragskarten (Raster 5 m je Ernte → /jd-ertrag), nach Aufträgen nur Stammdaten abgleichen · v63: zweiter Versuch ohne Schlusspunkt nur bei Geometrie-Fehler (nicht bei doppeltem Grenznamen) · v62: Feldgrenzen als gültiges GeoJSON (geschlossene Ringe, Umlaufsinn nach RFC 7946, doppelte Punkte entfernt; Rückfall ohne Schlusspunkt) · v61: Hochladen aus IM-Applikationskarten (Applikationskarten → Files-API, Feldgrenzen → Boundaries), Schreibrechte ag3/files · v60: Programmname IM-Verwaltung (Excel-Sicherung IM-Verwaltung-Daten_…xlsx, alte Namen werden weiter aufgeräumt) · v59: Geometrie der Vermessungen als eigene Datei jd-feldgrenzen.json (für IM-Applikationskarten) · v58: eTags (nur Änderungen abholen) · v57: Sicherung und wöchentlicher Excel-Export auch für die IM-Vermietung · v53: Bedeckung ohne Überlappungen, virtuelle Feldgrenzen, neue Operations-Data-Export-API · v54: WGS84-Ellipsoid statt Kugel · v55: virtuelle Feldgrenze ohne Randzuschlag · v56: Lücken < 10 m² innerhalb der Grenze zählen als bearbeitet // gleiche Nummer wie die IM-Verwaltung (APP_VERSION)
+const VERSION = '78', STAND = '16.12.2026'; // v78: Dropbox-Zugriffe (Herunterladen, Hochladen, Ordner lesen) bei Netzfehlern und 429/5xx bis 3× wiederholt (nach 15 s und 45 s), Zeitlimit 5 min, Fehlermeldung mit Ursache statt nur «fetch failed» (Sicherung IM-Verwaltung 16.12.2026) · v77: Sicherheit – Formulare nur von der eigenen Seite (Schutz gegen fremde Webseiten, CSRF), John-Deere-Rückleitung nur mit passendem state, Sperre 15 min nach 10 falschen Passwörtern, Warnung bei kurzem Passwort (< 16 Zeichen), Seite nicht in fremde Rahmen einbettbar, Node 24 · v76: Datensicherung neu auch für die Tablet-App IM-Vermessung (Dropbox /vermessung.json – mit RTK aufgezeichnete Linien und Flächen) · v75: Listen mit Seitengrösse 100 statt 10 (?itemLimit=100, Empfehlung John Deere für den Production-Antrag; bei Ablehnung ohne wiederholt, cfg.itemLimit = 0 schaltet ab) · v74: Bedeckungs-/Ertragsberechnung mit wenig Speicher (dbf beim Entpacken spaltenweise gelesen, Shapefile-Index und Punkte in Typed Arrays, Export nur einmal entpackt) · v73: Absturz bei einer Bedeckungskarte erkannt (bedeckung-aktiv.json) – Arbeitsgang danach zuletzt, nach 2 Abstürzen übersprungen; Ertragskarten sofort gespeichert · v72: Ertrags-Kunden geändert → Felder ohne eTag ganz holen, archivierte Felder dieser Kunden mit, Speichern startet Abgleich · v71: Ertragskarten – Ernten der ausgewählten Kunden zuerst exportieren, Übersicht je Kunde und Jahr auf der Statusseite (gefunden, mit Ertragskarte, wartend, ohne Ertragsdaten, früheste Arbeit bei John Deere) · v70: Meldungen aufs Handy über Telegram (Sicherung, Datenprüfung, Abgleich 3× fehlgeschlagen, Aufträge an MyJohnDeere), alte Excel-Namen einmalig umbenannt statt dauernd mitgeprüft · v69: Sicherungsplan für alle IM-Programme (neu IM-Faktura mit Jahressicherungen 10 Jahre + Excel, IM-Applikationskarten, IM-Feldbereinigung, Eingang IM-Faktura, MyJohnDeere-Daten wöchentlich als ZIP), unveränderte Dateien nicht doppelt, neueste Sicherung bleibt immer, Warnung bei stark weniger Einträgen, Prüfung der Datenbeziehungen zwischen den Programmen, /Sicherungen/status.json für alle Programme · v68: Arbeitsgänge mit bedeckter Fläche, aber ohne virtuelle Feldgrenze werden einmal neu berechnet (cov.gz) · v67: Feld archivieren/wiederherstellen (v66, art feld-status) wieder entfernt – Felder werden nur angelegt, nie geändert; Feldgrenzen-Aufträge (grenze-status) auch aus IM-Feldbereinigung · v65: Ertragskarten nur für ausgewählte Kunden (cfg.ertragKunden), dafür Ernten ab cfg.ertragSeit (längere Historie, nur für Ertragskarten, nicht in jd-arbeiten.json) · v64: Felder anlegen (art feld), Grenzen aktiv/archiviert setzen (art grenze-status), Grenz-IDs in jd-sync/jd-feldgrenzen, Ertragskarten (Raster 5 m je Ernte → /jd-ertrag), nach Aufträgen nur Stammdaten abgleichen · v63: zweiter Versuch ohne Schlusspunkt nur bei Geometrie-Fehler (nicht bei doppeltem Grenznamen) · v62: Feldgrenzen als gültiges GeoJSON (geschlossene Ringe, Umlaufsinn nach RFC 7946, doppelte Punkte entfernt; Rückfall ohne Schlusspunkt) · v61: Hochladen aus IM-Applikationskarten (Applikationskarten → Files-API, Feldgrenzen → Boundaries), Schreibrechte ag3/files · v60: Programmname IM-Verwaltung (Excel-Sicherung IM-Verwaltung-Daten_…xlsx, alte Namen werden weiter aufgeräumt) · v59: Geometrie der Vermessungen als eigene Datei jd-feldgrenzen.json (für IM-Applikationskarten) · v58: eTags (nur Änderungen abholen) · v57: Sicherung und wöchentlicher Excel-Export auch für die IM-Vermietung · v53: Bedeckung ohne Überlappungen, virtuelle Feldgrenzen, neue Operations-Data-Export-API · v54: WGS84-Ellipsoid statt Kugel · v55: virtuelle Feldgrenze ohne Randzuschlag · v56: Lücken < 10 m² innerhalb der Grenze zählen als bearbeitet // gleiche Nummer wie die IM-Verwaltung (APP_VERSION)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -1084,7 +1084,7 @@ function dbxAuthUrl() {
 async function dbxToken(params) {
   const r = await fetch(`${DBX_API}/oauth2/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: cfg.dbxAppKey, ...params }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error('Dropbox: ' + (j.error_description || j.error || r.status));
+  if (!r.ok) throw Object.assign(new Error('Dropbox: ' + (j.error_description || j.error || r.status)), { status: r.status });
   st.dbx = { access: j.access_token, refresh: j.refresh_token || st.dbx?.refresh, exp: Date.now() + (j.expires_in || 14400) * 1000 }; saveSt();
 }
 async function dbxCode(code) {
@@ -1098,9 +1098,26 @@ async function dbxAccess() {
   await dbxToken({ grant_type: 'refresh_token', refresh_token: st.dbx.refresh }); return st.dbx.access;
 }
 const dbxArg = o => JSON.stringify(o).replace(/[\u007f-￿]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+/* v78: Dropbox-Zugriffe bei Netzfehlern («fetch failed», Verbindung abgebrochen, Zeitüberschreitung) und 429/5xx bis 3× wiederholen,
+   Fehlermeldung mit Ursache (z. B. ECONNRESET, ETIMEDOUT, ENOTFOUND) statt nur «fetch failed» */
+const DBX_WARTE = [15000, 45000];
+const netzFehler = e => { const c = e && e.cause; const code = c && (c.code || c.name); return (e && e.name === 'TimeoutError') ? 'Zeitüberschreitung' : code ? `${e.message} (${code}${c.message && c.message !== code ? ': ' + c.message : ''})` : (e && e.message) || String(e); };
+async function dbxTry(was, fn) { // fn liefert das fertige Ergebnis (inkl. Lesen der Antwort), wirft bei Fehlern
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) {
+      const nochmals = i < DBX_WARTE.length && (e.wiederholen || !e.status);
+      if (!nochmals) throw e.status ? e : new Error(`Dropbox: ${was} fehlgeschlagen – Netzwerk: ${netzFehler(e)}`);
+      log(`Dropbox: ${was} – ${e.status ? 'Status ' + e.status : netzFehler(e)}, neuer Versuch in ${DBX_WARTE[i] / 1000} s`);
+      await new Promise(r => setTimeout(r, DBX_WARTE[i]));
+    }
+  }
+}
+const dbxStatusFehler = (was, r, extra = '') => Object.assign(new Error(`Dropbox: ${was} fehlgeschlagen (${r.status})${extra}`), { status: r.status, wiederholen: r.status === 429 || r.status >= 500 });
 async function dbxUpload(p, body) { // Text oder Buffer
-  const r = await fetch(`${DBX_CONTENT}/2/files/upload`, { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxAccess(), 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': dbxArg({ path: p, mode: 'overwrite', mute: true }) }, body });
-  if (!r.ok) throw new Error('Dropbox: Hochladen fehlgeschlagen (' + r.status + ') ' + (await r.text()).slice(0, 200));
+  return dbxTry('Hochladen ' + p, async () => {
+    const r = await fetch(`${DBX_CONTENT}/2/files/upload`, { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxAccess(), 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': dbxArg({ path: p, mode: 'overwrite', mute: true }) }, body, signal: AbortSignal.timeout(300000) });
+    if (!r.ok) throw dbxStatusFehler('Hochladen', r, ' ' + (await r.text()).slice(0, 200));
+  });
 }
 async function dbxRequestPending() { // Anfrage «Jetzt abgleichen» aus der IM-Verwaltung?
   const r = await fetch(`${DBX_API}/2/files/get_metadata`, { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxAccess(), 'Content-Type': 'application/json' }, body: JSON.stringify({ path: cfg.requestPath }) });
@@ -1108,20 +1125,18 @@ async function dbxRequestPending() { // Anfrage «Jetzt abgleichen» aus der IM-
   if (!r.ok) throw new Error('Dropbox ' + r.status);
   return true;
 }
-async function dbxDownload(p) { // Datei als Text, null = nicht vorhanden
-  const r = await fetch(`${DBX_CONTENT}/2/files/download`, { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxAccess(), 'Dropbox-API-Arg': dbxArg({ path: p }) } });
-  if (r.status === 409) return null;
-  if (!r.ok) throw new Error('Dropbox: Herunterladen fehlgeschlagen (' + r.status + ')');
-  return r.text();
+async function dbxDownloadAls(p, als) { // null = nicht vorhanden; Antwort wird im Versuch ganz gelesen (Abbruch mitten im Herunterladen = neuer Versuch)
+  return dbxTry('Herunterladen ' + p, async () => {
+    const r = await fetch(`${DBX_CONTENT}/2/files/download`, { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxAccess(), 'Dropbox-API-Arg': dbxArg({ path: p }) }, signal: AbortSignal.timeout(300000) });
+    if (r.status === 409) return null;
+    if (!r.ok) throw dbxStatusFehler('Herunterladen ' + p, r);
+    return als === 'buf' ? Buffer.from(await r.arrayBuffer()) : r.text();
+  });
 }
-async function dbxDownloadBuf(p) { // Datei als Buffer, null = nicht vorhanden
-  const r = await fetch(`${DBX_CONTENT}/2/files/download`, { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxAccess(), 'Dropbox-API-Arg': dbxArg({ path: p }) } });
-  if (r.status === 409) return null;
-  if (!r.ok) throw new Error('Dropbox: Herunterladen fehlgeschlagen (' + r.status + ')');
-  return Buffer.from(await r.arrayBuffer());
-}
+const dbxDownload = p => dbxDownloadAls(p, 'text'); // Datei als Text
+const dbxDownloadBuf = p => dbxDownloadAls(p, 'buf'); // Datei als Buffer
 async function dbxList(p) { // Dateinamen in einem Ordner
-  const call = async (ep, body) => { const r = await fetch(`${DBX_API}/2/files/${ep}`, { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxAccess(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (r.status === 409) return null; if (!r.ok) throw new Error('Dropbox: Ordner lesen fehlgeschlagen (' + r.status + ')'); return r.json(); };
+  const call = (ep, body) => dbxTry('Ordner lesen ' + p, async () => { const r = await fetch(`${DBX_API}/2/files/${ep}`, { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxAccess(), 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) }); if (r.status === 409) return null; if (!r.ok) throw dbxStatusFehler('Ordner lesen', r); return r.json(); });
   let j = await call('list_folder', { path: p === '/' ? '' : p }); const out = [];
   while (j) { (j.entries || []).forEach(e => e['.tag'] === 'file' && out.push(e.name)); j = j.has_more ? await call('list_folder/continue', { cursor: j.cursor }) : null; }
   return out;
