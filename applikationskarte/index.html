@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-b8foG9/Ub+jpNofPl2KvrppDwmmKDIMCGi7rXIZ2L6U=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-kYC3dtfQKVTsxn8OA75XvodcxxPfEq1USfTAyWhuI38=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -483,7 +483,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="lib/proj4.js"></script>
 <script>
 "use strict";
-const VERSION = "1.38";
+const VERSION = "1.39";
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
 const RAMP = ["#ffffb2","#a1dab4","#41b6c4","#2c7fb8","#253494"];
@@ -840,14 +840,42 @@ function startPick(){
   $("agriRow").hidden = false; $("cAgri").checked = pzPref.agri;
   if (map.getZoom() < 15) toast("Näher hineinzoomen, damit die Parzellen sichtbar sind.");
 }
-$("cAgri").addEventListener("change", e => { pzPref.agri = e.target.checked; applyParz(); });
+$("cAgri").addEventListener("change", e => { pzPref.agri = e.target.checked; applyParz(); if (drawMode==="pick"){ drawPicked(); picked.forEach(agriPrep); } });
+// v1.39: Acker/Wiese/Weide-Anteil schon beim Anklicken berechnen und anzeigen (vorher erst nach «Fertig» – die Anzeige zählte die ganze Parzelle)
+async function agriClipGeom(g){
+  const f = feat(g), bx = turf.bbox(f);
+  const feats = (await avFetch("ms:LCSF", [bx[1], bx[0], bx[3], bx[2]])).filter(x => AGRI.includes(x.properties.Art));
+  if (!feats.length) return null;
+  let a = null;
+  feats.forEach(x => { const i = safe(()=>turf.intersect(feat(x.geometry), f)); if (i) a = a ? (safe(()=>turf.union(a, i)) || a) : i; });
+  return a ? clean(safe(()=>turf.buffer(turf.buffer(a, 0.3, { units:"meters" }), -0.3, { units:"meters" })) || a) : null;
+}
+async function agriPrep(p){
+  if (!pzPref.agri || p.agri !== undefined || p.agriBusy) return;
+  p.agriBusy = true; drawPicked();
+  try { const a = await agriClipGeom(p.geom); p.agri = a ? a.geometry || a : null; }
+  catch(e){ console.warn(e); p.agri = undefined; toast("Bodenbedeckung konnte nicht geladen werden (geodienste.ch) – Fläche gilt für die ganze Parzelle."); }
+  finally { p.agriBusy = false; if (picked.includes(p)) drawPicked(); }
+}
 function endPick(){ $("agriRow").hidden = true; map.getContainer().classList.remove("picking"); pickLayer.clearLayers(); picked = []; }
 function drawPicked(){
   pickLayer.clearLayers();
-  picked.forEach(p => L.geoJSON(p.geom, { pmIgnore:true, interactive:false, style:{ color:"#ffd400", weight:3, fillColor:"#ffd400", fillOpacity:.25 } })
-    .bindTooltip(`Parz. ${p.nr}`, { permanent:true, direction:"center", className:"zlabel parztip" }).addTo(pickLayer));
-  const ha = picked.reduce((s,p)=>s+areaHa(feat(p.geom)),0);
-  $("drawTxt").textContent = picked.length ? `${picked.length} Parzelle${picked.length>1?"n":""} · ${fmt(ha,2)} ha – weitere anklicken oder «Fertig»` : "Parzelle anklicken = hinzufügen, nochmals anklicken = entfernen";
+  const ag = pzPref.agri;
+  picked.forEach(p => {
+    const clip = ag && p.agri;
+    // ganze Parzelle: gelb; mit «Nur Acker/Wiese/Weide» nur noch gestrichelt umrandet, der zählende Teil gefüllt
+    L.geoJSON(p.geom, { pmIgnore:true, interactive:false, style: clip ? { color:"#ffd400", weight:2, dashArray:"6 5", fillOpacity:0 } : { color:"#ffd400", weight:3, fillColor:"#ffd400", fillOpacity:.25 } })
+      .bindTooltip(`Parz. ${p.nr}`, { permanent:true, direction:"center", className:"zlabel parztip" }).addTo(pickLayer);
+    if (clip) L.geoJSON(p.agri, { pmIgnore:true, interactive:false, style:{ color:"#ffd400", weight:3, fillColor:"#ffd400", fillOpacity:.35 } }).addTo(pickLayer);
+  });
+  const haP = picked.reduce((s,p)=>s+areaHa(feat(p.geom)),0);
+  const busy = ag && picked.some(p => p.agriBusy);
+  const haA = picked.reduce((s,p)=>s+(ag && p.agri ? areaHa(feat(p.agri)) : areaHa(feat(p.geom))),0);
+  const n = `${picked.length} Parzelle${picked.length>1?"n":""}`;
+  $("drawTxt").textContent = !picked.length ? "Parzelle anklicken = hinzufügen, nochmals anklicken = entfernen"
+    : !ag ? `${n} · ${fmt(haP,2)} ha – weitere anklicken oder «Fertig»`
+    : busy ? `${n} · ${fmt(haP,2)} ha – Bodenbedeckung wird geladen …`
+    : `${n} · ${fmt(haA,2)} ha Acker/Wiese/Weide (Parzelle${picked.length>1?"n":""} ${fmt(haP,2)} ha) – weitere anklicken oder «Fertig»`;
 }
 map.on("click", async e => {
   if (drawMode!=="pick" || pickBusy) return;
@@ -863,6 +891,7 @@ map.on("click", async e => {
     if (i>=0) picked.splice(i,1);
     else picked.push({ egrid, nr:r.properties.number || "?", geom:r.geometry });
     drawPicked();
+    if (i < 0) agriPrep(picked[picked.length-1]);
   } catch(err){ console.warn(err); toast("Parzellendienst nicht erreichbar. Internetverbindung prüfen."); }
   finally { pickBusy = false; }
 });
