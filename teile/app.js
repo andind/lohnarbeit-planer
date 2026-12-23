@@ -300,19 +300,16 @@ function viewAbrechnung() {
   const fr = F.length ? `<div class="panel"><h2>Abgeschlossene Abrechnungen</h2><div class="tw"><table class="dtab"><thead><tr><th>Nr.</th><th>Datum</th><th class="hm">Inhalt</th><th class="n">Total</th><th></th></tr></thead><tbody>${F.map(x => `<tr class="${x.storno ? 'done' : ''}"><td class="nowrap"><b>${esc(x.nr)}</b> ${x.storno ? chip('storniert', 'storno') : ''}</td><td class="nowrap">${fmtDate(x.datum)}</td><td class="hm">${x.best.length} Bestellungen${x.posten.length ? `, ${x.posten.length} Verrechnungen` : ''}</td><td class="n">${chf(x.total)}</td><td class="n"><button class="btn small" data-act="abrPdf" data-id="${esc(x.id)}">PDF</button> ${x.storno ? '' : `<button class="btn small danger" data-act="abrStorno" data-id="${esc(x.id)}">Stornieren</button>`}</td></tr>`).join('')}</tbody></table></div></div>` : '';
   return { tb: '<h1>Abrechnung</h1>', html: neu + ohneH + fr };
 }
-let LOGO;
-async function pdfLaden(a) {
-  if (LOGO === undefined) { try { const r = await fetch('logo.jpg'); LOGO = r.ok ? jpgMasse(new Uint8Array(await r.arrayBuffer())) : undefined; } catch { /* offline ohne Zwischenspeicher: PDF ohne Logo */ } }
-  if (!LOGO) toast('Logo nicht erreichbar: PDF ohne Briefkopf');
+function pdfLaden(a) {
   const teil = s => String(s || '').replace(/[^\p{L}\d -]/gu, '').trim();
-  download(`Abrechnung Teile ${[a.nr || 'Entwurf', teil((a.empf || '').split('\n')[0])].filter(Boolean).join(' ')}.pdf`, new Blob([abrPdf(a, LOGO)], { type: 'application/pdf' }));
+  download(`Abrechnung Teile ${[a.nr || 'Entwurf', teil((a.empf || '').split('\n')[0])].filter(Boolean).join(' ')}.pdf`, new Blob([abrPdf(a)], { type: 'application/pdf' }));
 }
 async function abrAbschliessen() {
   const a = abrBauen({ ...App.abr, nr: naechsteNr(App.abr.datum), aus: App.aus });
   const rest = a.best.filter(x => Math.abs(zusRest(Store.get('bestellungen', x.id))) > 0.004);
   if (!await frage(`Abrechnung ${a.nr} über CHF ${chf(a.total)} abschliessen?\n\n${rest.length ? 'Achtung: Es sind noch nicht alle Zuschläge zugeteilt.\n\n' : ''}Die Positionen sind danach als abgerechnet gesperrt.`, { ok: 'Abschliessen', gefahr: false })) return;
   abrSpeichern(a); App.aus.clear(); App.abr = { datum: '', bem: '' }; App.render();
-  await pdfLaden(a);
+  pdfLaden(a);
 }
 
 /* ---------- Ansicht Mehr ---------- */

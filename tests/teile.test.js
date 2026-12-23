@@ -62,7 +62,7 @@ pruefe('Abschliessen sperrt, Storno gibt frei, Nummer wird nicht nochmals vergeb
 });
 pruefe('PDF: gültiger Aufbau, Verweistabelle stimmt, Umlaute vorhanden', () => {
   const U = ladeTeile(); U.ctx.T = TEXT; U.run('mailUebernehmen(T); Store.all("bestellungen")[0].pos.forEach(p => { p.ja = true; });');
-  const s = Buffer.from(U.run('abrPdf(abrBauen({ nr: "2026-01", datum: "2026-03-31" }), null)')).toString('latin1');
+  const s = Buffer.from(U.run('abrPdf(abrBauen({ nr: "2026-01", datum: "2026-03-31" }))')).toString('latin1');
   wahr(s.startsWith('%PDF-1.4') && s.trimEnd().endsWith('%%EOF'));
   const x = +s.match(/startxref\n(\d+)/)[1]; wahr(s.slice(x, x + 4) === 'xref');
   [...s.slice(x).matchAll(/^(\d{10}) 00000 n/gm)].forEach((m, i) => wahr(s.slice(+m[1]).startsWith(`${i + 1} 0 obj`), 'Objekt ' + (i + 1)));

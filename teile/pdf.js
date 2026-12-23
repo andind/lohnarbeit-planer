@@ -1,6 +1,6 @@
-/* IM-Teile – PDF ohne Bibliothek: A4, Helvetica (in jedem PDF-Leser vorhanden), ein JPEG-Logo.
-   PdfDok: text/linie/logo auf der aktuellen Seite, neueSeite(), blob(). Koordinaten in mm ab oben links.
-   abrPdf(a, logo): baut aus einer Abrechnung (Schnappschuss, siehe app.js abrBauen) das fertige Dokument. */
+/* IM-Teile – PDF ohne Bibliothek: A4, Helvetica (in jedem PDF-Leser vorhanden), ohne Logo.
+   PdfDok: text/linie/flaeche auf der aktuellen Seite, neueSeite(), blob(). Koordinaten in mm ab oben links.
+   abrPdf(a): baut aus einer Abrechnung (Schnappschuss, siehe app.js abrBauen) das fertige Dokument. */
 'use strict';
 // Zeichenbreiten (1/1000 Schriftgrösse) für die Zeichen 32–255 (Windows-1252)
 const PDF_W = {
@@ -25,7 +25,7 @@ function pdfUmbruch(s, pt, fett, breite) { // Text in Zeilen teilen, überlange 
   return out;
 }
 class PdfDok {
-  constructor(titel) { this.titel = titel; this.seiten = []; this.bild = null; this.neueSeite(); }
+  constructor(titel) { this.titel = titel; this.seiten = []; this.neueSeite(); }
   neueSeite() { this.s = []; this.seiten.push(this.s); }
   text(x, y, t, { pt = 9.5, fett = false, rechts = false, grau = 0 } = {}) {
     if (rechts) x -= pdfBreite(t, pt, fett);
@@ -34,27 +34,20 @@ class PdfDok {
   }
   linie(x1, y, x2, { pt = 0.5, grau = 0 } = {}) { this.s.push(`${grau} G ${pt} w ${(x1 * PDF_MM).toFixed(2)} ${((297 - y) * PDF_MM).toFixed(2)} m ${(x2 * PDF_MM).toFixed(2)} ${((297 - y) * PDF_MM).toFixed(2)} l S`); }
   flaeche(x, y, b, h, grau) { this.s.push(`${grau} g ${(x * PDF_MM).toFixed(2)} ${((297 - y - h) * PDF_MM).toFixed(2)} ${(b * PDF_MM).toFixed(2)} ${(h * PDF_MM).toFixed(2)} re f`); }
-  logo(jpg, x, y, b) { // jpg: { daten: Uint8Array, w, h }
-    this.bild = jpg; const h = b * jpg.h / jpg.w;
-    this.s.push(`q ${(b * PDF_MM).toFixed(2)} 0 0 ${(h * PDF_MM).toFixed(2)} ${(x * PDF_MM).toFixed(2)} ${((297 - y - h) * PDF_MM).toFixed(2)} cm /Logo Do Q`);
-    return h;
-  }
   bytes() {
     const enc = new TextEncoder(), teile = [], ab = []; let pos = 0;
     const add = x => { const u = typeof x === 'string' ? enc.encode(x) : x; teile.push(u); pos += u.length; };
     const obj = (n, kopf, strom) => { ab[n] = pos; add(`${n} 0 obj\n${kopf}\n`); if (strom) { add('stream\n'); add(strom); add('\nendstream\n'); } add('endobj\n'); };
-    const n0 = 7, N = this.seiten.length, tit = '<feff' + [...this.titel].map(c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('') + '>';
+    const n0 = 6, N = this.seiten.length, tit = '<feff' + [...this.titel].map(c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('') + '>';
     add('%PDF-1.4\n%'); add(new Uint8Array([226, 227, 207, 211, 10]));
     obj(1, '<< /Type /Catalog /Pages 2 0 R /Lang (de-CH) >>');
     obj(2, `<< /Type /Pages /Count ${N} /Kids [${this.seiten.map((_, i) => `${n0 + 2 * i} 0 R`).join(' ')}] >>`);
     obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
     obj(5, `<< /Title ${tit} /Producer (IM-Teile) >>`);
-    if (this.bild) obj(6, `<< /Type /XObject /Subtype /Image /Width ${this.bild.w} /Height ${this.bild.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${this.bild.daten.length} >>`, this.bild.daten);
-    else obj(6, '<< >>');
     this.seiten.forEach((s, i) => {
       const inhalt = enc.encode(s.join('\n'));
-      obj(n0 + 2 * i, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${this.bild ? ' /XObject << /Logo 6 0 R >>' : ''} >> /Contents ${n0 + 2 * i + 1} 0 R >>`);
+      obj(n0 + 2 * i, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>>> /Contents ${n0 + 2 * i + 1} 0 R >>`);
       obj(n0 + 2 * i + 1, `<< /Length ${inhalt.length} >>`, inhalt);
     });
     const xref = pos, ges = n0 + 2 * N;
@@ -64,24 +57,15 @@ class PdfDok {
     return out;
   }
 }
-function jpgMasse(u) { // Breite/Höhe aus dem JPEG-Kopf
-  for (let i = 2; i + 9 < u.length;) {
-    if (u[i] !== 0xff) { i++; continue; }
-    const m = u[i + 1]; if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { daten: u, h: u[i + 5] << 8 | u[i + 6], w: u[i + 7] << 8 | u[i + 8] };
-    i += 2 + (u[i + 2] << 8 | u[i + 3]);
-  }
-  return null;
-}
-
 /* ---------- Abrechnung als PDF ---------- */
-function abrPdf(a, logo) {
+const ABSENDER = 'Andreas Indermühle'; // nur der Name, kein Briefkopf: keine offizielle Rechnung
+function abrPdf(a) {
   const L = 18, R = 192, UNTEN = 277, d = new PdfDok(`Abrechnung Teile ${a.nr || 'Entwurf'}`);
   const X = { art: 92, menge: 140, preis: 165 }; // Spalten: Artikel | Art.-Nr. | Menge (rechts) | Preis (rechts) | Betrag (rechts)
-  let y = 12;
-  if (logo) y += d.logo(logo, L, y, R - L);
-  y += 9;
+  let y = 20;
+  d.text(L, y, ABSENDER, { pt: 11 });
   String(a.empf || '').split('\n').filter(z => z.trim()).forEach(z => { d.text(L + 95, y, z, { pt: 11 }); y += 5; });
-  y = Math.max(y + 8, 82);
+  y = Math.max(y + 8, 38);
   d.text(L, y, 'Abrechnung Teile' + (a.nr ? ' ' + a.nr : ''), { pt: 16, fett: true });
   d.text(R, y, fmtDate(a.datum), { pt: 11, rechts: true }); y += 5.5;
   if (a.storno) { d.text(L, y + 1, 'STORNIERT', { pt: 12, fett: true }); y += 6; }

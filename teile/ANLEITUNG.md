@@ -12,7 +12,7 @@ Adresse: `…/lohnarbeit-planer/teile/` oder über die Startseite IM-Programme. 
 2. **Zuschläge** stehen in der Mail nur als Gesamtbetrag: in der Spalte *Zuschlag* beim richtigen Artikel eintragen.
 3. **Kramp und andere** – *＋ Von Hand*: Bruttopreis und Rabatt (Vorgabe 18 %, änderbar unter *Mehr*) ergeben den Nettopreis.
 4. **Verrechnen** – Arbeiten und Gegenverrechnungen als Gutschrift (wird abgezogen) oder Belastung, als Betrag oder Menge × Ansatz.
-5. **Abrechnung** – prüfen, einzelne Zeilen bei Bedarf weglassen (sie bleiben offen), *PDF-Entwurf ansehen*, *Abschliessen und PDF laden*.
+5. **Abrechnung** – prüfen, einzelne Zeilen bei Bedarf weglassen (sie bleiben offen), *PDF-Entwurf ansehen*, *Abschliessen und PDF laden*. Das PDF trägt nur den Namen, kein Logo (keine offizielle Rechnung).
    Danach sind die Positionen gesperrt. *Stornieren* gibt sie wieder frei; die Nummer wird nicht nochmals vergeben.
 
 **Versandanteil** = Versandkosten der Bestellung × angehakter Warenwert ÷ ganzer Warenwert (ohne Zuschläge). Versandkostenfreie Bestellungen ergeben 0.00.
