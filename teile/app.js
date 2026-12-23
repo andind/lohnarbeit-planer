@@ -3,7 +3,7 @@
    Lesen der Mails: mail.js, PDF: pdf.js, gemeinsamer Code: ../gemeinsam/im-basis.js */
 'use strict';
 
-const APP_VERSION = '1.0', APP_STAND = '23.12.2026';
+const APP_VERSION = '1.1', APP_STAND = '23.12.2026';
 const CFG = Object.assign({ appKey: '', dataPath: '/teile.json' }, window.APP_CONFIG || {});
 const COLL = ['bestellungen', 'posten', 'abrechnungen', 'einstellungen'];
 
@@ -82,6 +82,9 @@ function anteil(b) {
 const istOffen = b => !b.fertig && b.pos.some(p => !p.abr);
 const zusRest = b => r2((b.zuschlaege || 0) - b.pos.reduce((s, p) => s + (p.zus || 0), 0));
 const bTitel = b => `${b.lieferant}${b.nr ? ' ' + b.nr : ''}`;
+// Artikelseite im GRANIT-Shop (Leerzeichen und / werden dort zu -). Bewusst nicht die Shopsuche: sie zeigt bei unbekannten Nummern ähnliche, falsche Artikel.
+const artLink = (b, p) => /^granit\b/i.test(b.lieferant || '') && p.art ? 'https://www.granit-parts.com/e/product/' + encodeURIComponent(p.art.trim().replace(/[\s/]+/g, '-')) + '?locale=de' : '';
+const artHtml = (b, p) => { const u = artLink(b, p); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="Artikel im GRANIT-Shop ansehen">${esc(p.art)} ↗</a>` : esc(p.art); };
 const byDat = (a, b) => (a.datum || '').localeCompare(b.datum || '') || String(a.nr || '').localeCompare(String(b.nr || ''));
 const offene = () => Store.all('bestellungen').filter(istOffen).sort(byDat);
 const abrBest = () => offene().filter(b => wahl(b).length);
@@ -181,7 +184,7 @@ function bestKarte(b) {
     <div class="bs"><span class="small muted">${b.pos.length} Pos. · ${chf(r2(b.pos.reduce((s, p) => s + p.summe, 0)))}</span>${a.n && !zu ? `<b>${esc(wer())} ${chf(a.total)}</b>` : ''}</div></div>`;
   if (!offen) return `<div class="panel best">${kopf}</div>`;
   const zeile = p => `<tr class="${p.abr ? 'done' : p.ja ? 'sel' : ''}"><td class="cb"><input type="checkbox" data-in="ja" data-id="${esc(b.id)}" data-p="${esc(p.id)}" aria-label="${esc(p.name)}" ${p.ja ? 'checked' : ''} ${p.abr || zu ? 'disabled' : ''}></td>
-    <td class="w">${esc(p.name)}<div class="nr">${esc(p.art)}${p.termin ? ' ' + chip(p.termin, 'info') : ''}</div></td><td class="n">${fmtNum(p.menge)}</td><td class="n hm">${chf(p.brutto)}</td><td class="n hm">${p.rabatt ? fmtNum(p.rabatt) + ' %' : ''}</td><td class="n hm">${chf(p.netto)}</td><td class="n">${chf(p.summe)}</td>
+    <td class="w">${esc(p.name)}<div class="nr">${artHtml(b, p)}${p.termin ? ' ' + chip(p.termin, 'info') : ''}</div></td><td class="n">${fmtNum(p.menge)}</td><td class="n hm">${chf(p.brutto)}</td><td class="n hm">${p.rabatt ? fmtNum(p.rabatt) + ' %' : ''}</td><td class="n hm">${chf(p.netto)}</td><td class="n">${chf(p.summe)}</td>
     ${mitZus ? `<td class="n"><input class="input zus" inputmode="decimal" data-in="zus" data-id="${esc(b.id)}" data-p="${esc(p.id)}" aria-label="Zuschlag" value="${p.zus ? chf(p.zus) : ''}" ${p.abr || zu ? 'disabled' : ''}></td>` : ''}</tr>`;
   return `<div class="panel best">${kopf}
     ${(b.hinw || []).length ? `<div class="box warn">${b.hinw.map(esc).join('<br>')} <button class="btn small" data-act="hinwOk" data-id="${esc(b.id)}">Geprüft</button></div>` : ''}

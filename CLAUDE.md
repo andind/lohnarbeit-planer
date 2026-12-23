@@ -119,6 +119,7 @@ Führt die Docs «Entstehungsgeschichte», «Programmbeschrieb» (IM-Verwaltung)
 ### IM-Teile
 - GRANIT-Bestätigungsmails lesen (`mail.js`: .msg/.eml/HTML/Text ohne Bibliothek, `granitLesen`), Positionen für **einen** Abnehmer anhaken, Abrechnung **ohne MWST**, nur PDF (`pdf.js`), **keine Übergabe an IM-Faktura**; Kramp wird von Hand erfasst (Mails ohne Preise) – Entscheide 23.12.2026.
 - Versandanteil = echte Versandkosten der Mail × angehakter Warenwert / ganzer Warenwert, Zuschläge zählen nicht zum Warenwert; Zuschläge werden beim Artikel eingetragen (Mail nennt nur das Total).
+- Artikelnummer verlinkt auf `granit-parts.com/e/product/<Nr. mit - statt Leerzeichen und />?locale=de` (`artLink`, v1.1), **nicht** auf die Shopsuche (liefert bei unbekannten Nummern falsche Artikel). Einige Artikel (z. B. Sets) haben keine öffentliche Seite.
 - Bestellung-ID = `lieferant-nr` (keine Doppel über mehrere Geräte); Abrechnung ist ein Schnappschuss, Storno gibt die Positionen frei, Nummer wird nicht wiederverwendet. Name/Adresse des Abnehmers nur in den Daten, nie im Repository.
 - `tt_tok` steht **nicht** in `IM_TOK_KEYS` (im-basis.js unverändert gelassen): IM-Teile übernimmt Anmeldungen und räumt `tt_tok` selbst auf. Bei der nächsten Änderung an im-basis.js dort aufnehmen.
 

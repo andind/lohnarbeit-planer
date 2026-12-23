@@ -1,5 +1,5 @@
 // Service Worker: App offline verfügbar machen (Netz zuerst, sonst Zwischenspeicher)
-const CACHE = 'teile-v1.0';
+const CACHE = 'teile-v1.1';
 const FILES = ['./', 'index.html', '../gemeinsam/im-basis.js?v=4', 'styles.css', 'mail.js', 'pdf.js', 'app.js', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => null))))); self.skipWaiting(); });

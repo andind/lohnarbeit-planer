@@ -33,6 +33,12 @@ pruefe('Gewählte Datei (File-Objekt) wird übernommen', async () => {
   gleich(U.run('Store.all("bestellungen").map(b => b.nr)'), ['900000001']);
 });
 
+pruefe('Link zum GRANIT-Shop: Leerzeichen und / werden zu -, andere Lieferanten ohne Link', () => {
+  const l = (lieferant, art) => ladeTeile().get('artLink')({ lieferant }, { art }), S = 'https://www.granit-parts.com/e/product/';
+  gleich(l('Granit', '170334/V6243'), S + '170334-V6243?locale=de'); gleich(l('Granit', '8107.50-20/V3'), S + '8107.50-20-V3?locale=de');
+  gleich(l('Granit', '4857991 06X020 8V'), S + '4857991-06X020-8V?locale=de'); gleich([l('Kramp', '123'), l('Granit', '')], ['', '']);
+});
+
 gruppe('IM-Teile · Abrechnung');
 pruefe('Mail nur einmal übernehmen; Versand nach Warenwert, Zuschlag beim Artikel, Gutschrift abgezogen', () => {
   const U = ladeTeile(); U.ctx.T = TEXT;
