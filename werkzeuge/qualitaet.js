@@ -34,6 +34,7 @@ const PROGRAMM_HTML = [
   'index.html',
   'faktura/index.html',
   'vermietung/index.html',
+  'teile/index.html',
   'start/index.html',
   'applikationskarte/index.html',
   'feldbereinigung/index.html',

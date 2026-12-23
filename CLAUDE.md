@@ -12,6 +12,7 @@ Commit-Nachrichten und in den Docs «Entstehungsgeschichte» / «Programmbeschri
 | **IM-Verwaltung** (früher IM-Verwalter / Lohnarbeit-Planer) | `/` (app.js, imv/, kulturen.js, betrieb.js) | `APP_VERSION`/`APP_STAND` in app.js, `CACHE 'lohnarbeit-vNN'` in sw.js | `/planung.json` | `lp_*` |
 | **IM-Faktura** (Rechnungen, QR, Buchungen AgroOffice, **Kunden**) | `faktura/` | `APP_VERSION` in faktura/app.js, `CACHE` in sw.js | `/faktura.json`, Eingang `/faktura-eingang/` | `mf_*` |
 | **IM-Vermietung** (Maschinenvermietung) | `vermietung/` | `APP_VERSION`/`APP_STAND` in vermietung/app.js, `CACHE` | `/vermietung.json` | `mv_*` |
+| **IM-Teile** (Teilebestellungen, seit 23.12.2026) | `teile/` (mail.js, pdf.js, app.js) | `APP_VERSION`/`APP_STAND` in teile/app.js, `CACHE` | `/teile.json` | `tt_*` |
 | **IM-Applikationskarten** (Rx-Karten, Feldgrenzen) | `applikationskarte/` | `VERSION` in index.html, `CACHE 'appkarte-vX.Y'` | `/applikationskarten.json` | `appkarte.*` |
 | **IM-Feldbereinigung** (Felder/Grenzen im Operations Center aufräumen, nur PC) | `feldbereinigung/` | `VERSION`/`STAND` in index.html (kein Service Worker) | `/feldbereinigung.json` | `feldber.*` |
 | **Startseite IM-Programme** | `start/` | `VERSION`/`STAND` in index.html, `CACHE 'imstart-vX.Y'` | keine (liest nur) | `imstart_*` |
@@ -114,6 +115,12 @@ Führt die Docs «Entstehungsgeschichte», «Programmbeschrieb» (IM-Verwaltung)
 - Ausdrucke für Kunden: Logo mit Adresse; Ausdrucke Eigener Betrieb: Betriebsadresse statt Logo.
 - **Datensicherung nur über den NAS-Dienst** (siehe oben); die Programme zeigen nur den Stand.
 - **Entfernt am 19.11.2026 (v161) – nicht wieder einbauen:** IMV «Export für Excel / Rechnung» (CSV), Datenbereiche «personal»/«pausen», alte Applikationskarten `rx-…` (beim Start bereinigt, in den Sicherungen erhalten), IM-Vermietung Abrechnungsliste (Druck/Excel), IM-Faktura Import › Abrechnungsliste und Hilfskonto-Variante 99xx, NAS-Sonderbehandlung alter Excel-Namen.
+
+### IM-Teile
+- GRANIT-Bestätigungsmails lesen (`mail.js`: .msg/.eml/HTML/Text ohne Bibliothek, `granitLesen`), Positionen für **einen** Abnehmer anhaken, Abrechnung **ohne MWST**, nur PDF (`pdf.js`), **keine Übergabe an IM-Faktura**; Kramp wird von Hand erfasst (Mails ohne Preise) – Entscheide 23.12.2026.
+- Versandanteil = echte Versandkosten der Mail × angehakter Warenwert / ganzer Warenwert, Zuschläge zählen nicht zum Warenwert; Zuschläge werden beim Artikel eingetragen (Mail nennt nur das Total).
+- Bestellung-ID = `lieferant-nr` (keine Doppel über mehrere Geräte); Abrechnung ist ein Schnappschuss, Storno gibt die Positionen frei, Nummer wird nicht wiederverwendet. Name/Adresse des Abnehmers nur in den Daten, nie im Repository.
+- `tt_tok` steht **nicht** in `IM_TOK_KEYS` (im-basis.js unverändert gelassen): IM-Teile übernimmt Anmeldungen und räumt `tt_tok` selbst auf. Bei der nächsten Änderung an im-basis.js dort aufnehmen.
 
 ### IM-Verwaltung – Stammdaten und Kulturen
 - Kunden und Felder werden in **MyJohnDeere** gepflegt, im Programm nicht bearbeitbar; nur Kunden und Felder werden synchronisiert. Eigene Parzellen = Felder des Kunden «Andreas Indermühle».

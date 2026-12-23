@@ -1,17 +1,18 @@
-# IM-Programme – Anleitung (Stand 12.12.2026)
+# IM-Programme – Anleitung (Stand 23.12.2026)
 
 Alle Programme liegen in diesem Repository und laufen über GitHub Pages (`https://andind.github.io/lohnarbeit-planer/…`).
 Alle nutzen **dieselbe Dropbox-App** (gleicher App key in jeder `config.js`, je Programm eine eigene Redirect-URI).
 
 | Programm | Ordner / Adresse | Version | Daten in der Dropbox | Anleitung |
 |---|---|---|---|---|
-| **Startseite IM-Programme** (alle Programme mit Kennzahlen, Hinweise, Sicherungsstand) | `start/` | v1.4 | keine eigenen (liest nur) | unten |
+| **Startseite IM-Programme** (alle Programme mit Kennzahlen, Hinweise, Sicherungsstand) | `start/` | v1.5 | keine eigenen (liest nur) | unten |
 | IM-Verwaltung (Planung, Aufträge, Spritzen, Betrieb, Bericht, Abrechnung) | `/` | v172 | `/planung.json` | `3_Dokumentation/IM-Verwaltung_Anleitung.pdf` im Gesamtpaket |
 | IM-Faktura (Rechnungen, QR, Buchungen AgroOffice, **Kunden**) | `faktura/` | v1.48 | `/faktura.json` | `faktura/ANLEITUNG.md` |
 | IM-Vermietung (Maschinenvermietung) | `vermietung/` | v1.29 | `/vermietung.json` | `vermietung/ANLEITUNG.md` |
+| IM-Teile (Teilebestellungen aus Mails übernehmen und abrechnen) | `teile/` | v1.0 | `/teile.json` | `teile/ANLEITUNG.md` |
 | IM-Applikationskarten (Rx-Karten, Feldgrenzen) | `applikationskarte/` | v1.39 | `/applikationskarten.json` | `applikationskarte/ANLEITUNG.txt` |
 | IM-Feldbereinigung (Felder/Grenzen im Operations Center aufräumen, nur PC) | `feldbereinigung/` | v1.6 | `/feldbereinigung.json` | `feldbereinigung/ANLEITUNG.txt` |
-| NAS-Dienst jd-sync (MyJohnDeere, Aufträge an JD, **Datensicherung aller Programme**) | `nas-dienst/jd-sync/` (auf dem Synology-NAS) | v77 | `jd-*.json`, `Sicherungen/` | `nas-dienst/jd-sync/ANLEITUNG-NAS.md` |
+| NAS-Dienst jd-sync (MyJohnDeere, Aufträge an JD, **Datensicherung aller Programme**) | `nas-dienst/jd-sync/` (auf dem Synology-NAS) | v79 | `jd-*.json`, `Sicherungen/` | `nas-dienst/jd-sync/ANLEITUNG-NAS.md` |
 | NAS-Dienst im-web (Notbetrieb: Programme und Daten vom NAS) | `nas-dienst/im-web/` (auf dem Synology-NAS) | v1.3 | – (Cloud-Sync-Ordner) | `nas-dienst/im-web/ANLEITUNG-NAS.md` |
 
 **Datensicherung:** übernimmt der NAS-Dienst für alle Programme (täglich, NAS + Dropbox › Sicherungen, mit Jahressicherungen;

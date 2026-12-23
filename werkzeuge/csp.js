@@ -23,6 +23,7 @@ const SEITEN = {
   'vermietung/index.html': { connect: [...DROPBOX, 'https://api.anthropic.com',                  // IM-Vermietung: Einsatzheft-Scan
     'https://login.microsoftonline.com', 'https://graph.microsoft.com', 'https://api.onedrive.com', // Formular-Excel aus OneDrive/SharePoint
     'https://onedrive.live.com', 'https://1drv.ms', 'https://*.1drv.com', 'https://*.sharepoint.com', 'https://*.livefilestore.com'] },
+  'teile/index.html': { connect: DROPBOX },                                                      // IM-Teile (Mails werden nur im Browser gelesen)
   'start/index.html': { connect: DROPBOX },                                                      // Startseite
   'applikationskarte/index.html': { connect: [...DROPBOX, ...GEO_ADMIN, 'https://wfs.geodienste.ch',
     'https://earth-search.aws.element84.com', 'https://*.amazonaws.com'],                         // Sentinel-2 (Suche + Bilddaten)

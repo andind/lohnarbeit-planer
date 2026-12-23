@@ -118,6 +118,7 @@ die Programme selbst brauchen dafür nichts zu tun.
 | IM-Applikationskarten | `/applikationskarten.json` | `applikationskarten/` | `Sicherungen/Applikationskarten/` | täglich | wie IM-Verwaltung |
 | IM-Feldbereinigung | `/feldbereinigung.json` | `feldbereinigung/` | `Sicherungen/Feldbereinigung/` | täglich | 30 Tage · je Monat 24 Monate |
 | IM-Vermessung (Android-Tablet, seit v76) | `/vermessung.json` | `vermessung/` | `Sicherungen/Vermessung/` | täglich | wie IM-Verwaltung |
+| IM-Teile (seit v79) | `/teile.json` | `teile/` | `Sicherungen/Teile/` | täglich | wie IM-Faktura |
 | MyJohnDeere-Daten | `jd-sync.json`, `jd-arbeiten.json`, `jd-grenzen.json`, `jd-feldgrenzen.json` + Zwischenspeicher `data/arbeiten.json`, `bedeckung-grenzen.json`, `grenzen.json`, `ertrag.json` (ohne Zugangsdaten) | `myjohndeere/jd-daten_….zip` | `Sicherungen/MyJohnDeere/` | wöchentlich (Excel-Tag) | 8 Wochen |
 | Excel zum Lesen | – | `excel/` | `Sicherungen/Excel/` | wöchentlich | 26 Wochen (IM-Faktura zusätzlich je Jahr 10 Jahre) |
 

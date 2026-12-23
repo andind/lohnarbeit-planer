@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IM-Teile</title>
+<meta name="theme-color" content="#2f6b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="IM-Teile">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <a href="../start/" title="Alle IM-Programme (Startseite)" style="display:inline-flex"><img src="icon-192.png" alt="" width="28" height="28"></a>
+    <span>IM-Teile</span><small class="ver" id="appVer"></small>
+  </div>
+  <button class="sync" id="syncBtn" data-act="sync" title="Jetzt synchronisieren">
+    <span class="dot" id="syncDot"></span><span id="syncText">…</span>
+  </button>
+  <span class="zoomctl hdrzoom" id="hdrZoom"><button class="btn hbtn" type="button" data-act="zoomOut" aria-label="Ansicht verkleinern" title="Ansicht verkleinern (Ctrl −, Ctrl+Mausrad)">−</button><button class="btn hbtn zvb" type="button" id="zoomTxt" data-act="zoomReset" title="Zoom zurücksetzen auf 115 % (Ctrl 0)">115 %</button><button class="btn hbtn" type="button" data-act="zoomIn" aria-label="Ansicht vergrössern" title="Ansicht vergrössern (Ctrl +)">+</button></span>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-view="bestellungen"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="M3 7l9 7 9-7"/></svg><span>Bestellungen</span></button>
+  <button data-view="posten"><svg viewBox="0 0 24 24"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/></svg><span>Verrechnen</span></button>
+  <button data-view="abrechnung"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span>Abrechnung</span></button>
+  <button data-view="mehr"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Mehr</span></button>
+</nav>
+
+<main id="main">
+  <div id="toolbar"></div>
+  <div id="content"></div>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="../gemeinsam/im-basis.js?v=4"></script>
+<script src="mail.js"></script>
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
