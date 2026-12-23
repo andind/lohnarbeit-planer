@@ -66,7 +66,7 @@ async def programm(b, base, url, pre, fehler):
     pg.on('pageerror', lambda e: err.append(str(e)))
     pg.on('console', lambda m: err.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
     await pg.goto(base + url); await pg.wait_for_timeout(2000)
-    name = {'': 'IM-Verwaltung', 'vermietung/': 'IM-Vermietung', 'faktura/': 'IM-Faktura', 'teile/': 'IM-Teile', 'start/': 'Startseite'}[url]
+    name = {'': 'IM-Verwaltung', 'vermietung/': 'IM-Vermietung', 'faktura/': 'IM-Faktura', 'teile/': 'IM-Teile', 'mast/': 'IM-Rindermast', 'start/': 'Startseite'}[url]
     if pre != 'imstart':
         await pg.evaluate('Sync.schedule(10)'); await pg.wait_for_timeout(1500)
         txt = await pg.evaluate("document.querySelector('#syncText')?.textContent || ''")
@@ -99,7 +99,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         print('■ Browser-Rauchtest')
-        for url, pre in [('', 'lp'), ('vermietung/', 'mv'), ('faktura/', 'mf'), ('teile/', 'tt'), ('start/', 'imstart')]:
+        for url, pre in [('', 'lp'), ('vermietung/', 'mv'), ('faktura/', 'mf'), ('teile/', 'tt'), ('mast/', 'rm'), ('start/', 'imstart')]:
             await programm(b, base, url, pre, fehler)
         await b.close()
     srv.shutdown()

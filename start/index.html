@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PXcoKozVM9O+/C94AyKAHhPnJ+QAhTBzKRvdiFBET0Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JnK+7Wl150p9k+Bne1rtShxiSvD7vs/O9tKJlzFv38c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IM-Programme</title>
 <meta name="theme-color" content="#2f6b3a">
@@ -85,7 +85,7 @@ input[type=text] { font:inherit; font-size:15px; padding:8px 10px; border:1px so
 'use strict';
 /* IM-Programme – Startseite. Zeigt alle Programme mit Version und Kennzahlen, Hinweise und den Sicherungsstand.
    Nur lesen: ändert keine Daten. Jedes Programm bleibt auch direkt über seine eigene Adresse erreichbar. */
-const VERSION = '1.5', STAND = '23.12.2026';
+const VERSION = '1.6', STAND = '23.12.2026';
 const CFG = window.APP_CONFIG || {}, TOK = 'imstart_tok', PKCE = 'imstart_pkce', CACHE_KEY = 'imstart_cache', NAS_KEY = 'imstart_nas';
 const API = 'https://api.dropboxapi.com/2/', CONTENT = 'https://content.dropboxapi.com/2/';
 const PROG = [
@@ -93,6 +93,7 @@ const PROG = [
   { key: 'fk', name: 'IM-Faktura', url: '../faktura/', was: 'Rechnungen, Zahlungen, Mahnungen, Kunden', datei: '/faktura.json', ver: ['../faktura/sw.js', /faktura-v([\d.]+)/] },
   { key: 'vm', name: 'IM-Vermietung', url: '../vermietung/', was: 'Maschinenvermietung, Einsätze, Rapporte', datei: '/vermietung.json', ver: ['../vermietung/sw.js', /vermietung-v([\d.]+)/] },
   { key: 'tt', name: 'IM-Teile', url: '../teile/', was: 'Teilebestellungen aus Mails übernehmen und abrechnen', datei: '/teile.json', ver: ['../teile/sw.js', /teile-v([\d.]+)/] },
+  { key: 'rm', name: 'IM-Rindermast', url: '../mast/', was: 'Zukauf, Wägungen und Schlachtungen auswerten', datei: '/mast.json', ver: ['../mast/sw.js', /mast-v([\d.]+)/] },
   { key: 'ak', name: 'IM-Applikationskarten', url: '../applikationskarte/', was: 'Applikationskarten, Feldgrenzen, Ertragskarten', datei: '/applikationskarten.json', ver: ['../applikationskarte/sw.js', /appkarte-v([\d.]+)/] },
   { key: 'fb', name: 'IM-Feldbereinigung', url: '../feldbereinigung/', was: 'Felder und Feldgrenzen aufräumen', datei: '/feldbereinigung.json', ver: ['../feldbereinigung/index.html', /VERSION = "([\d.]+)"/], pc: true }
 ];
@@ -203,6 +204,10 @@ const KZ = {
   tt(d) {
     const B = alle(d, 'bestellungen').filter(b => !b.fertig && (b.pos || []).some(p => !p.abr)), P = alle(d, 'posten').filter(p => !p.abr);
     return { chips: [[anz(B.length, 'Bestellung offen', 'Bestellungen offen')], [anz(P.length, 'Verrechnung offen', 'Verrechnungen offen')]], hinw: [] };
+  },
+  rm(d) {
+    const B = alle(d, 'belege'), W = alle(d, 'waegungen').sort((a, b) => a.datum.localeCompare(b.datum)), w = W[W.length - 1];
+    return { chips: [[anz(B.filter(b => b.art === 'schlacht').reduce((s, b) => s + b.tiere.length, 0), 'Tier geschlachtet', 'Tiere geschlachtet')], [w ? `${w.tiere.length} gewogen am ${w.datum.slice(8)}.${w.datum.slice(5, 7)}.` : 'keine Wägung']], hinw: [] };
   },
   ak(d) { return { chips: [[anz(alle(d, 'projekte').length, 'gespeicherte Karte', 'gespeicherte Karten')]], hinw: [] }; },
   fb(d) { return { chips: [[anz(Object.keys((d && d.done) || {}).length, 'Vorschlag erledigt', 'Vorschläge erledigt')]], hinw: [] }; }

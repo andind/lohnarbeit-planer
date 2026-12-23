@@ -13,6 +13,7 @@ Commit-Nachrichten und in den Docs «Entstehungsgeschichte» / «Programmbeschri
 | **IM-Faktura** (Rechnungen, QR, Buchungen AgroOffice, **Kunden**) | `faktura/` | `APP_VERSION` in faktura/app.js, `CACHE` in sw.js | `/faktura.json`, Eingang `/faktura-eingang/` | `mf_*` |
 | **IM-Vermietung** (Maschinenvermietung) | `vermietung/` | `APP_VERSION`/`APP_STAND` in vermietung/app.js, `CACHE` | `/vermietung.json` | `mv_*` |
 | **IM-Teile** (Teilebestellungen, seit 23.12.2026) | `teile/` (mail.js, pdf.js, app.js) | `APP_VERSION`/`APP_STAND` in teile/app.js, `CACHE` | `/teile.json` | `tt_*` |
+| **IM-Rindermast** (Auswertung Rindviehmast, seit 23.12.2026) | `mast/` (pdf-lesen.js, belege.js, auswertung.js, app.js) | `APP_VERSION`/`APP_STAND` in mast/app.js, `CACHE` | `/mast.json` | `rm_*` |
 | **IM-Applikationskarten** (Rx-Karten, Feldgrenzen) | `applikationskarte/` | `VERSION` in index.html, `CACHE 'appkarte-vX.Y'` | `/applikationskarten.json` | `appkarte.*` |
 | **IM-Feldbereinigung** (Felder/Grenzen im Operations Center aufräumen, nur PC) | `feldbereinigung/` | `VERSION`/`STAND` in index.html (kein Service Worker) | `/feldbereinigung.json` | `feldber.*` |
 | **Startseite IM-Programme** | `start/` | `VERSION`/`STAND` in index.html, `CACHE 'imstart-vX.Y'` | keine (liest nur) | `imstart_*` |
@@ -122,6 +123,13 @@ Führt die Docs «Entstehungsgeschichte», «Programmbeschrieb» (IM-Verwaltung)
 - Artikelnummer verlinkt auf `granit-parts.com/e/product/<Nr. mit - statt Leerzeichen und />?locale=de` (`artLink`, v1.1), **nicht** auf die Shopsuche (liefert bei unbekannten Nummern falsche Artikel). Einige Artikel (z. B. Sets) haben keine öffentliche Seite.
 - Bestellung-ID = `lieferant-nr` (keine Doppel über mehrere Geräte); Abrechnung ist ein Schnappschuss, Storno gibt die Positionen frei, Nummer wird nicht wiederverwendet. Name/Adresse des Abnehmers nur in den Daten, nie im Repository.
 - `tt_tok` steht **nicht** in `IM_TOK_KEYS` (im-basis.js unverändert gelassen): IM-Teile übernimmt Anmeldungen und räumt `tt_tok` selbst auf. Bei der nächsten Änderung an im-basis.js dort aufnehmen.
+
+### IM-Rindermast
+- Liest Mails (.msg/.eml) und PDF **ohne Bibliothek** (`pdf-lesen.js`: CFB, MIME, PDF mit FlateDecode/ObjStm/ToUnicode, Text mit Lage). `belege.js` erkennt: Anicom Rechnung (Zukauf) und Abrechnung (Schlachtung bzw. Rückvergütung ohne CH-TAX), Produzentenabrechnung Bell/Micarna (Scan mit Texterkennung, nur Beanstandungen je Tier und Alter), Granovit «Wägeauswertung einfach» und Schlachtprognose. Übergangen: Einzahlungsschein (`rechnung_vesr`), Begleitdokument, Verfügung Fleischkontrolle, «Wägeauswertung Protokoll» (gleiche Zahlen).
+- **Belege sind die einzige Quelle**: gespeichert werden nur Belege (`R-<Nr>`/`A-<Nr>`), Wägungen (`W-<Datum>`) und Handeinträge je Ohrmarke (`tiere`, gelten nur ohne Beleg); der Lebenslauf je Tier wird immer neu gerechnet (`tiereBauen`), Schlüssel = Ohrmarke.
+- Geburtsdatum = Wägedatum minus Alter; frühere Wägungen aus «Seit letzter/1. Wägung» ergänzt (Granovit zählt über die Zeitumstellung einen Tag zu wenig → auf bekannte Wägedaten ±3 Tage gerückt).
+- Beträge auf den Belegen sind **inkl. MWST**; Anzeige umschaltbar, Vorgabe exkl. (MWST-pflichtig, effektiv). Abzüge je Stück gleichmässig, Beanstandungen auf das betroffene Tier, wenn die Summe der Beilage mit der Abrechnung übereinstimmt. Marge = Erlös − Einkauf (− Kosten unter Mehr), nur mit bekanntem Einkauf.
+- `rm_tok` steht wie `tt_tok` nicht in `IM_TOK_KEYS`. Ohrmarken, Preise und echte Belege **nie** ins Repository (Tests nur mit erfundenen).
 
 ### IM-Verwaltung – Stammdaten und Kulturen
 - Kunden und Felder werden in **MyJohnDeere** gepflegt, im Programm nicht bearbeitbar; nur Kunden und Felder werden synchronisiert. Eigene Parzellen = Felder des Kunden «Andreas Indermühle».
