@@ -181,7 +181,7 @@ function bestKarte(b) {
   const a = anteil(b), offen = App.offen.has(b.id) || !!App.f.q, abr = [...new Set(b.pos.map(p => p.abr).filter(Boolean))].map(id => Store.get('abrechnungen', id)?.nr).filter(Boolean), rest = zusRest(b), mitZus = b.zuschlaege || b.pos.some(p => p.zus), frei = b.pos.filter(p => !p.abr), zu = b.fertig;
   const kopf = `<div class="bk" data-act="klapp" data-id="${esc(b.id)}"><span class="pf">${offen ? '▾' : '▸'}</span><div class="grow"><b>${esc(bTitel(b))}</b> <span class="muted nowrap">${fmtDate(b.datum)}</span> ${b.notiz ? `<span class="nr">${esc(b.notiz)}</span>` : ''}
       ${abr.length ? chip('abgerechnet ' + abr.join(', '), 'done') : zu ? chip('erledigt, nichts verrechnet', 'done') : ''}${(b.hinw || []).length ? chip('prüfen', 'warn') : ''}${b.bem ? `<div class="small muted">${esc(b.bem)}</div>` : ''}</div>
-    <div class="bs"><span class="small muted">${b.pos.length} Pos. · ${chf(r2(b.pos.reduce((s, p) => s + p.summe, 0)))}</span>${a.n && !zu ? `<b>${esc(wer())} ${chf(a.total)}</b>` : ''}</div></div>`;
+    <div class="bs"><span class="small muted">${b.pos.length} Pos. · ${chf(r2(b.pos.reduce((s, p) => s + p.summe, 0)))}</span>${zu ? '' : `<b>${a.n ? `${esc(wer())} ${chf(a.total)}` : '&nbsp;'}</b>`}</div></div>`; // Zeile immer da, damit die Tabelle beim ersten Haken nicht verrutscht
   if (!offen) return `<div class="panel best">${kopf}</div>`;
   const zeile = p => `<tr class="${p.abr ? 'done' : p.ja ? 'sel' : ''}"><td class="cb"><input type="checkbox" data-in="ja" data-id="${esc(b.id)}" data-p="${esc(p.id)}" aria-label="${esc(p.name)}" ${p.ja ? 'checked' : ''} ${p.abr || zu ? 'disabled' : ''}></td>
     <td class="w">${esc(p.name)}<div class="nr">${artHtml(b, p)}${p.termin ? ' ' + chip(p.termin, 'info') : ''}</div></td><td class="n">${fmtNum(p.menge)}</td><td class="n hm">${chf(p.brutto)}</td><td class="n hm">${p.rabatt ? fmtNum(p.rabatt) + ' %' : ''}</td><td class="n hm">${chf(p.netto)}</td><td class="n">${chf(p.summe)}</td>
@@ -199,8 +199,7 @@ function openDlg(title, body, foot, { wide = false, onSubmit = null } = {}) {
   const d = $('#dlg'); d.classList.toggle('wide', wide);
   $('#dlgForm').innerHTML = `<div class="dh"><h2>${esc(title)}</h2><button type="button" class="x" data-act="dlgClose" aria-label="Schliessen">×</button></div><div class="db">${body}</div><div class="df">${foot}</div>`;
   $('#dlgForm').onsubmit = async ev => { ev.preventDefault(); if (!onSubmit || await onSubmit(new FormData($('#dlgForm'))) !== false) closeDlg(); };
-  if (!d.open) d.showModal();
-  setTimeout(() => { const f = $('#dlgForm [autofocus]'); if (f) f.focus(); }, 30);
+  if (!d.open) d.showModal(); // setzt den Fokus selbst auf [autofocus]; nicht verzögert nachsetzen, sonst springt der Cursor beim Tippen
 }
 function closeDlg() { const d = $('#dlg'); if (d.open) d.close(); App.render(); }
 const DLG_FUSS = '<span class="spacer"></span><button type="button" class="btn" data-act="dlgClose">Abbrechen</button><button class="btn primary">Speichern</button>';
