@@ -1,7 +1,7 @@
 /* IM-Applikationskarten – Service Worker v1.37
    Programm und Bibliotheken werden für den Offline-Start zwischengespeichert.
    Karten, Parzellen, Satelliten- und AV-Daten kommen immer frisch aus dem Netz. */
-const CACHE = "appkarte-v1.39";
+const CACHE = "appkarte-v1.40";
 const APP = ["./", "./index.html", "./manifest.webmanifest", "./config.js", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 const LIBS = [ // seit v1.37 lokal (vorher unpkg.com) – siehe lib/LIZENZEN.txt
   "./lib/leaflet.css", "./lib/leaflet.js", "./lib/leaflet-geoman.css", "./lib/leaflet-geoman.min.js", "./lib/turf.min.js",
