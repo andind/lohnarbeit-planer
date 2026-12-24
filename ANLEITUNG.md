@@ -5,7 +5,7 @@ Alle nutzen **dieselbe Dropbox-App** (gleicher App key in jeder `config.js`, je 
 
 | Programm | Ordner / Adresse | Version | Daten in der Dropbox | Anleitung |
 |---|---|---|---|---|
-| **Startseite IM-Programme** (alle Programme mit Kennzahlen, Hinweise, Sicherungsstand) | `start/` | v1.6 | keine eigenen (liest nur) | unten |
+| **Startseite IM-Programme** (alle Programme mit Kennzahlen, Hinweise, Sicherungsstand) | `start/` | v1.7 | keine eigenen (liest nur) | unten |
 | IM-Verwaltung (Planung, Aufträge, Spritzen, Betrieb, Bericht, Abrechnung) | `/` | v172 | `/planung.json` | `3_Dokumentation/IM-Verwaltung_Anleitung.pdf` im Gesamtpaket |
 | IM-Faktura (Rechnungen, QR, Buchungen AgroOffice, **Kunden**) | `faktura/` | v1.48 | `/faktura.json` | `faktura/ANLEITUNG.md` |
 | IM-Vermietung (Maschinenvermietung) | `vermietung/` | v1.29 | `/vermietung.json` | `vermietung/ANLEITUNG.md` |
