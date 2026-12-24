@@ -2,11 +2,12 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KLpGg82KsdJFzMvILumRRIfVX23PcNHaRQ6Ad1RQAWA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Te4+6i5KAFUlHKZ4sICpjmaBZ+dn+HEnqO+wDTD97N4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>IM-Feldbereinigung</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2f6b3f">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="stylesheet" href="../gemeinsam/schriften/schriften.css">
 <style>
@@ -94,7 +95,7 @@ h3{font:600 18px var(--display);margin:18px 0 8px}
 </head>
 <body>
 <header>
-  <h1><a href="../start/" title="Alle IM-Programme (Startseite)" style="color:inherit;text-decoration:none">⌂</a> IM-Feldbereinigung</h1><span class="ver" id="ver"></span>
+  <h1 style="display:flex;align-items:center;gap:10px"><a href="../start/" title="Alle IM-Programme (Startseite)" style="display:inline-flex"><img src="icon-192.png" alt="" width="30" height="30" style="border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.45)"></a> IM-Feldbereinigung</h1><span class="ver" id="ver"></span>
   <div class="stand" id="stand">–</div>
   <button id="bReload" title="Stammdaten neu aus Dropbox laden">Neu laden</button>
 </header>
@@ -153,7 +154,7 @@ h3{font:600 18px var(--display);margin:18px 0 8px}
 <script src="config.js"></script>
 <script>
 "use strict";
-const VERSION = "1.6", STAND = "12.12.2026", MIN_NACHBAR = 10;   // angrenzend ab 10 m gemeinsamer Grenze
+const VERSION = "1.7", STAND = "24.12.2026", MIN_NACHBAR = 10;   // angrenzend ab 10 m gemeinsamer Grenze
 const NAS_MIN = 64, UP_DIR = "/jd-upload";                       // Feldgrenzen-Aufträge (grenze-status) kann jd-sync ab v64
 const STATE_PATH = "/feldbereinigung.json";
 const DEMO = new URLSearchParams(location.search).has("demo");
