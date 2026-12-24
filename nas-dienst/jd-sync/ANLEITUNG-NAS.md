@@ -120,6 +120,7 @@ die Programme selbst brauchen dafür nichts zu tun.
 | IM-Vermessung (Android-Tablet, seit v76) | `/vermessung.json` | `vermessung/` | `Sicherungen/Vermessung/` | täglich | wie IM-Verwaltung |
 | IM-Teile (seit v79) | `/teile.json` | `teile/` | `Sicherungen/Teile/` | täglich | wie IM-Faktura |
 | IM-Rindermast (seit v80) | `/mast.json` | `mast/` | `Sicherungen/Rindermast/` | täglich | wie IM-Verwaltung |
+| IM-Wetter (seit v81) | `/wetter.json` (Korrekturen) und `/wetter-daten.json` (Tageswerte Meteoplug + WeatherLink) | `wetter/` | `Sicherungen/Wetter/` | täglich | wie IM-Verwaltung · Minutenwerte der Station zusätzlich dauerhaft in `data/wetter/min/` |
 | MyJohnDeere-Daten | `jd-sync.json`, `jd-arbeiten.json`, `jd-grenzen.json`, `jd-feldgrenzen.json` + Zwischenspeicher `data/arbeiten.json`, `bedeckung-grenzen.json`, `grenzen.json`, `ertrag.json` (ohne Zugangsdaten) | `myjohndeere/jd-daten_….zip` | `Sicherungen/MyJohnDeere/` | wöchentlich (Excel-Tag) | 8 Wochen |
 | Excel zum Lesen | – | `excel/` | `Sicherungen/Excel/` | wöchentlich | 26 Wochen (IM-Faktura zusätzlich je Jahr 10 Jahre) |
 
@@ -151,6 +152,14 @@ NAS und Dropbox sind zwei Orte; fällt das NAS aus oder wird die Dropbox gelösc
 10. Zurückholen: Hyper Backup › Aufgabe › *Wiederherstellen › Daten* – einzelne Dateien oder den ganzen Ordner.
 
 Zweimal im Jahr die Festplatte abziehen und z. B. im Wohnhaus statt im Büro lagern (Schutz vor Brand und Diebstahl) – eine zweite Festplatte im Wechsel ist ideal.
+
+### Wetterstation für IM-Wetter (ab Version 81)
+Neue Datei `app/wetter.js` (mit `server.js` zusammen hochladen). In der Weboberfläche im Abschnitt **Wetterstation**:
+1. **Meteoplug-Adresse** eintragen – die gleiche wie in der früheren Excel-Abfrage (Excel › Daten › Abfragen und Verbindungen › Eigenschaften): `https://www.meteoplug.com/cgi-bin/meteochart.cgi?draw=…`. Der Dienst holt die Tabelle stündlich und schreibt `/wetter-daten.json`.
+2. **IP-Adresse der WeatherLink Live** eintragen (im Router fest zuweisen). Der Dienst fragt die Station jede Minute ab (`http://<IP>/v1/current_conditions`), speichert die Minutenwerte in `data/wetter/min/` und schreibt 10-Minuten-Werte nach `/wetter-intervall/JJJJ-MM.json` (alle 30 Minuten) und eigene Tageswerte (nach Mitternacht).
+3. **Sensoren zuordnen**: Bodentemperatur, Saugspannung, Blatttemperatur und Blattfeuchte – die Auswahl zeigt die Sensoren der Station mit dem aktuellen Wert.
+Telegram meldet, wenn Meteoplug nach 9 Uhr noch keinen Wert für gestern hat (weatherBox/Meteobridge prüfen), 3× nacheinander nicht abrufbar ist oder die Station 30 Minuten nicht antwortet. «Meteoplug jetzt holen» in IM-Wetter legt `/wetter-anfrage.json` an (alle 2 Minuten geprüft).
+Die Meteoplug-Adresse und die IP stehen nur in `data/config.json`, nie im Repository.
 
 ### Meldungen aufs Handy (Telegram, ab Version 70)
 

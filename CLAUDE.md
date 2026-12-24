@@ -14,12 +14,13 @@ Commit-Nachrichten und in den Docs «Entstehungsgeschichte» / «Programmbeschri
 | **IM-Vermietung** (Maschinenvermietung) | `vermietung/` | `APP_VERSION`/`APP_STAND` in vermietung/app.js, `CACHE` | `/vermietung.json` | `mv_*` |
 | **IM-Teile** (Teilebestellungen, seit 23.12.2026) | `teile/` (mail.js, pdf.js, app.js) | `APP_VERSION`/`APP_STAND` in teile/app.js, `CACHE` | `/teile.json` | `tt_*` |
 | **IM-Rindermast** (Auswertung Rindviehmast, seit 23.12.2026) | `mast/` (pdf-lesen.js, belege.js, auswertung.js, app.js) | `APP_VERSION`/`APP_STAND` in mast/app.js, `CACHE` | `/mast.json` | `rm_*` |
+| **IM-Wetter** (Wetterstation, seit 24.12.2026) | `wetter/` (rechnen.js, grafik.js, excel-lesen.js, app.js) | `APP_VERSION`/`APP_STAND` in wetter/app.js, `CACHE` | `/wetter.json`; liest `/wetter-daten.json`, `/wetter-intervall/`, `/wetter-import.json` | `wx_*` (+ IndexedDB `im-wetter`) |
 | **IM-Applikationskarten** (Rx-Karten, Feldgrenzen) | `applikationskarte/` | `VERSION` in index.html, `CACHE 'appkarte-vX.Y'` | `/applikationskarten.json` | `appkarte.*` |
 | **IM-Feldbereinigung** (Felder/Grenzen im Operations Center aufräumen, nur PC) | `feldbereinigung/` | `VERSION`/`STAND` in index.html (kein Service Worker) | `/feldbereinigung.json` | `feldber.*` |
 | **Startseite IM-Programme** | `start/` | `VERSION`/`STAND` in index.html, `CACHE 'imstart-vX.Y'` | keine (liest nur) | `imstart_*` |
 | **IM-Vermessung** (Android-Tablet-App: Grenzsteinsuche mit RTK/u-blox, Aufnahmen, Linien/Flächen) | **nicht im Repository** (eigenes Android-Projekt, APK) | `AppInfo.VERSION` | `/vermessung.json` (schreibt), `/jd-upload/` (Feldgrenzen), liest `jd-sync.json`/`jd-feldgrenzen.json` | – |
 | Gemeinsamer Code | `gemeinsam/im-basis.js` | `IM_BASIS` | – | – |
-| NAS-Dienst **jd-sync** | `nas-dienst/jd-sync/` | `VERSION`/`STAND` in app/server.js | `jd-*.json`, `/jd-upload/`, `/jd-ertrag/`, `/Sicherungen/` | – |
+| NAS-Dienst **jd-sync** | `nas-dienst/jd-sync/` (server.js, wetter.js) | `VERSION`/`STAND` in app/server.js | `jd-*.json`, `/jd-upload/`, `/jd-ertrag/`, `/Sicherungen/` | – |
 | NAS-Dienst **im-web** (Plan B / Notbetrieb) | `nas-dienst/im-web/` | `VERSION` in daten/server.js + Kopfzeilen | – | `im_nas` |
 | Automatische Tests | `tests/` | `tests/LIESMICH.md` | – | – |
 
@@ -130,6 +131,13 @@ Führt die Docs «Entstehungsgeschichte», «Programmbeschrieb» (IM-Verwaltung)
 - Geburtsdatum = Wägedatum minus Alter; frühere Wägungen aus «Seit letzter/1. Wägung» ergänzt (Granovit zählt über die Zeitumstellung einen Tag zu wenig → auf bekannte Wägedaten ±3 Tage gerückt).
 - Beträge auf den Belegen sind **inkl. MWST**; Anzeige umschaltbar, Vorgabe exkl. (MWST-pflichtig, effektiv). Abzüge je Stück gleichmässig, Beanstandungen auf das betroffene Tier, wenn die Summe der Beilage mit der Abrechnung übereinstimmt. Marge = Erlös − Einkauf (− Kosten unter Mehr), nur mit bekanntem Einkauf.
 - `rm_tok` steht wie `tt_tok` nicht in `IM_TOK_KEYS`. Ohrmarken, Preise und echte Belege **nie** ins Repository (Tests nur mit erfundenen).
+
+### IM-Wetter
+- **Mehrjährige Vergleichbarkeit ist zentral** (Entscheid 24.12.2026): **Meteoplug bleibt die Hauptquelle** der Tageswerte (Reihe ab 03.12.2013, gleich gerechnet; Kette Station → WeatherLink Live 6100EU → weatherBox = TP-Link MR3020 mit Meteobridge, Lizenz 68 → Meteoplug, Benutzer «schuepfen»). WeatherLink direkt nur als Reserve (Lücken, blau markiert, abschaltbar `wlErsatz`), für 10-Minuten-Werte (Spritzwetter) und zum Vergleich (Ansicht Quellen). Nie stillschweigend auf WeatherLink-Tageswerte umstellen.
+- Vorrang je Tag und Messgrösse (`tageBauen`): Korrektur → Meteoplug → Excel-Import → WeatherLink. Korrektur `{ id: Datum, w: { feld: Zahl | '-' }, bem, ok }` in `/wetter.json`; `'-'` = ungültig. 14 Messgrössen in der Reihenfolge der Meteoplug-Tabelle (`FELDER`, gleich in `nas-dienst/jd-sync/app/wetter.js` `MP_KOPF`).
+- `/wetter-daten.json` schreibt **nur der NAS-Dienst** (`{ mp: {Tag: [14]}, wl: {Tag: {w, n, voll}}, status: {mp, wl} }`); die App liest und speichert grosse Dateien in IndexedDB (localStorage ist mit allen IM-Programmen geteilt). Excel-Import schreibt `/wetter-import.json`.
+- Regenverlauf auf der Achse eines Schaltjahrs (366 Tage); im Nicht-Schaltjahr übernimmt der 29.2. den Wert vom 28.2. Referenzperiode Vorgabe 2014 bis letztes ganzes Jahr. Spritzwetter-Grenzen Wind Ø 10, Böen 15 km/h, Tmax 20 °C (zu wenig Wind ist kein Kriterium).
+- `wx_tok` steht wie `tt_tok`/`rm_tok` nicht in `IM_TOK_KEYS`. Meteoplug-Adresse und Stations-IP nur in `data/config.json` des NAS.
 
 ### IM-Verwaltung – Stammdaten und Kulturen
 - Kunden und Felder werden in **MyJohnDeere** gepflegt, im Programm nicht bearbeitbar; nur Kunden und Felder werden synchronisiert. Eigene Parzellen = Felder des Kunden «Andreas Indermühle».
