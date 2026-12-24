@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IM-Wetter</title>
+<meta name="theme-color" content="#2f6b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="IM-Wetter">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <a href="../start/" title="Alle IM-Programme (Startseite)" style="display:inline-flex"><img src="icon-192.png" alt="" width="28" height="28"></a>
+    <span>IM-Wetter</span><small class="ver" id="appVer"></small>
+  </div>
+  <button class="sync" id="syncBtn" data-act="sync" title="Jetzt synchronisieren">
+    <span class="dot" id="syncDot"></span><span id="syncText">…</span>
+  </button>
+  <span class="zoomctl hdrzoom" id="hdrZoom"><button class="btn hbtn" type="button" data-act="zoomOut" aria-label="Ansicht verkleinern" title="Ansicht verkleinern (Ctrl −, Ctrl+Mausrad)">−</button><button class="btn hbtn zvb" type="button" id="zoomTxt" data-act="zoomReset" title="Zoom zurücksetzen auf 115 % (Ctrl 0)">115 %</button><button class="btn hbtn" type="button" data-act="zoomIn" aria-label="Ansicht vergrössern" title="Ansicht vergrössern (Ctrl +)">+</button></span>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-view="uebersicht"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Übersicht</span></button>
+  <button data-view="monate"><svg viewBox="0 0 24 24"><path d="M3 5h18v15H3z"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Monate</span></button>
+  <button data-view="jahre"><svg viewBox="0 0 24 24"><path d="M4 20V14M9 20V8M14 20v-9M19 20V5"/></svg><span>Jahre</span></button>
+  <button data-view="verlauf"><svg viewBox="0 0 24 24"><path d="M3 19c4-1 6-4 8-8s5-6 10-7"/><path d="M3 21h18"/></svg><span>Verlauf</span></button>
+  <button data-view="tage"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v16"/></svg><span>Tage</span></button>
+  <button data-view="spritzen"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 15h15a3 3 0 1 1-3 3"/><path d="M3 12h7"/></svg><span>Spritzwetter</span></button>
+  <button data-view="quellen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a5 5 0 0 0 0 8M16 8a5 5 0 0 1 0 8"/></svg><span>Quellen</span></button>
+  <button data-view="mehr"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Mehr</span></button>
+</nav>
+
+<main id="main">
+  <div id="toolbar"></div>
+  <div id="content"></div>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="tip" hidden></div>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="../gemeinsam/im-basis.js?v=4"></script>
+<script src="rechnen.js"></script>
+<script src="grafik.js"></script>
+<script src="excel-lesen.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

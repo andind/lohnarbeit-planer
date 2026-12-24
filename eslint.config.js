@@ -69,6 +69,7 @@ const PROGRAMME = {
   'IM-Vermietung': { html: 'vermietung/index.html', files: ['vermietung/**/*.js'], ignores: ['vermietung/sw.js'] },
   'IM-Teile': { html: 'teile/index.html', files: ['teile/**/*.js'], ignores: ['teile/sw.js'] },
   'IM-Rindermast': { html: 'mast/index.html', files: ['mast/**/*.js'], ignores: ['mast/sw.js'] },
+  'IM-Wetter': { html: 'wetter/index.html', files: ['wetter/**/*.js'], ignores: ['wetter/sw.js'] },
   // eingebettete Skripte (lintet werkzeuge/qualitaet.js über einen virtuellen Dateinamen <ordner>/index.html.js)
   Startseite: { html: 'start/index.html', files: ['start/index.html.js', 'start/config.js'] },
   'IM-Applikationskarten': {
