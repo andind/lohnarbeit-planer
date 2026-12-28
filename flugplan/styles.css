@@ -47,6 +47,8 @@ main { flex: 1; min-height: 0; display: flex; }
 .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 24px !important; }
 .zEcke { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 5px solid #c026d3; box-shadow: 0 1px 5px rgba(0,0,0,.5); }
 
+.fName span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 14px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 5px #000; }
+
 .karte { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .karte h2 { margin: 0; font-size: 14px; color: var(--muted); }
 .btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 14px; min-height: 46px; cursor: pointer; font-weight: 500; color: var(--text); }

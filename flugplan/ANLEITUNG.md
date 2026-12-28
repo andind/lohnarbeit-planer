@@ -1,4 +1,4 @@
-# IM-Flugplan – Anleitung (v1.0, 28.12.2026)
+# IM-Flugplan – Anleitung (v1.1, 28.12.2026)
 
 Flugrouten für die DJI Mavic 3M direkt auf der Fernbedienung (RC Pro Enterprise) erstellen und in DJI Pilot 2 importieren.
 Adresse: `…/lohnarbeit-planer/flugplan/` oder über die Startseite IM-Programme. Läuft auch auf Handy, Tablet und PC.
@@ -7,7 +7,7 @@ Adresse: `…/lohnarbeit-planer/flugplan/` oder über die Startseite IM-Programm
 Ist IM-Applikationskarten dort im gleichen Browser schon bei Dropbox angemeldet, übernimmt IM-Flugplan die Anmeldung. Sonst oben rechts
 «Bei Dropbox anmelden»; dafür muss in der Dropbox App Console (*Settings › OAuth 2 › Redirect URIs*) `https://andind.github.io/lohnarbeit-planer/flugplan/` eingetragen sein.
 
-1. **Feld** – suchen (Feld oder Kunde), «In meiner Nähe» oder eines der zuletzt benutzten. Vorgewählt ist die aktive Feldgrenze aus MyJohnDeere; bei mehreren Grenzen lässt sich eine andere wählen. «Gebiet auf der Karte zeichnen»: Ecken der Reihe nach antippen, Ecken lassen sich ziehen, «Fertig».
+1. **Feld** – auf der Karte antippen (alle Feldgrenzen aus MyJohnDeere sind hellblau eingezeichnet, Namen beim Hineinzoomen, das gewählte Feld ist gelb), suchen (Feld oder Kunde), «In meiner Nähe» oder eines der zuletzt benutzten. Vorgewählt ist die aktive Feldgrenze aus MyJohnDeere; bei mehreren Grenzen lässt sich eine andere wählen. «Gebiet auf der Karte zeichnen»: Ecken der Reihe nach antippen, Ecken lassen sich ziehen, «Fertig».
 2. **Zweck** – «Düngung / Biomasse» (80 m, AGL) oder «Unkraut» (25 m, relativ zum Startpunkt). Unter «Einstellungen ändern»: Flughöhe, Überlappung, Rand, sichere Startflughöhe, Kurswinkel (leer = wenigste Wenden), Höhenmodus. Die Werte bleiben je Zweck auf dem Gerät. AGL geht in Pilot 2 erst ab 30 m.
 3. **Kontrolle** – Fluglinien auf dem Luftbild (grüner Punkt = Beginn), Flugzeit, Auslösungen, Auflösung, Tempo und Sonne über 30°. Zeiten und Anzahl sind geschätzt.
 4. **Flugroute speichern** – KMZ-Datei im Ordner «Download». In Pilot 2: «Flugroute» › «Route importieren (KMZ/KML)». Mehrere Teilflächen geben mehrere Dateien.

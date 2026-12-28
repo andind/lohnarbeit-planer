@@ -131,16 +131,20 @@ async def flugplan(b, base, fehler):
         await pg.click('[data-k=h][data-d="1"]'); soll(await pg.input_value('#w_h') == '30' and await pg.is_enabled('#bSpeichern'), 'Höhe + auf 30 m'); await pg.click('#bStd')
         await pg.click('#bFeld'); await pg.click('#fNah'); await pg.wait_for_selector('text=Nächstgelegene Felder')
         soll((await pg.locator('.zeile').first.inner_text()).startswith('Längmatt'), 'nächstes Feld'); await pg.click('#dlg [data-zu]')
+        await pg.evaluate('Karte.map.setView([47.0109, 7.4207], 17)'); await pg.wait_for_timeout(500)
+        soll('Längmatt' in await pg.locator('.fName').all_inner_texts(), 'Feldnamen fehlen auf der Karte')
+        box = await pg.locator('#map').bounding_box(); await pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+        soll('Längmatt' in await pg.inner_text('#bFeld'), 'Antippen wählt das Feld nicht'); await pg.wait_for_timeout(500)
         await pg.click('#bZeichnen')
         for x0, y0 in [(80, 60), (300, 60), (300, 200), (80, 200)]: await pg.click('#map', position={'x': x0, 'y': y0})
         await pg.click('#bFertig'); await pg.fill('#gName', 'Müller Süd/West'); await pg.click('#gOk'); n, x, l = await speichern(); soll(n == 'Mueller_Sued_West_25m.kmz', 'gezeichnetes Gebiet: ' + n)
         await ctx.unroute('https://*.dropboxapi.com/**'); await ctx.route('https://*.dropboxapi.com/**', lambda r: r.abort())
         await pg.reload(); await pg.wait_for_timeout(800); soll('Müller' in await pg.inner_text('#bFeld') and await pg.is_enabled('#bSpeichern'), 'letztes Gebiet nach Neustart weg')
-        await pg.click('#bFeld'); soll(await pg.locator('.zeile').count() == 5, 'Felder ohne Dropbox nicht auf dem Gerät'); await pg.click('#dlg [data-zu]')
+        await pg.click('#bFeld'); soll(await pg.locator('.zeile').count() == 6, 'Felder ohne Dropbox nicht auf dem Gerät'); await pg.click('#dlg [data-zu]')
         soll(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), 'Seite grösser als der Bildschirm')
     except Exception as e: err.append(str(e).split('\n')[0])
     fehler += [f'IM-Flugplan: {e}' for e in err]
-    print(f"  {'✓' if not err else '✗'} IM-Flugplan: Feld wählen, Werte, Speichern, Standort, Zeichnen, ohne Dropbox")
+    print(f"  {'✓' if not err else '✗'} IM-Flugplan: Feld wählen, Werte, Speichern, Standort, Antippen, Zeichnen, ohne Dropbox")
     await ctx.close()
 
 
