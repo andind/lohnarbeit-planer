@@ -39,6 +39,7 @@ const PROGRAMM_HTML = [
   'wetter/index.html',
   'start/index.html',
   'applikationskarte/index.html',
+  'flugplan/index.html',
   'feldbereinigung/index.html',
   'info/index.html'
 ];

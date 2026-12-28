@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Utf/xd25Pr483VwyCvK8Bv7MJ/UQHQCh7Hox3xLNZzs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nrgF5PgvZ8ePJ0XfA0LRjgwUVSZPhpsxqk2par/jQDk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IM-Programme</title>
 <meta name="theme-color" content="#2f6b3a">
@@ -87,7 +87,7 @@ input[type=text] { font:inherit; font-size:15px; padding:8px 10px; border:1px so
 'use strict';
 /* IM-Programme – Startseite. Zeigt alle Programme mit Version und Kennzahlen, Hinweise und den Sicherungsstand.
    Nur lesen: ändert keine Daten. Jedes Programm bleibt auch direkt über seine eigene Adresse erreichbar. */
-const VERSION = '1.9', STAND = '24.12.2026';
+const VERSION = '1.10', STAND = '28.12.2026';
 const CFG = window.APP_CONFIG || {}, TOK = 'imstart_tok', PKCE = 'imstart_pkce', CACHE_KEY = 'imstart_cache', NAS_KEY = 'imstart_nas';
 const API = 'https://api.dropboxapi.com/2/', CONTENT = 'https://content.dropboxapi.com/2/';
 const PROG = [
@@ -98,6 +98,7 @@ const PROG = [
   { key: 'rm', ico: '../mast/icon-192.png', name: 'IM-Rindermast', url: '../mast/', was: 'Zukauf, Wägungen und Schlachtungen auswerten', datei: '/mast.json', ver: ['../mast/sw.js', /mast-v([\d.]+)/] },
   { key: 'wx', ico: '../wetter/icon-192.png', name: 'IM-Wetter', url: '../wetter/', was: 'Wetterstation: Auswertung, Spritzwetter, Korrekturen', datei: '/wetter-daten.json', ver: ['../wetter/sw.js', /wetter-v([\d.]+)/] },
   { key: 'ak', ico: '../applikationskarte/icon-192.png', name: 'IM-Applikationskarten', url: '../applikationskarte/', was: 'Applikationskarten, Feldgrenzen, Ertragskarten', datei: '/applikationskarten.json', ver: ['../applikationskarte/sw.js', /appkarte-v([\d.]+)/] },
+  { key: 'fp', ico: '../flugplan/icon-192.png', name: 'IM-Flugplan', url: '../flugplan/', was: 'Flugrouten für die Mavic 3M, für die Fernbedienung', datei: null, ver: ['../flugplan/sw.js', /flugplan-v([\d.]+)/] },
   { key: 'fb', ico: '../feldbereinigung/icon-192.png', name: 'IM-Feldbereinigung', url: '../feldbereinigung/', was: 'Felder und Feldgrenzen aufräumen', datei: '/feldbereinigung.json', ver: ['../feldbereinigung/index.html', /VERSION = "([\d.]+)"/], pc: true }
 ];
 const dt = x => x ? new Date(x).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -231,7 +232,7 @@ async function laden() {
   try {
     if (!Auth.has()) { render(); return; }
     const hinw = [];
-    const [st, ein, up, jdM, ...dateien] = await Promise.all([dl('/Sicherungen/status.json').catch(() => null), liste('/faktura-eingang'), liste('/jd-upload'), meta('/jd-sync.json'), ...PROG.map(p => meta(p.datei))]);
+    const [st, ein, up, jdM, ...dateien] = await Promise.all([dl('/Sicherungen/status.json').catch(() => null), liste('/faktura-eingang'), liste('/jd-upload'), meta('/jd-sync.json'), ...PROG.map(p => p.datei ? meta(p.datei) : null)]);
     PROG.forEach((p, i) => S.meta[p.key] = dateien[i]);
     S.meta.jd = jdM; SICH.d = st; SICH.at = Date.now(); SICH.err = st ? '' : 'noch keine Statusdatei (NAS-Dienst ab Version 69 nötig)';
     // Übergaben und Aufträge, die warten
@@ -252,6 +253,7 @@ async function laden() {
     // Kennzahlen (grössere Dateien) nacheinander
     S.hinwKz = {};
     for (const p of PROG) {
+      if (!p.datei) continue; // ohne eigene Daten (IM-Flugplan)
       try { const d = await dl(p.datei); if (d) { const k = KZ[p.key](d); S.kz[p.key] = k.chips; S.hinwKz[p.key] = k.hinw; } else S.kz[p.key] = [['noch keine Daten']]; }
       catch (e) { if (e.auth) throw e; S.kz[p.key] = [['nicht lesbar', 'warn']]; }
       render();

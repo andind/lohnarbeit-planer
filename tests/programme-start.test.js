@@ -16,7 +16,7 @@ const warte = async () => { for (let i = 0; i < 10; i++) await new Promise(r => 
 gruppe('Programmstart · Dateien');
 
 pruefe('Jede Datei in index.html und sw.js (FILES) ist vorhanden, jede .js-Datei in imv/ wird geladen und offline gespeichert', () => {
-  for (const o of ['', 'vermietung', 'faktura', 'teile', 'mast', 'wetter', 'start']) {
+  for (const o of ['', 'vermietung', 'faktura', 'teile', 'mast', 'wetter', 'flugplan', 'start']) {
     for (const f of skripte(o)) wahr(fs.existsSync(path.join(ROOT, f)), `${o || 'IM-Verwaltung'}: ${f} fehlt`);
     const sw = fs.readFileSync(path.join(ROOT, o, 'sw.js'), 'utf8');
     for (const f of skripte(o)) { const rel = path.posix.relative(o || '.', f); wahr(sw.includes(`'${rel}`) || sw.includes(`'${rel}?`), `${o || 'IM-Verwaltung'}: ${rel} fehlt in sw.js (FILES)`); }
@@ -27,10 +27,16 @@ pruefe('Jede Datei in index.html und sw.js (FILES) ist vorhanden, jede .js-Datei
 
 pruefe('Gemeinsamer Code: gleiche ?v=-Nummer in allen index.html und sw.js, passend zu IM_BASIS', () => {
   const basis = fs.readFileSync(path.join(ROOT, 'gemeinsam/im-basis.js'), 'utf8').match(/const IM_BASIS = '(\d+)'/)[1];
-  for (const f of ['index.html', 'sw.js', 'vermietung/index.html', 'vermietung/sw.js', 'faktura/index.html', 'faktura/sw.js', 'teile/index.html', 'teile/sw.js', 'mast/index.html', 'mast/sw.js', 'wetter/index.html', 'wetter/sw.js', 'start/index.html', 'start/sw.js']) {
+  for (const f of ['index.html', 'sw.js', 'vermietung/index.html', 'vermietung/sw.js', 'faktura/index.html', 'faktura/sw.js', 'teile/index.html', 'teile/sw.js', 'mast/index.html', 'mast/sw.js', 'wetter/index.html', 'wetter/sw.js', 'flugplan/index.html', 'flugplan/sw.js', 'start/index.html', 'start/sw.js']) {
     const v = (fs.readFileSync(path.join(ROOT, f), 'utf8').match(/im-basis\.js\?v=(\d+)/) || [])[1];
     gleich(v, basis, f + ': ?v= von im-basis.js');
   }
+});
+
+pruefe('Flugrouten: gleiche ?v=-Nummer in IM-Applikationskarten und IM-Flugplan, passend zu FLUGROUTE', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'gemeinsam/flugroute.js'), 'utf8').match(/const FLUGROUTE = "(\d+)"/)[1];
+  for (const f of ['applikationskarte/index.html', 'applikationskarte/sw.js', 'flugplan/index.html', 'flugplan/sw.js'])
+    gleich((fs.readFileSync(path.join(ROOT, f), 'utf8').match(/flugroute\.js\?v=(\d+)/) || [])[1], v, f + ': ?v= von flugroute.js');
 });
 
 gruppe('Programmstart · IM-Verwaltung');
@@ -78,7 +84,7 @@ for (const [name, ordner, ansichten, sub] of [
 gruppe('Programmstart · Startseite');
 pruefe('Startseite lädt ohne Fehler und kennt alle Programme', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'start/index.html'), 'utf8');
-  for (const o of ['../', '../faktura/', '../vermietung/', '../teile/', '../mast/', '../wetter/', '../applikationskarte/', '../feldbereinigung/']) wahr(html.includes(`url: '${o}'`), 'PROG ohne ' + o);
+  for (const o of ['../', '../faktura/', '../vermietung/', '../teile/', '../mast/', '../wetter/', '../applikationskarte/', '../flugplan/', '../feldbereinigung/']) wahr(html.includes(`url: '${o}'`), 'PROG ohne ' + o);
   const code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const U = still(() => lade(['start/config.js', 'gemeinsam/im-basis.js'], { dom: true, stumm: true }));
   still(() => U.run(code)); await warte();
@@ -88,7 +94,7 @@ pruefe('Startseite lädt ohne Fehler und kennt alle Programme', async () => {
 gruppe('Programmstart · Installation als eigene Apps');
 pruefe('Jedes Programm hat eine eigene App-ID, und kein Geltungsbereich (scope) umfasst ein anderes Programm', () => {
   const basis = 'https://x/lohnarbeit-planer/', P = {};
-  for (const o of ['', 'faktura', 'vermietung', 'teile', 'mast', 'wetter', 'applikationskarte', 'feldbereinigung', 'start']) {
+  for (const o of ['', 'faktura', 'vermietung', 'teile', 'mast', 'wetter', 'applikationskarte', 'flugplan', 'feldbereinigung', 'start']) {
     const ordner = basis + (o ? o + '/' : ''), m = JSON.parse(fs.readFileSync(path.join(ROOT, o, 'manifest.webmanifest'), 'utf8'));
     const start = new URL(m.start_url || './', ordner).href, scope = new URL(m.scope || './', ordner).href;
     wahr(m.id && !m.id.startsWith('.'), `${o || 'IM-Verwaltung'}: id fehlt oder relativ`);

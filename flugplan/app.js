@@ -1,0 +1,269 @@
+'use strict';
+/* IM-Flugplan – Flugrouten für die DJI Mavic 3M direkt auf der Fernbedienung (RC Pro Enterprise) erstellen.
+   Feld wählen oder zeichnen → Zweck → Kontrolle auf der Karte → KMZ speichern → in DJI Pilot 2 von Hand importieren.
+   Liest nur: /jd-sync.json und /jd-feldgrenzen.json aus der Dropbox (schreibt der NAS-Dienst jd-sync).
+   Eigene Angaben (Werte, zuletzt benutzte Gebiete) bleiben auf dem Gerät: localStorage fp_*, Felder in IndexedDB im-flugplan.
+   Berechnung der Route: gemeinsam/flugroute.js (gleich wie IM-Applikationskarten). */
+const APP_VERSION = '1.0', APP_STAND = '28.12.2026';
+const CFG = window.APP_CONFIG || {};
+const lsJson = k => { try { return JSON.parse(ls(k) || 'null'); } catch { return null; } };
+const fmtN = (n, d = 0) => Number(n).toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
+const falten = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+
+/* ---------- Felder und Feldgrenzen aus MyJohnDeere (über Dropbox, auf dem Gerät gespeichert) ---------- */
+const { Auth, Drive } = imDropbox({ pre: 'fp', datei: '/jd-sync.json', nachAbmelden: () => { ls('fp_tok', null); Daten.status(); } }); // fp_tok steht nicht in IM_TOK_KEYS → hier selbst entfernen
+const IDB = {
+  db: null,
+  open() {
+    return this.db || (this.db = new Promise((res, rej) => {
+      const r = indexedDB.open('im-flugplan', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }));
+  },
+  async get(k) { try { const db = await this.open(); return await new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); } catch { return null; } },
+  async set(k, v) { const db = await this.open(); await new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+};
+const Daten = {
+  stamm: null, geo: null, busy: false, err: '',
+  async start() { this.stamm = await IDB.get('stamm') || null; this.geo = await IDB.get('geo') || null; },
+  async holen(key, pfad, format) { // → true, wenn neu geladen
+    const r = await Drive.rpc('files/get_metadata', { path: pfad });
+    if (r.status === 409) throw new Error(pfad + ' fehlt in der Dropbox (NAS-Dienst jd-sync prüfen)');
+    if (!r.ok) throw new Error('Dropbox ' + r.status);
+    const rev = (await r.json()).rev; if (this[key] && this[key].rev === rev) return false;
+    const d = await Drive.loadPath('rev:' + rev); if (!d || d.format !== format) throw new Error(pfad + ' ist nicht lesbar');
+    this[key] = { rev, stand: d.stand, d: key === 'geo' ? d.fields || {} : { clients: d.clients || [], farms: d.farms || [], fields: (d.fields || []).map(f => ({ id: f.id, name: f.name, client: f.client, farm: f.farm, flaeche: f.flaeche, archived: !!f.archived })) } };
+    try { await IDB.set(key, this[key]); } catch { toast('Felder konnten nicht auf dem Gerät gespeichert werden (Speicher voll?). Ohne Internet fehlen sie.'); }
+    return true;
+  },
+  async laden(vonHand) {
+    if (this.busy) return; if (!Auth.hasSession()) { this.status(); return; }
+    if (!navigator.onLine) { this.status(); if (vonHand) toast('Kein Internet. Es gelten die zuletzt geladenen Felder.'); return; }
+    this.busy = true; this.err = ''; this.status(); let neu = false;
+    try { neu = await this.holen('stamm', '/jd-sync.json', 'jd-sync'); neu = await this.holen('geo', '/jd-feldgrenzen.json', 'jd-feldgrenzen') || neu; if (vonHand) toast(neu ? 'Felder aus MyJohnDeere aktualisiert' : 'Felder sind aktuell'); }
+    catch (e) { this.err = e.message || String(e); if (vonHand) toast('Felder konnten nicht geladen werden: ' + this.err); }
+    this.busy = false; this.status();
+    if (this.stamm && this.geo) { App.grenzeNachfuehren(); if (FeldDlg.offen) FeldDlg.liste(); }
+  },
+  status() {
+    const n = this.stamm && this.geo, tag = n && this.geo.stand ? new Date(this.geo.stand).toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric' }) : '';
+    const [c, t] = !Auth.hasSession() ? ['warn', 'Bei Dropbox anmelden'] : this.busy ? ['busy', 'Felder laden …'] : this.err && navigator.onLine ? ['err', 'Laden fehlgeschlagen'] : !navigator.onLine ? ['warn', n ? `Offline · Felder vom ${tag}` : 'Offline · keine Felder'] : n ? ['ok', `Felder vom ${tag}`] : ['warn', 'Keine Felder'];
+    $('#syncDot').className = 'dot ' + c; $('#syncText').textContent = t; $('#syncBtn').title = this.err || 'Felder aus MyJohnDeere neu laden';
+  },
+  grenzen(fid) { // aktive zuerst, dann neueste; ohne archivierte
+    return ((this.geo && this.geo.d[fid]) || []).filter(g => g.geo && !g.archiviert).sort((a, b) => (!!b.aktiv - !!a.aktiv) || String(b.geaendert).localeCompare(String(a.geaendert)));
+  },
+  felder() { // Liste für die Auswahl
+    if (!this.stamm) return [];
+    const k = new Map(this.stamm.d.clients.map(c => [c.id, c])), b = new Map(this.stamm.d.farms.map(f => [f.id, f.name]));
+    return this.stamm.d.fields.filter(f => !f.archived && !(k.get(f.client) || {}).archived).map(f => ({ fid: f.id, name: f.name, kunde: (k.get(f.client) || {}).name || '', betrieb: b.get(f.farm) || '', ha: f.flaeche, g: this.grenzen(f.id)[0] }));
+  }
+};
+const geometrie = mp => mp.length === 1 ? { type: 'Polygon', coordinates: mp[0] } : { type: 'MultiPolygon', coordinates: mp };
+// Abstand in m von [lon, lat] zu einer Grenze (MultiPolygon-Koordinaten); im Feld 0
+function abstandZu(pos, mp) {
+  const N = m3Netz(pos[0], pos[1], 0); let min = Infinity, innen = false;
+  for (const poly of mp) {
+    const P = poly[0].map(N.hin); let drin = false;
+    for (let i = 0; i < P.length - 1; i++) {
+      const [ax, ay] = P[i], [bx, by] = P[i + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+      min = Math.min(min, Math.hypot(ax + t * dx, ay + t * dy));
+      if ((ay > 0) !== (by > 0) && ax - ay * dx / dy > 0) drin = !drin;
+    }
+    if (drin) innen = true;
+  }
+  return innen ? 0 : min;
+}
+
+/* ---------- Karte ---------- */
+const kachel = (l, z) => L.tileLayer(`https://wmts.geo.admin.ch/1.0.0/${l}/default/current/3857/{z}/{x}/{y}.jpeg`, { maxNativeZoom: z, maxZoom: 21, crossOrigin: true, attribution: '© swisstopo' });
+const Karte = {
+  start() {
+    this.map = L.map('map', { zoomControl: true }).setView([47.04, 7.38], 14); this.map.attributionControl.setPrefix(false);
+    this.luft = kachel('ch.swisstopo.swissimage', 19).addTo(this.map); this.lk = kachel('ch.swisstopo.pixelkarte-farbe', 18);
+    this.feld = L.layerGroup().addTo(this.map); this.route = L.layerGroup().addTo(this.map); this.ort = L.layerGroup().addTo(this.map); this.zeichnung = L.layerGroup().addTo(this.map);
+    this.map.on('click', e => Zeichnen.ecke(e.latlng));
+    new ResizeObserver(() => this.map.invalidateSize()).observe($('#map'));
+  },
+  wechseln() { const lk = this.map.hasLayer(this.lk); this.map.removeLayer(lk ? this.lk : this.luft); (lk ? this.luft : this.lk).addTo(this.map); $('#bKarte').textContent = lk ? 'Landeskarte' : 'Luftbild'; },
+  zeigen(geo, einpassen) {
+    this.feld.clearLayers(); if (!geo) return;
+    const l = L.geoJSON(geo, { interactive: false, style: { color: '#ffd400', weight: 3, fillOpacity: 0.08 } }).addTo(this.feld);
+    if (einpassen) this.map.fitBounds(l.getBounds(), { padding: [36, 36], maxZoom: 18 });
+  },
+  routen(rs) {
+    this.route.clearLayers();
+    for (const r of rs) {
+      const ll = r.linien.map(p => [p[1], p[0]]); if (!ll.length) continue;
+      L.polyline(ll, { color: '#c026d3', weight: 3, interactive: false }).addTo(this.route);
+      L.circleMarker(ll[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(this.route);
+    }
+  }
+};
+const Ort = {
+  pos: null,
+  holen() { // → [lon, lat] oder null (mit Meldung)
+    return new Promise(res => {
+      if (!navigator.geolocation) { toast('Dieses Gerät liefert keinen Standort.'); res(null); return; }
+      navigator.geolocation.getCurrentPosition(p => {
+        this.pos = [p.coords.longitude, p.coords.latitude]; Karte.ort.clearLayers();
+        L.circleMarker([this.pos[1], this.pos[0]], { radius: 9, color: '#fff', weight: 3, fillColor: '#1f5fae', fillOpacity: 1, interactive: false }).addTo(Karte.ort); res(this.pos);
+      }, e => { toast(e.code === 1 ? 'Standort ist gesperrt. Im Browser für diese Seite erlauben.' : 'Kein Standort gefunden. Im Freien nochmals versuchen.'); res(null); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    });
+  }
+};
+
+/* ---------- Gebiet zeichnen ---------- */
+const Zeichnen = {
+  aktiv: false, P: [],
+  start() { this.aktiv = true; this.P = []; $('#zeichnen').hidden = false; Karte.feld.clearLayers(); Karte.route.clearLayers(); this.anzeigen(); },
+  ende() { this.aktiv = false; this.P = []; $('#zeichnen').hidden = true; Karte.zeichnung.clearLayers(); App.neu(); },
+  ecke(ll) { if (!this.aktiv) return; this.P.push([ll.lng, ll.lat]); this.anzeigen(); },
+  zurueck() { this.P.pop(); this.anzeigen(); },
+  anzeigen() {
+    const Z = Karte.zeichnung, ll = () => this.P.map(p => [p[1], p[0]]); Z.clearLayers();
+    const f = L.polygon(ll(), { color: '#ffd400', weight: 3, fillOpacity: 0.12, interactive: false }).addTo(Z);
+    this.P.forEach((p, i) => L.marker([p[1], p[0]], { draggable: true, icon: L.divIcon({ className: 'zEcke', iconSize: [26, 26] }) })
+      .on('drag', e => { this.P[i] = [e.latlng.lng, e.latlng.lat]; f.setLatLngs(ll()); }).on('dragend', () => this.text()).addTo(Z));
+    this.text();
+  },
+  gebiet() { return { type: 'Polygon', coordinates: [[...this.P, this.P[0]]] }; },
+  text() {
+    const n = this.P.length; $('#bZurueck').disabled = !n; $('#bFertig').disabled = n < 3;
+    $('#zTxt').textContent = n < 3 ? `Ecken der Reihe nach antippen (${n} von mind. 3)` : `${n} Ecken · ${fmtN(turf.area(this.gebiet()) / 10000, 2)} ha. Ecken lassen sich ziehen.`;
+  },
+  fertig() {
+    const geo = this.gebiet();
+    if (turf.kinks(geo).features.length) { toast('Die Linien kreuzen sich. Ecken der Reihe nach rund um das Gebiet setzen.'); return; }
+    const d = new Date(), vorgabe = `Gebiet ${d.getDate()}.${d.getMonth() + 1}. ${d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
+    const dlg = Dlg.auf(`<div class="dkopf"><h2>Gebiet benennen</h2></div><div class="dinhalt"><label class="fld"><span>Name (wird zum Dateinamen)</span><input class="input" id="gName" maxlength="40" value="${esc(vorgabe)}"></label></div>
+      <div class="dfuss"><button class="btn" data-zu type="button">Zurück</button><button class="btn primary" id="gOk" type="button">Übernehmen</button></div>`);
+    $('#gOk', dlg).addEventListener('click', () => { const name = $('#gName', dlg).value.trim() || vorgabe; Dlg.zu(); App.feld = { id: 'z' + Date.now(), name, kunde: '', geo }; this.ende(); App.setFeld(App.feld); });
+  }
+};
+
+/* ---------- Dialoge ---------- */
+const Dlg = {
+  auf(html, hoch) { const d = $('#dlg'), t = $('#toast'); document.body.appendChild(t); d.innerHTML = html; d.appendChild(t); /* Meldungen lägen sonst hinter dem Fenster */ d.classList.toggle('hoch', !!hoch); $$('[data-zu]', d).forEach(b => b.addEventListener('click', () => this.zu())); if (!d.open) d.showModal(); return d; },
+  zu() { const d = $('#dlg'); if (d.open) d.close(); }
+};
+const FeldDlg = {
+  offen: false, nah: false, Z: [],
+  auf() {
+    this.offen = true;
+    const d = Dlg.auf(`<div class="dkopf"><input class="input" id="fSuche" type="search" placeholder="Feld oder Kunde suchen" aria-label="Feld oder Kunde suchen" autocomplete="off"><button class="btn" id="fNah" type="button">In meiner Nähe</button><button class="btn" data-zu type="button" autofocus>Schliessen</button></div><div class="dinhalt" id="fListe"></div>`, true);
+    $('#fSuche', d).addEventListener('input', () => this.liste());
+    $('#fNah', d).addEventListener('click', async () => { const b = $('#fNah'); b.disabled = true; b.textContent = 'Standort suchen …'; const p = await Ort.holen(); if (!this.offen) return; b.disabled = false; b.textContent = 'In meiner Nähe'; if (p) { this.nah = true; $('#fSuche').value = ''; this.liste(); } });
+    $('#fListe', d).addEventListener('click', e => { const z = e.target.closest('[data-i]'); if (z) this.waehlen(this.Z[+z.dataset.i]); });
+    this.liste();
+  },
+  treffer(q, pos) { // Felder: alle Suchwörter müssen vorkommen; mit Standort nach Entfernung, sonst nach Kunde und Name
+    const w = falten(q).split(' ').filter(Boolean), F = Daten.felder().filter(f => { const t = falten(`${f.name} ${f.kunde} ${f.betrieb}`); return w.every(x => t.includes(x)); });
+    if (pos) { F.forEach(f => { f.m = f.g ? abstandZu(pos, f.g.geo) : Infinity; }); return F.sort((a, b) => a.m - b.m); }
+    return F.sort((a, b) => a.kunde.localeCompare(b.kunde, 'de') || a.name.localeCompare(b.name, 'de', { numeric: true }));
+  },
+  liste() {
+    const q = $('#fSuche').value, F = this.treffer(q, this.nah ? Ort.pos : null), letzte = q || this.nah ? [] : App.letzte, MAX = 80; this.Z = [...letzte, ...F.slice(0, MAX)];
+    const zeile = (f, i) => { const m = f.m, weg = m === undefined || m === Infinity ? '' : m === 0 ? 'hier' : m < 1000 ? `${fmtN(Math.round(m / 10) * 10)} m` : `${fmtN(m / 1000, 1)} km`, ohne = f.fid && !f.geo && !f.g;
+      return `<button type="button" class="zeile${ohne ? ' ohne' : ''}" data-i="${i}"><span><b>${esc(f.name)}</b><small>${esc([f.kunde || (f.fid ? '' : 'gezeichnet'), ohne ? 'keine Feldgrenze' : ''].filter(Boolean).join(' · '))}</small></span><em>${weg ? weg + ' · ' : ''}${f.ha != null ? fmtN(f.ha, 2) + ' ha' : ''}</em></button>`; };
+    const leer = !Auth.hasSession() && !Daten.stamm ? '<p>Zuerst oben rechts bei Dropbox anmelden. Ist IM-Applikationskarten auf diesem Gerät schon angemeldet, gilt das auch hier.</p>' : !Daten.stamm ? `<p>${Daten.busy ? 'Felder werden geladen …' : 'Noch keine Felder auf diesem Gerät. Einmal mit Internet öffnen.'}</p>` : '<p>Kein Feld gefunden.</p>';
+    $('#fListe').innerHTML = (letzte.length ? '<h3>Zuletzt benutzt</h3>' + letzte.map(zeile).join('') : '') + (F.length ? `<h3>${this.nah ? 'Nächstgelegene Felder' : 'Alle Felder'}</h3>` + F.slice(0, MAX).map((f, i) => zeile(f, i + letzte.length)).join('') + (F.length > MAX ? `<p class="klein">${F.length - MAX} weitere Felder. Suche eingrenzen.</p>` : '') : leer);
+  },
+  waehlen(f) {
+    if (f.fid) { const g = Daten.grenzen(f.fid)[0]; if (g) f = App.ausGrenze(f, g); else if (!f.geo) { toast('Zu diesem Feld gibt es in MyJohnDeere keine Feldgrenze. Das Gebiet lässt sich auf der Karte zeichnen.'); return; } }
+    Dlg.zu(); App.setFeld(f);
+  }
+};
+
+/* ---------- Programm ---------- */
+const WERTE = [['h', 'Flughöhe (m)', 12, 120, 5], ['q', 'Überlappung seitlich (%)', 10, 90, 5], ['l', 'Überlappung nach vorne (%)', 10, 90, 5], ['r', 'Rand (m)', 0, 100, 5], ['s', 'Sichere Startflughöhe (m)', 5, 120, 5], ['k', 'Kurswinkel (°)', 0, 359, 5]];
+const App = {
+  feld: null, letzte: [], rs: [], E: { zweck: 'duengung', duengung: {}, unkraut: {} },
+  w() { return Object.assign({}, M3_STD[this.E.zweck], this.E[this.E.zweck]); },
+  setWert(k, v) { this.E[this.E.zweck] = Object.assign({}, this.E[this.E.zweck], { [k]: v }); this.merken(); },
+  merken() { ls('fp_werte', JSON.stringify(this.E)); this.neu(); },
+  ausGrenze(f, g) { return { id: f.fid, fid: f.fid, name: f.name, kunde: f.kunde, ha: g.ha ?? f.ha, gid: g.id || g.name || '', geo: geometrie(g.geo) }; },
+  setFeld(f) {
+    if (Zeichnen.aktiv) Zeichnen.ende();
+    this.feld = Object.assign({}, f, { ha: f.ha ?? turf.area(f.geo) / 10000 });
+    this.letzte = [this.feld, ...this.letzte.filter(x => x.id !== f.id)].slice(0, 8); ls('fp_letzte', JSON.stringify(this.letzte));
+    this.neu(true);
+  },
+  grenzeNachfuehren() { // neue Daten aus MyJohnDeere: gewählte Grenze auffrischen
+    const f = this.feld; if (!f || !f.fid) return;
+    const g = Daten.grenzen(f.fid).find(x => (x.id || x.name || '') === f.gid) || Daten.grenzen(f.fid)[0];
+    if (g && JSON.stringify(geometrie(g.geo)) !== JSON.stringify(f.geo)) { this.setFeld(this.ausGrenze(f, g)); toast('Die Feldgrenze wurde in MyJohnDeere geändert und ist hier nachgeführt.'); } else this.neu();
+  },
+  neu(einpassen) {
+    const f = this.feld, w = this.w(), c = m3Rechnen(w.h, w.q, w.l), fehler = m3Fehler(w);
+    try { this.rs = f ? m3GebietRouten(f.geo, w, Date.now()) : []; } catch (e) { console.warn(e); this.rs = []; }
+    const ok = this.rs.length > 0 && this.rs.every(r => r.linien.length >= 2);
+    if (!Zeichnen.aktiv) { Karte.zeigen(f && f.geo, einpassen); Karte.routen(ok ? this.rs : []); }
+    $('#bFeld').innerHTML = f ? `<b>${esc(f.name)}</b><small>${esc([f.kunde, fmtN(f.ha, 2) + ' ha'].filter(Boolean).join(' · '))}</small>` : '<b>Feld wählen</b><small>suchen oder in der Nähe finden</small>';
+    const G = f && f.fid ? Daten.grenzen(f.fid) : []; $('#grzRow').hidden = G.length < 2;
+    $('#sGrz').innerHTML = G.map((g, i) => `<option value="${i}"${(g.id || g.name || '') === f.gid ? ' selected' : ''}>${esc(g.name || 'Grenze')}${g.ha != null ? ' · ' + fmtN(g.ha, 2) + ' ha' : ''}${g.aktiv ? ' · aktiv' : ''}</option>`).join('');
+    $$('#zweck button').forEach(b => { b.classList.toggle('on', b.dataset.z === this.E.zweck); b.setAttribute('aria-pressed', String(b.dataset.z === this.E.zweck)); });
+    $('#kurz').innerHTML = `<b>${w.h} m</b> ${w.m === 'agl' ? 'über Boden (AGL)' : 'über Startpunkt'}, Überlappung ${w.q}/${w.l}\u00a0%, Rand ${w.r}\u00a0m`;
+    WERTE.forEach(([k]) => { $('#w_' + k).value = w[k]; }); $('#sModus').value = w.m;
+    $('#hinwModus').hidden = !fehler && w.m === 'agl'; $('#hinwModus').textContent = fehler || 'Nur auf ebenem Feld, Start auf gleicher Höhe wie das Feld. Der Drohne fehlt so die Geländefolge.';
+    this.kontrolle(f, c, ok); $('#bSpeichern').disabled = !ok || !!fehler;
+  },
+  kontrolle(f, c, ok) {
+    let h = '<p class="klein" style="margin:0">Zuerst ein Feld wählen oder ein Gebiet zeichnen.</p>', lat = 47.04, lon = 7.38; $('#fussTxt').textContent = '';
+    if (f && !ok) h = '<p class="hinw">Für dieses Gebiet liessen sich keine Fluglinien berechnen. Gebiet prüfen oder tiefer fliegen.</p>';
+    if (f && ok) {
+      const weg = this.rs.reduce((x, r) => x + r.weg, 0), min = Math.max(1, Math.ceil(weg / c.v / 60)); [lon, lat] = turf.centroid(f.geo).geometry.coordinates;
+      $('#fussTxt').textContent = `Rund ${fmtN(min)} min Flugzeit · ${fmtN(Math.ceil(weg / c.bild))} Auslösungen`;
+      h = `<dl class="zahlen"><div><dt>Flugzeit</dt><dd>${fmtN(min)} min</dd></div><div><dt>Auslösungen</dt><dd>${fmtN(Math.ceil(weg / c.bild))}</dd></div><div><dt>Tempo</dt><dd>${fmtN(c.v, 1)} m/s</dd></div></dl>
+        <p class="klein">Geschätzt, ohne Start und Rückflug. Auflösung <b>${fmtN(c.ms, 1)} cm</b> Multispektral, <b>${fmtN(c.rgb, 1)} cm</b> RGB. Linienabstand ${fmtN(c.abstand)} m.</p>
+        ${min > 30 ? '<p class="hinw" style="margin-top:8px">Über 30 Minuten: Akkuwechsel einplanen.</p>' : ''}${this.rs.length > 1 ? `<p class="hinw" style="margin-top:8px">${this.rs.length} Teilflächen geben ${this.rs.length} Dateien.</p>` : ''}`;
+    }
+    const d = new Date(), s = m3Fenster(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), lat, lon), uhr = t => new Date(t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+    $('#kontrolle').innerHTML = h + `<p class="klein">${s.von === null ? `Sonne heute höchstens ${fmtN(s.max)}°. DJI empfiehlt für Multispektral mindestens 30°.` : `Sonne heute über 30°: <b>${uhr(s.von)} bis ${uhr(s.bis)}</b>`}</p>`;
+  },
+  async speichern() {
+    const f = this.feld, w = this.w(); if (!f || m3Fehler(w) || !this.rs.length) return;
+    const b = $('#bSpeichern'), name = m3Dateiname(f.name, w.h), rs = this.rs, namen = rs.map((_, i) => name + (rs.length > 1 ? '_' + (i + 1) : '') + '.kmz'); b.disabled = true;
+    try {
+      for (let i = 0; i < rs.length; i++) { if (i) await new Promise(r => setTimeout(r, 800)); download(namen[i], await m3Kmz(rs[i])); }
+      Dlg.auf(`<div class="dkopf"><h2>Flugroute gespeichert</h2></div><div class="dinhalt"><p><b>${namen.map(esc).join('<br>')}</b><br>im Ordner «Download»</p>
+        <h3>In DJI Pilot 2</h3><ol><li>«Flugroute» öffnen, dann «Route importieren (KMZ/KML)».</li><li>Im internen Speicher den Ordner «Download» öffnen und die Datei wählen.</li><li>Lage, Flughöhe und Hindernisse auf der Karte prüfen.</li></ol>
+        <h3>Vor dem Start von Hand einstellen</h3><ul><li>RTK auf FIX</li><li>Rückkehrhöhe über alle Hindernisse</li><li>Weissabgleich RGB fest auf «sonnig»</li></ul></div>
+        <div class="dfuss"><button class="btn primary" data-zu type="button">Fertig</button></div>`);
+    } catch (e) { console.warn(e); toast('Die Flugroute konnte nicht gespeichert werden: ' + e.message); }
+    b.disabled = false;
+  },
+  init() {
+    $('#appVer').textContent = `v${APP_VERSION}`; $('#appVer').title = 'Stand ' + APP_STAND;
+    const e = lsJson('fp_werte'); if (e && M3_STD[e.zweck]) Object.assign(this.E, e);
+    this.letzte = (lsJson('fp_letzte') || []).filter(f => f && f.geo && f.geo.coordinates);
+    $('#werte').innerHTML = WERTE.map(([k, t]) => `<div class="wert"><span>${t}</span><button class="btn" type="button" data-k="${k}" data-d="-1" aria-label="${t} kleiner">−</button><input class="input" id="w_${k}" type="number" inputmode="numeric" aria-label="${t}"${k === 'k' ? ' placeholder="auto"' : ''}><button class="btn" type="button" data-k="${k}" data-d="1" aria-label="${t} grösser">+</button></div>`).join('');
+    const setzen = (k, v) => { const [, , min, max] = WERTE.find(x => x[0] === k); this.setWert(k, k === 'k' ? (Math.round(v) + 360) % 360 : Math.min(max, Math.max(min, Math.round(v)))); };
+    $('#werte').addEventListener('click', ev => {
+      const b = ev.target.closest('[data-d]'); if (!b) return;
+      const k = b.dataset.k, st = WERTE.find(x => x[0] === k)[4], ist = this.w()[k] !== '' ? +this.w()[k] : this.feld ? m3Kurs((this.feld.geo.type === 'MultiPolygon' ? this.feld.geo.coordinates[0] : this.feld.geo.coordinates)[0].slice(0, -1)) : 0;
+      setzen(k, +b.dataset.d > 0 ? (Math.floor(ist / st) + 1) * st : (Math.ceil(ist / st) - 1) * st);
+    });
+    $('#werte').addEventListener('change', ev => { const k = ev.target.id.slice(2), v = parseFloat(ev.target.value); if (isNaN(v)) { if (k === 'k') this.setWert('k', ''); else this.neu(); } else setzen(k, v); });
+    $$('#zweck button').forEach(b => b.addEventListener('click', () => { this.E.zweck = b.dataset.z; this.merken(); }));
+    $('#sModus').addEventListener('change', ev => this.setWert('m', ev.target.value));
+    $('#bStd').addEventListener('click', () => { this.E[this.E.zweck] = {}; this.merken(); });
+    $('#sGrz').addEventListener('change', ev => this.setFeld(this.ausGrenze(this.feld, Daten.grenzen(this.feld.fid)[+ev.target.value])));
+    $('#bFeld').addEventListener('click', () => FeldDlg.auf()); $('#dlg').addEventListener('close', () => { document.body.appendChild($('#toast')); FeldDlg.offen = false; FeldDlg.nah = false; });
+    $('#bZeichnen').addEventListener('click', () => Zeichnen.start()); $('#bZurueck').addEventListener('click', () => Zeichnen.zurueck());
+    $('#bAbbruch').addEventListener('click', () => Zeichnen.ende()); $('#bFertig').addEventListener('click', () => Zeichnen.fertig());
+    $('#bOrt').addEventListener('click', async () => { const p = await Ort.holen(); if (p) Karte.map.setView([p[1], p[0]], 17); }); $('#bKarte').addEventListener('click', () => Karte.wechseln());
+    $('#bSpeichern').addEventListener('click', () => this.speichern());
+    $('#syncBtn').addEventListener('click', () => { if (Auth.hasSession()) Daten.laden(true); else Auth.login(); });
+    window.addEventListener('online', () => Daten.laden()); window.addEventListener('offline', () => Daten.status());
+  }
+};
+
+(async () => {
+  const tk = lsJson('fp_tok'); if (tk && tk.access === 'nas' && !IM_NAS.aktiv) ls('fp_tok', null); // Ersatz-Anmeldung aus dem Notbetrieb nicht weiterverwenden
+  Karte.start(); App.init(); await Daten.start();
+  if (App.letzte[0]) App.setFeld(App.letzte[0]); else App.neu();
+  try { await Auth.handleRedirect(); } catch (e) { toast('Anmeldung fehlgeschlagen: ' + e.message); }
+  Daten.status(); Daten.laden();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();

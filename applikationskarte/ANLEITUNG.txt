@@ -1,4 +1,4 @@
-IM-Applikationskarten v1.43 als App – by Andreas Indermühle
+IM-Applikationskarten v1.44 als App – by Andreas Indermühle
 =======================================================
 
 Eine Webseite lässt sich nur als App installieren, wenn sie über https aus dem
@@ -53,6 +53,7 @@ Flugeinstellungen für die DJI Mavic 3M (ab v1.41)
    - «Flugroute für DJI Pilot 2 (.kmz)» (ab v1.42) speichert Gebiet und Einstellungen als Route:
      auf eine microSD-Karte kopieren, in die Fernbedienung stecken, in Pilot 2 «Flugroute» ›
      «Route importieren (KMZ/KML)». Mehrere Teilflächen geben mehrere Dateien.
+   - Direkt auf der Fernbedienung geht es einfacher mit dem Programm IM-Flugplan (gleiche Berechnung).
    - An der Fernbedienung bleiben: RTK, Rückkehrhöhe, Weissabgleich. Route vor jedem Flug prüfen.
 
 Datensicherung (ab NAS-Dienst jd-sync Version 69)

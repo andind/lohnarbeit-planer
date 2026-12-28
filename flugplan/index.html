@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>IM-Flugplan</title>
+<meta name="theme-color" content="#2f6b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IM-Flugplan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="../applikationskarte/lib/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <a href="../start/" title="Alle IM-Programme (Startseite)" style="display:inline-flex"><img src="icon-192.png" alt="" width="28" height="28"></a>
+    <span>IM-Flugplan</span><small class="ver" id="appVer"></small>
+  </div>
+  <button class="sync" id="syncBtn" type="button"><span class="dot" id="syncDot"></span><span id="syncText">…</span></button>
+</header>
+
+<main>
+  <section id="panel" aria-label="Flugplan">
+    <div id="schritte">
+      <div class="karte">
+        <h2>1 · Feld</h2>
+        <button class="btn feldBtn" id="bFeld" type="button"></button>
+        <label class="fld" id="grzRow" hidden><span>Feldgrenze</span><select class="input" id="sGrz"></select></label>
+        <button class="btn" id="bZeichnen" type="button">Gebiet auf der Karte zeichnen</button>
+      </div>
+      <div class="karte">
+        <h2>2 · Zweck</h2>
+        <div class="seg" id="zweck"><button type="button" data-z="duengung">Düngung / Biomasse</button><button type="button" data-z="unkraut">Unkraut</button></div>
+        <p class="kurz" id="kurz"></p>
+        <details id="einst">
+          <summary>Einstellungen ändern</summary>
+          <div id="werte"></div>
+          <label class="fld"><span>Höhenmodus</span><select class="input" id="sModus"><option value="agl">AGL, in Echtzeit folgen</option><option value="rel">Relativ zum Startpunkt</option></select></label>
+          <button class="btn" id="bStd" type="button">Vorgaben wiederherstellen</button>
+        </details>
+        <p class="hinw" id="hinwModus" hidden></p>
+      </div>
+      <div class="karte">
+        <h2>3 · Kontrolle</h2>
+        <div id="kontrolle"></div>
+      </div>
+    </div>
+    <div id="fuss"><p id="fussTxt"></p><button class="btn primary" id="bSpeichern" type="button">Flugroute speichern (.kmz)</button></div>
+  </section>
+  <section id="kartenteil" aria-label="Karte">
+    <div id="map"></div>
+    <div id="kartenknoepfe"><button class="btn" id="bOrt" type="button">Mein Standort</button><button class="btn" id="bKarte" type="button">Landeskarte</button></div>
+    <div id="zeichnen" hidden><span id="zTxt"></span><button class="btn" id="bZurueck" type="button">Letzte Ecke weg</button><button class="btn" id="bAbbruch" type="button">Abbrechen</button><button class="btn primary" id="bFertig" type="button">Fertig</button></div>
+  </section>
+</main>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="../gemeinsam/im-basis.js?v=4"></script>
+<script src="../applikationskarte/lib/leaflet.js"></script>
+<script src="../applikationskarte/lib/turf.min.js"></script>
+<script src="../applikationskarte/lib/jszip.min.js"></script>
+<script src="../gemeinsam/flugroute.js?v=1"></script>
+<script src="app.js"></script>
+</body>
+</html>

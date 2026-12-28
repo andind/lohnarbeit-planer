@@ -1,13 +1,12 @@
 'use strict';
-/* Flugeinstellungen DJI Mavic 3M (IM-Applikationskarten v1.41): Auflösung, Tempo, Sonnenfenster.
+/* Flugeinstellungen DJI Mavic 3M (gemeinsam/flugroute.js, vorher IM-Applikationskarten v1.41): Auflösung, Tempo, Sonnenfenster.
    Sollwerte: an DJI Pilot 2 abgelesen (60 m → 2.77 cm, höchstens 5.3 m/s) bzw. von Hand gerechnet. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { ROOT } = require('./umgebung.js');
-const html = fs.readFileSync(path.join(ROOT, 'applikationskarte/index.html'), 'utf8');
-const block = html.match(/\/\* M3M-RECHNEN-ANFANG[\s\S]*?\/\* M3M-RECHNEN-ENDE \*\//)[0];
-const M = vm.runInNewContext(block + ';({ m3Rechnen, m3SonnenHoehe, m3Fenster, m3Kurs, m3Linien, m3Netz, m3Wpml, M3_STD })');
+const lies = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const M = vm.runInNewContext(lies('gemeinsam/flugroute.js') + ';({ m3Rechnen, m3SonnenHoehe, m3Fenster, m3Kurs, m3Linien, m3Netz, m3Wpml, M3_STD })');
 
-gruppe('IM-Applikationskarten · Flugeinstellungen M3M');
+gruppe('IM-Applikationskarten und IM-Flugplan · Flugeinstellungen M3M');
 
 pruefe('60 m, 70/80 %: Auflösung und Tempo wie in DJI Pilot 2', () => {
   const r = M.m3Rechnen(60, 70, 80); wahr(Math.abs(r.ms - 2.77) < 0.006, 'GSD ' + r.ms); gleich(r.v, 5.3);
@@ -56,4 +55,31 @@ pruefe('Routendatei: Eckpunkte einzeln auf eingerückten Zeilen, Lage unverände
   gleich(block.length, 4); wahr(block.every(z => /^ {2,}7\.\d{9},4[67]\.\d{9},0$/.test(z)), block.join('|'));
   gleich(block.map(z => z.trim().split(',').slice(0, 2).map(Number)), rechteck.map(p => p.map(x => +x.toFixed(9))));
   gleich((r.ablauf.match(/<coordinates>\n +7\.\d{9},4[67]\.\d{9}\n +<\/coordinates>/g) || []).length, 12);
+});
+
+gruppe('IM-Flugplan (v1.0) · Gebiete, Dateinamen, Entfernung');
+// mit der echten Bibliothek turf (Rand rund um das Feld)
+const c = vm.createContext({ console }); c.window = c.self = c;
+for (const f of ['applikationskarte/lib/turf.min.js', 'gemeinsam/flugroute.js']) vm.runInContext(lies(f), c);
+const app = lies('flugplan/app.js');
+vm.runInContext(app.slice(app.indexOf('function abstandZu'), app.indexOf('/* ---------- Karte ---------- */')), c);
+const F = vm.runInContext('({ m3GebietRouten, m3Dateiname, m3Fehler, abstandZu, M3_STD })', c), zu = r => [...r, r[0]];
+
+pruefe('Zwei Teilflächen = zwei Routen; Rand 10 m verlängert das Gebiet von 150 auf 170 m = 5 Linien zu 28.7 m', () => {
+  const w = Object.assign({}, F.M3_STD.duengung, { k: 90 });
+  const r = F.m3GebietRouten({ type: 'MultiPolygon', coordinates: [[zu(rechteck)], [zu(rechteck)]] }, w, 1);
+  gleich([r.length, r[0].linien.length, r[1].linien.length], [2, 10, 10]);
+  const ohne = F.m3GebietRouten({ type: 'Polygon', coordinates: [zu(rechteck)] }, Object.assign({}, w, { r: 0 }), 1); gleich(ohne[0].linien.length, 10);
+  wahr(r[0].weg > ohne[0].weg + 5 * 15, 'Rand fehlt: ' + r[0].weg + ' / ' + ohne[0].weg);
+});
+
+pruefe('Vorgaben gültig für Pilot 2 (AGL erst ab 30 m), Dateiname ohne Umlaute', () => {
+  gleich([F.m3Fehler(F.M3_STD.duengung), F.m3Fehler(F.M3_STD.unkraut)], ['', '']);
+  wahr(F.m3Fehler({ m: 'agl', h: 25 }) !== '' && F.m3Fehler({ m: 'agl', h: 30 }) === '');
+  gleich([F.m3Dateiname('Längmatt 2 / Süd', 80), F.m3Dateiname('', 25)], ['Laengmatt_2_Sued_80m', 'Feld_25m']);
+});
+
+pruefe('Entfernung zum Feld: im Feld 0 m, 40 m neben der langen Seite 40 m, über Eck 30/40 m = 50 m', () => {
+  const mp = [[zu(rechteck)]], ab = (u, w) => F.abstandZu(N.zurueck([u, w]), mp);
+  gleich(ab(150, 75), 0); wahr(Math.abs(ab(150, 190) - 40) < 0.1, 'Seite ' + ab(150, 190)); wahr(Math.abs(ab(330, 190) - 50) < 0.1, 'Ecke ' + ab(330, 190));
 });

@@ -77,6 +77,12 @@ const PROGRAMME = {
     files: ['applikationskarte/index.html.js', 'applikationskarte/config.js'],
     extra: { L: 'readonly', turf: 'readonly', shp: 'readonly', JSZip: 'readonly', GeoTIFF: 'readonly', proj4: 'readonly' }
   },
+  'IM-Flugplan': {
+    html: 'flugplan/index.html',
+    files: ['flugplan/**/*.js'],
+    ignores: ['flugplan/sw.js'],
+    extra: { L: 'readonly', turf: 'readonly', JSZip: 'readonly' }
+  },
   'IM-Feldbereinigung': {
     html: 'feldbereinigung/index.html',
     files: ['feldbereinigung/index.html.js', 'feldbereinigung/config.js']
@@ -197,6 +203,11 @@ module.exports = [
   {
     files: ['gemeinsam/im-basis.js'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'script', globals: { ...browser, ...basisGlobals } }
+  },
+  // Flugrouten (IM-Applikationskarten und IM-Flugplan): darf nur turf und JSZip voraussetzen
+  {
+    files: ['gemeinsam/flugroute.js'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'script', globals: { ...browser, turf: 'readonly', JSZip: 'readonly' } }
   },
   // Programme
   ...Object.entries(PROGRAMME).map(([name, p]) => ({

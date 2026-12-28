@@ -89,6 +89,61 @@ async def programm(b, base, url, pre, fehler):
     await ctx.close()
 
 
+async def flugplan(b, base, fehler):
+    """IM-Flugplan (v1.0): Feld wählen, Werte ändern, Route speichern, Gebiet zeichnen – Format der Fernbedienung RC Pro, erfundene Felder."""
+    import io, zipfile
+    ring = lambda x, y, dx, dy: [[[[x, y], [x + dx, y], [x + dx, y + dy], [x, y + dy], [x, y]]]]
+    daten = {
+        '/jd-sync.json': {'format': 'jd-sync', 'stand': '2026-12-28T06:00:00Z', 'clients': [{'id': 'k1', 'name': 'Muster Hans'}, {'id': 'k2', 'name': 'Beispiel Anna'}], 'farms': [],
+                          'fields': [{'id': 'f1', 'name': 'Hinter Hof', 'client': 'k1', 'flaeche': 4.2}, {'id': 'f2', 'name': 'Längmatt', 'client': 'k2', 'flaeche': 2.1}, {'id': 'f3', 'name': 'Ohne Grenze', 'client': 'k2'}]},
+        '/jd-feldgrenzen.json': {'format': 'jd-feldgrenzen', 'stand': '2026-12-28T06:00:00Z', 'fields': {
+            'f1': [{'id': 'g2', 'name': 'Alt', 'aktiv': False, 'ha': 4.0, 'geo': ring(7.40, 47.0, .0038, .0013)}, {'id': 'g1', 'name': 'Neu', 'aktiv': True, 'ha': 4.2, 'geo': ring(7.40, 47.0, .0040, .0013)}],
+            'f2': [{'id': 'g3', 'name': 'Grenze', 'aktiv': True, 'ha': 2.1, 'geo': ring(7.42, 47.01, .0014, .0018)}]}}}
+    ctx = await b.new_context(viewport={'width': 960, 'height': 480}, accept_downloads=True, has_touch=True, permissions=['geolocation'], geolocation={'latitude': 47.011, 'longitude': 7.4205})
+
+    async def dropbox(r):
+        a = json.loads(r.request.headers.get('dropbox-api-arg') or r.request.post_data or '{}'); p = a.get('path', '').replace('rev:', '')
+        if p not in daten: return await r.fulfill(status=409, json={'error_summary': 'path/not_found/'})
+        return await r.fulfill(json={'rev': p} if 'get_metadata' in r.request.url else daten[p])
+    await ctx.route('https://*.dropboxapi.com/**', dropbox)
+    await ctx.route('https://wmts.geo.admin.ch/**', lambda r: r.abort())
+    await ctx.add_init_script("if (!localStorage.getItem('fp_tok')) localStorage.setItem('fp_tok', JSON.stringify({access:'A0',refresh:'R',exp:Date.now()+3600e3}))")
+    pg = await ctx.new_page(); err = []; pg.set_default_timeout(8000)
+    pg.on('pageerror', lambda e: err.append(str(e)))
+    pg.on('console', lambda m: err.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+
+    def soll(ok, text):
+        if not ok: err.append(text)
+    try:
+        await pg.goto(base + 'flugplan/'); await pg.wait_for_function("document.querySelector('#syncText').textContent.startsWith('Felder vom')")
+        soll(await pg.is_disabled('#bSpeichern'), 'Speichern ohne Feld möglich')
+        await pg.click('#bFeld'); await pg.fill('#fSuche', 'muster hof'); soll(await pg.locator('.zeile').count() == 1, 'Suche «muster hof»'); await pg.click('.zeile')
+        soll(await pg.locator('#sGrz option').count() == 2 and 'Neu' in await pg.locator('#sGrz option:checked').inner_text(), 'aktive Grenze nicht vorgewählt')
+
+        async def speichern():
+            async with pg.expect_download() as d: await pg.click('#bSpeichern')
+            d = await d.value; z = zipfile.ZipFile(io.BytesIO(open(await d.path(), 'rb').read())); await pg.click('#dlg [data-zu]')
+            return d.suggested_filename, z.read('wpmz/template.kml').decode(), z.namelist()
+        n, x, l = await speichern()
+        soll(n == 'Hinter_Hof_80m.kmz' and l == ['wpmz/template.kml', 'wpmz/waylines.wpml'], f'Datei {n} {l}'); soll('realTimeFollowSurface' in x, 'Düngung ohne Geländefolge')
+        await pg.click('#zweck [data-z=unkraut]'); n, x, l = await speichern(); soll(n == 'Hinter_Hof_25m.kmz' and 'relativeToStartPoint' in x, 'Unkraut 25 m: ' + n)
+        await pg.click('#einst summary'); await pg.select_option('#sModus', 'agl'); soll(await pg.is_disabled('#bSpeichern'), 'AGL unter 30 m lässt sich speichern')
+        await pg.click('[data-k=h][data-d="1"]'); soll(await pg.input_value('#w_h') == '30' and await pg.is_enabled('#bSpeichern'), 'Höhe + auf 30 m'); await pg.click('#bStd')
+        await pg.click('#bFeld'); await pg.click('#fNah'); await pg.wait_for_selector('text=Nächstgelegene Felder')
+        soll((await pg.locator('.zeile').first.inner_text()).startswith('Längmatt'), 'nächstes Feld'); await pg.click('#dlg [data-zu]')
+        await pg.click('#bZeichnen')
+        for x0, y0 in [(80, 60), (300, 60), (300, 200), (80, 200)]: await pg.click('#map', position={'x': x0, 'y': y0})
+        await pg.click('#bFertig'); await pg.fill('#gName', 'Müller Süd/West'); await pg.click('#gOk'); n, x, l = await speichern(); soll(n == 'Mueller_Sued_West_25m.kmz', 'gezeichnetes Gebiet: ' + n)
+        await ctx.unroute('https://*.dropboxapi.com/**'); await ctx.route('https://*.dropboxapi.com/**', lambda r: r.abort())
+        await pg.reload(); await pg.wait_for_timeout(800); soll('Müller' in await pg.inner_text('#bFeld') and await pg.is_enabled('#bSpeichern'), 'letztes Gebiet nach Neustart weg')
+        await pg.click('#bFeld'); soll(await pg.locator('.zeile').count() == 5, 'Felder ohne Dropbox nicht auf dem Gerät'); await pg.click('#dlg [data-zu]')
+        soll(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), 'Seite grösser als der Bildschirm')
+    except Exception as e: err.append(str(e).split('\n')[0])
+    fehler += [f'IM-Flugplan: {e}' for e in err]
+    print(f"  {'✓' if not err else '✗'} IM-Flugplan: Feld wählen, Werte, Speichern, Standort, Zeichnen, ohne Dropbox")
+    await ctx.close()
+
+
 async def main():
     try:
         from playwright.async_api import async_playwright
@@ -101,6 +156,7 @@ async def main():
         print('■ Browser-Rauchtest')
         for url, pre in [('', 'lp'), ('vermietung/', 'mv'), ('faktura/', 'mf'), ('teile/', 'tt'), ('mast/', 'rm'), ('wetter/', 'wx'), ('start/', 'imstart')]:
             await programm(b, base, url, pre, fehler)
+        await flugplan(b, base, fehler)
         await b.close()
     srv.shutdown()
     for f in fehler: print('    ' + f)
