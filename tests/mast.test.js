@@ -138,6 +138,15 @@ pruefe('Gruppennummer der letzten Wägung und Hinweis unter 150 Tagen auf dem Be
   gleich(U.run(`tiereBauen(D, {}, '2026-12-01').filter(t => t.voll).map(t => t.kurz)`), ['0004']); // Geschlachtete ohne Hinweis
   gleich(U.run(`var x = { voll: '2027-02-17', tage: 100 }; [/frueh/.test(jungHinweis(x, '2027-02-10')), /frueh/.test(jungHinweis(x, '2027-02-17')), jungHinweis({ voll: '' })]`), [true, false, '']);
 });
+pruefe('Status der Gruppe bleibt beim Verschieben erhalten; Granovit-Termin je Tier und Gruppe', () => {
+  const U = ladeMast();
+  U.run(`var T = [{ om: 'a', status: 'stall', p300: '2027-01-18', p320: '2027-02-08' }, { om: 'b', status: 'stall', p300: '2027-01-04', p320: '' }, { om: 'c', status: 'stall' }], P = planBauen([{ id: 'g1', kw: '2027-01-18', status: 'ang', tiere: ['a', 'b'] }], T);`);
+  gleich(U.run(`planVerschieben(P, ['c'], 'g1').find(r => r.id === 'g1')`), { id: 'g1', kw: '2027-01-18', status: 'ang', tiere: ['a', 'b', 'c'] });
+  gleich(U.run(`[gStatus({})[0], gStatus({ status: 'prov' })[0], gStatus(P.G[0])[0]]`), ['fehlt', 'provisorisch', 'angemeldet']);
+  // 18.01.2027 = KW 3, 08.02. = KW 6, 04.01. = KW 1; Gruppe vom 04.01. bis Ende KW 3 = 24.01.
+  wahr(U.run(`granovitTier(T[0])`).includes('Granovit KW 3–6<')); wahr(U.run(`granovitTier(T[1])`).includes('Granovit KW 1<')); gleich(U.run(`granovitTier(T[2])`), '');
+  wahr(U.run(`granovitGruppe({ T })`).includes('von KW 1 bis KW 3 (04.01.2027 bis 24.01.2027), 1 Tier ohne Termin')); gleich(U.run(`granovitGruppe({ T: [T[2]] })`), '');
+});
 pruefe('Tier in neuer Gruppe erscheint nicht mehr bei den freien; Übersicht, Excel und Zusammenführen kennen die Gruppen', () => {
   const U = ladeMast(); daten(U);
   U.run(`Store.data = { v: 1, ...D, gruppen: [{ id: 'g1', kw: montag(todayIso()), bem: 'Muster', tiere: ['120.9000.0004.4'], upd: 5 }], einstellungen: [] }; Store._t = null;`);

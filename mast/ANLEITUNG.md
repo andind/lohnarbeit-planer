@@ -1,4 +1,4 @@
-# IM-Rindermast – Anleitung (v1.2, 28.12.2026)
+# IM-Rindermast – Anleitung (v1.3, 28.12.2026)
 
 Wertet die Rindviehmast aus den Mails von Anicom (Zukauf, Schlachtung) und Granovit (Wägungen) aus.
 Adresse: `…/lohnarbeit-planer/mast/` oder über die Startseite IM-Programme. Daten: Dropbox `/mast.json`.
@@ -9,6 +9,7 @@ Adresse: `…/lohnarbeit-planer/mast/` oder über die Startseite IM-Programme. D
 4. **Schlachtplan** – links die Tiere, die noch nicht eingeteilt sind, rechts die Schlachtgruppen je Kalenderwoche.
    - *Eigene Reihenfolge:* Tier am Griff ⠿ ziehen (Maus oder Finger). «Neu ordnen nach…» sortiert alle nach Schlachtreife, Gewicht, Zunahme, Taxierung oder Alter.
    - *Gruppe:* «+ Neue Gruppe», Woche wählen; vorgeschlagen sind alle Tiere, die dann etwa reif sind. Danach Tiere hinein-, heraus- oder zwischen Gruppen ziehen, oder ankreuzen und «Verschieben nach…».
+   - *Status:* je Gruppe «Status fehlt», «provisorisch» oder «angemeldet», direkt oben in der Gruppe wählen. Klein darunter steht zur Information, wann die Tiere laut Granovit 300 bis 320 kg Schlachtgewicht erreichen.
    - *Nach der Schlachtung* erscheinen Schlachtgewicht und Erlös in der Gruppe, sobald die Abrechnung eingelesen ist. Ganz geschlachtete Gruppen stehen unten.
 5. **Auswertung** – nach Durchgang, Schlachtung, Schlachthof, Rasse, Fleischigkeit, Fettklasse, Schlachtgewicht oder einzelnen Tieren; Export als Excel.
 6. **Fehlt ein Beleg** – Tier öffnen und Einkauf oder Abgang von Hand eintragen. Kommt der Beleg später, gilt der Beleg.

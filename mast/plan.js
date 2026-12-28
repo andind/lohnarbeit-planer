@@ -2,6 +2,8 @@
    Verschieben: am Griff ⠿ ziehen (Maus und Finger), Pfeiltasten auf dem Griff, oder ankreuzen und Gruppe wählen. */
 'use strict';
 const WAHL = new Set(); // angekreuzte Tiere
+const GSTATUS = { fehlt: ['fehlt', 'warn'], prov: ['provisorisch', 'info'], ang: ['angemeldet', 'ok'] }; // Status der Schlachtgruppe, ohne Angabe = fehlt
+const gStatus = g => GSTATUS[g.status] || GSTATUS.fehlt;
 let planZug = null; // laufendes Ziehen
 const kwSpanne = kw => { const e = tagPlus(kw, 6); return `${kw.slice(8)}.${kw.slice(5, 7)}. bis ${fmtDate(e)}`; };
 const SORTEN = { reif: ['Schlachtreife', t => t.reif || '9999', 1], kg: ['Gewicht', t => t.kgBis || 0, -1], zunahme: ['Zunahme', t => t.tzwL || 0, -1], tax: ['Taxierung', t => 'C H +T T -T A X'.split(' ').indexOf(t.l?.tax || '') + 1 || 99, 1], alter: ['Alter', t => t.alter || 0, -1], gruppe: ['Gruppe der Wägung', t => t.gruppe || '9', 1] };
@@ -19,17 +21,24 @@ function gruppenSumme(g, P) { // Schätzung für die Tiere, die noch im Stall si
 }
 const griff = t => `<td class="cb"><button type="button" class="griff" data-griff="${esc(t.om)}" title="Ziehen oder mit den Pfeiltasten verschieben" aria-label="Tier ${esc(t.kurz)} verschieben">⠿</button></td>`;
 const kreuz = t => `<td class="cb"><input type="checkbox" data-in="wahl" value="${esc(t.om)}" ${WAHL.has(t.om) ? 'checked' : ''} aria-label="Tier ${esc(t.kurz)} auswählen"></td>`;
-const tierZelle = (t, am) => `<td><button type="button" class="link" data-act="tier" data-id="${esc(t.om)}"><b>${esc(t.kurz)}</b></button><div class="nr">${esc(t.rasse)}</div>${jungHinweis(t, am)}</td><td class="c">${esc(t.gruppe)}</td>`;
+const tierZelle = (t, am, zusatz = '') => `<td><button type="button" class="link" data-act="tier" data-id="${esc(t.om)}"><b>${esc(t.kurz)}</b></button><div class="nr">${esc(t.rasse)}</div>${jungHinweis(t, am)}${zusatz}</td><td class="c">${esc(t.gruppe)}</td>`;
 const wiegeZelle = t => `<td class="n">${t.l ? `${fmtN(t.l.kg)} kg<div class="nr">${t.tzwL ? fmtN(t.tzwL) + ' g/Tag' : '1× gewogen'}</div>` : ''}</td>`;
 
+// Schlachtprognose von Granovit, nur zur Information: Woche mit 300 kg bis Woche mit 320 kg Schlachtgewicht
+const granovitTier = t => t.status === 'stall' && t.p300 ? `<div class="nr gran" data-tip="Schlachtprognose Granovit: 300 bis 320 kg Schlachtgewicht">Granovit ${kwText(t.p300)}${t.p320 && t.p320 !== t.p300 ? '–' + kwText(t.p320).slice(3) : ''}</div>` : '';
+function granovitGruppe(g) {
+  const S = g.T.filter(t => t.status === 'stall'), D = S.map(t => t.p300).filter(Boolean).map(montag).sort(), a = D[0], e = D[D.length - 1], ohne = S.length - D.length; if (!D.length) return '';
+  return `<p class="nr">Granovit: 300 kg Schlachtgewicht ${a === e ? `in ${kwText(a)} (${kwSpanne(a)})` : `von ${kwText(a)} bis ${kwText(e)} (${fmtDate(a)} bis ${fmtDate(tagPlus(e, 6))})`}${ohne ? `, ${ohne} ${ohne === 1 ? 'Tier' : 'Tiere'} ohne Termin` : ''}</p>`;
+}
+const statusWahl = g => `<select class="input gstat ${gStatus(g)[1]}" data-in="gstatus" data-id="${esc(g.id)}" aria-label="Status der Gruppe ${kwText(g.kw)}">${Object.entries(GSTATUS).map(([k, v]) => `<option value="${k}" ${gStatus(g) === v ? 'selected' : ''}>${k === 'fehlt' ? 'Status fehlt' : v[0]}</option>`).join('')}</select>`;
 function gruppeHtml(g, P) {
   const s = gruppenSumme(g, P), da = g.T.filter(t => t.status === 'stall'), vorbei = !g.fertig && g.kw < montag(P.heute), G = g.T.filter(t => t.schl), D = [...new Set(G.map(t => t.schl.d))].sort(), sg = schnitt(G.map(t => t.schl.sg));
   const zeile = (t, i) => {
     const p = t.status === 'stall' ? prognose(t, schlachtTag(g.kw), P.M, P.c) : null, k = t.schl, st = k ? `${chip('geschlachtet', 'done')}<div class="nr">${fmtDate(k.d)}</div>` : t.status === 'stall' ? '' : chip(t.abg ? t.abg.grund : 'Abrechnung fehlt', 'bad');
-    return `<tr data-om="${esc(t.om)}">${g.fertig ? '' : kreuz(t) + griff(t)}<td class="n nr0">${i + 1}</td>${tierZelle(t, schlachtTag(g.kw))}${wiegeZelle(t)}<td class="hm">${esc(k?.tax || t.l?.tax || '')}</td><td class="n">${p ? sgChip(p) : k?.sg ? fmtN(k.sg, 1) + ' kg' : ''}${st}</td><td class="n hm">${k ? chf(k.erloes) : p?.erloes ? fmtN(p.erloes) : ''}</td></tr>`;
+    return `<tr data-om="${esc(t.om)}">${g.fertig ? '' : kreuz(t) + griff(t)}<td class="n nr0">${i + 1}</td>${tierZelle(t, schlachtTag(g.kw), granovitTier(t))}${wiegeZelle(t)}<td class="hm">${esc(k?.tax || t.l?.tax || '')}</td><td class="n">${p ? sgChip(p) : k?.sg ? fmtN(k.sg, 1) + ' kg' : ''}${st}</td><td class="n hm">${k ? chf(k.erloes) : p?.erloes ? fmtN(p.erloes) : ''}</td></tr>`;
   };
-  return `<div class="panel grp" data-ziel="${esc(g.id)}"><div class="gkopf"><h2>${kwText(g.kw)} <small>${kwSpanne(g.kw)}</small></h2>${vorbei ? chip('Woche vorbei', 'warn') : ''}<button type="button" class="btn small" data-act="gruppe" data-id="${esc(g.id)}">Bearbeiten</button></div>
-    ${g.bem ? `<p>${esc(g.bem)}</p>` : ''}<p><b>${g.T.length} ${g.T.length === 1 ? 'Tier' : 'Tiere'}</b>${G.length ? ` · geschlachtet ${G.length}, am ${D.map(fmtDate).join(' und ')}, Ø ${fmtN(sg, 1)} kg, Erlös ${chf(PS(G.map(t => t.schl.erloes || 0)))}` : ''}${s.sg ? ` · ${G.length ? 'noch im Stall ' + da.length + ', ' : ''}Ø ${fmtN(s.sg)} kg Schlachtgewicht, zusammen ${fmtN(s.kg)} kg lebend, Erlös etwa Fr. ${fmtN(Math.round(s.erloes / 100) * 100)}` : ''}${s.schwer ? ' ' + chip(`${s.schwer} zu schwer`, 'warn') : ''}${s.leicht ? ' ' + chip(`${s.leicht} noch leicht`, 'info') : ''}${s.frueh ? ' ' + chip(`${s.frueh} unter ${MIN_TAGE} Tagen`, 'warn') : ''}</p>
+  return `<div class="panel grp" data-ziel="${esc(g.id)}"><div class="gkopf"><h2>${kwText(g.kw)} <small>${kwSpanne(g.kw)}</small></h2>${vorbei ? chip('Woche vorbei', 'warn') : ''}${g.fertig ? '' : statusWahl(g)}<button type="button" class="btn small" data-act="gruppe" data-id="${esc(g.id)}">Bearbeiten</button></div>
+    ${g.bem ? `<p>${esc(g.bem)}</p>` : ''}<p><b>${g.T.length} ${g.T.length === 1 ? 'Tier' : 'Tiere'}</b>${G.length ? ` · geschlachtet ${G.length}, am ${D.map(fmtDate).join(' und ')}, Ø ${fmtN(sg, 1)} kg, Erlös ${chf(PS(G.map(t => t.schl.erloes || 0)))}` : ''}${s.sg ? ` · ${G.length ? 'noch im Stall ' + da.length + ', ' : ''}Ø ${fmtN(s.sg)} kg Schlachtgewicht, zusammen ${fmtN(s.kg)} kg lebend, Erlös etwa Fr. ${fmtN(Math.round(s.erloes / 100) * 100)}` : ''}${s.schwer ? ' ' + chip(`${s.schwer} zu schwer`, 'warn') : ''}${s.leicht ? ' ' + chip(`${s.leicht} noch leicht`, 'info') : ''}${s.frueh ? ' ' + chip(`${s.frueh} unter ${MIN_TAGE} Tagen`, 'warn') : ''}</p>${granovitGruppe(g)}
     <div class="tw"><table class="dtab"><thead><tr>${g.fertig ? '' : '<th class="cb"></th><th class="cb"></th>'}<th class="n nr0">Nr.</th><th>Tier</th><th class="c" data-tip="Gruppennummer aus der letzten Wägung">Gr.</th><th class="n">Gewogen</th><th class="hm">Tax.</th><th class="n">SG ${g.fertig ? '' : kwText(g.kw)}</th><th class="n hm">Erlös</th></tr></thead><tbody data-liste="${esc(g.id)}">${g.T.map(zeile).join('') || '<tr class="leer"><td colspan="9">Tiere hierher ziehen</td></tr>'}</tbody></table></div></div>`;
 }
 function viewPlan() {
@@ -88,8 +97,8 @@ async function planOrdnen(k) {
   const L = [...P.frei].sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * r; }); Store.put('gruppen', { id: 'reihe', tiere: L.map(t => t.om) });
 }
 function planExcel(r) {
-  const P = plan(), Z = (g, t, i) => { const p = t.status === 'stall' ? prognose(t, schlachtTag(g ? g.kw : P.heute), P.M, P.c) : null; return [g ? kwText(g.kw) : 'nicht eingeteilt', g ? fmtDate(g.kw) : '', g?.bem || '', i + 1, t.om, t.rasse, t.gruppe, fmtDate(t.voll), fmtDate(t.l?.d), r(t.l?.kg, 0), r(t.tzwL, 0), t.l?.tax || '', kwText(t.reif), r(p?.kg, 0), r(p?.sg, 0), r(p?.erloes, 0), fmtDate(t.schl?.d), r(t.schl?.sg, 1), r(t.schl?.erloes)]; };
-  return { name: 'Schlachtplan', rows: [['Geplante KW', 'Woche ab', 'Bemerkung', 'Nr.', 'Ohrmarke', 'Rasse', 'Gruppe Wägung', '150 Tage ab', 'Letzte Wägung', 'Gewicht kg', 'Zunahme g/Tag', 'Taxierung', 'Schlachtreif', 'Lebend geschätzt', 'Schlachtgewicht geschätzt', 'Erlös geschätzt', 'Geschlachtet', 'Schlachtgewicht', 'Erlös'], ...P.G.flatMap(g => g.T.map((t, i) => Z(g, t, i))), ...P.frei.map((t, i) => Z(null, t, i))] };
+  const P = plan(), Z = (g, t, i) => { const p = t.status === 'stall' ? prognose(t, schlachtTag(g ? g.kw : P.heute), P.M, P.c) : null; return [g ? kwText(g.kw) : 'nicht eingeteilt', g ? fmtDate(g.kw) : '', !g ? '' : g.fertig ? 'geschlachtet' : gStatus(g)[0], g?.bem || '', i + 1, t.om, t.rasse, t.gruppe, fmtDate(t.voll), fmtDate(t.l?.d), r(t.l?.kg, 0), r(t.tzwL, 0), t.l?.tax || '', kwText(t.reif), kwText(t.p300), kwText(t.p320), r(p?.kg, 0), r(p?.sg, 0), r(p?.erloes, 0), fmtDate(t.schl?.d), r(t.schl?.sg, 1), r(t.schl?.erloes)]; };
+  return { name: 'Schlachtplan', rows: [['Geplante KW', 'Woche ab', 'Status', 'Bemerkung', 'Nr.', 'Ohrmarke', 'Rasse', 'Gruppe Wägung', '150 Tage ab', 'Letzte Wägung', 'Gewicht kg', 'Zunahme g/Tag', 'Taxierung', 'Schlachtreif', 'Granovit 300 kg', 'Granovit 320 kg', 'Lebend geschätzt', 'Schlachtgewicht geschätzt', 'Erlös geschätzt', 'Geschlachtet', 'Schlachtgewicht', 'Erlös'], ...P.G.flatMap(g => g.T.map((t, i) => Z(g, t, i))), ...P.frei.map((t, i) => Z(null, t, i))] };
 }
 
 /* ---------- Ziehen mit Maus und Finger ---------- */

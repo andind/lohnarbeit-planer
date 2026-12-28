@@ -3,7 +3,7 @@
    PDF/Mail lesen: pdf-lesen.js, Belege erkennen: belege.js, Berechnungen: auswertung.js, Schlachtplan: plan.js, gemeinsamer Code: ../gemeinsam/im-basis.js */
 'use strict';
 
-const APP_VERSION = '1.2', APP_STAND = '28.12.2026';
+const APP_VERSION = '1.3', APP_STAND = '28.12.2026';
 const CFG = Object.assign({ appKey: '', dataPath: '/mast.json' }, window.APP_CONFIG || {});
 const COLL = ['belege', 'waegungen', 'tiere', 'gruppen', 'einstellungen'];
 
@@ -156,7 +156,7 @@ function hinweise() {
   const offen = T.filter(t => t.status === 'offen'), kauf = T.filter(t => t.schl && t.kauf?.betrag == null), lang = T.filter(t => t.status === 'stall' && t.tzwL && t.tzwL < c.tzwMin), w = Store.all('waegungen').map(x => x.datum).sort().pop();
   const geplant = t => { const g = P.wo.get(t.om); return g && g.kw >= montag(heute); }, naechste = planOffen(P).filter(g => g.kw <= tagPlus(heute, 14) && g.T.some(t => t.status === 'stall'));
   const jetzt = T.filter(t => t.p300 && t.p300 <= tagPlus(heute, 14) && !geplant(t)), spaet = jetzt.filter(t => t.p320 && t.p320 <= heute), oW = T.filter(t => t.status === 'stall' && t.l && !t.tzwL && t.l.kg >= 440);
-  naechste.forEach(g => H.push([g.kw < montag(heute) ? 'warn' : 'ok', 'Gruppe ' + kwText(g.kw), `${g.kw < montag(heute) ? 'Woche vorbei, noch im Stall' : 'Zur Schlachtung geplant ' + kwSpanne(g.kw)}: ${li(g.T.filter(t => t.status === 'stall'))}`]));
+  naechste.forEach(g => H.push([g.kw < montag(heute) ? 'warn' : gStatus(g)[1], 'Gruppe ' + kwText(g.kw), `${g.kw < montag(heute) ? 'Woche vorbei, noch im Stall' : 'Zur Schlachtung geplant ' + kwSpanne(g.kw)}, ${gStatus(g) === GSTATUS.fehlt ? 'Status fehlt' : gStatus(g)[0]}: ${li(g.T.filter(t => t.status === 'stall'))}`]));
   if (spaet.length) H.push(['warn', 'Überfällig', `320 kg Schlachtgewicht laut Prognose schon erreicht: ${li(spaet)}`]);
   if (jetzt.length > spaet.length) H.push(['ok', 'Anmelden', `In den nächsten 14 Tagen bei 300 kg Schlachtgewicht: ${li(jetzt.filter(t => !spaet.includes(t)))}`]);
   if (oW.length) H.push(['info', 'Schwer', `Erst einmal gewogen, aber schon über 440 kg, darum ohne verlässliche Prognose: ${li(oW)}`]);
@@ -201,7 +201,7 @@ function viewStall() {
     { k: 'kg', l: 'Letzte Wägung', f: t => t.l?.kg, h: t => t.l ? `${fmtN(t.l.kg)} kg<div class="nr">${fmtDate(t.l.d)}</div>` : '', c: 'n', s: m(t => t.l?.kg) + ' kg' }, { k: 'heute', l: 'Heute etwa', tip: 'Letzte Wägung plus die letzte Tageszunahme bis heute', f: t => t.kgBis, h: t => t.tzwL ? fmtN(t.kgBis) + ' kg' : '', c: 'n hm', s: m(t => t.kgBis) + ' kg' },
     { k: 'tzwL', l: 'Zunahme zuletzt', tip: 'Gramm pro Tag seit der letzten Wägung', f: t => t.tzwL, h: t => t.tzwL ? (t.tzwL < c.tzwMin ? chip(fmtN(t.tzwL) + ' g', 'warn') : fmtN(t.tzwL) + ' g') : '', c: 'n', s: m(t => t.tzwL) + ' g' }, { k: 'tzw', l: 'Zunahme ganz', tip: 'Gramm pro Tag seit der ersten Wägung', f: t => t.tzw, h: t => t.tzw ? fmtN(t.tzw) + ' g' : '', c: 'n hm', s: m(t => t.tzw) + ' g' },
     { k: 'tax', l: 'Taxierung', f: t => t.l?.tax, c: 'hm' }, { k: 'prog', l: '300 bis 320 kg SG', tip: 'Schlachtprognose Granovit', f: t => t.p300 || '', h: t => t.p300 && t.p300 <= tagPlus(todayIso(), 14) ? chip(fenster(t), t.p320 && t.p320 <= todayIso() ? 'warn' : 'ok') : esc(fenster(t)) },
-    { k: 'plan', l: 'Geplant', tip: 'Kalenderwoche der Schlachtgruppe', f: t => wo.get(t.om)?.kw || '', h: t => kwText(wo.get(t.om)?.kw), c: 'hm' },
+    { k: 'plan', l: 'Geplant', tip: 'Kalenderwoche der Schlachtgruppe', f: t => wo.get(t.om)?.kw || '', h: t => { const g = wo.get(t.om); return g ? `${kwText(g.kw)}<div class="nr">${gStatus(g) === GSTATUS.fehlt ? 'Status fehlt' : gStatus(g)[0]}</div>` : ''; }, c: 'hm' },
     { k: 'kauf', l: 'Einkauf ' + mwstText(), f: t => t.kauf?.betrag, h: t => chf(t.kauf?.betrag), c: 'n hm', s: chf(L.reduce((s, t) => s + (t.kauf?.betrag || 0), 0)) }];
   return { tb: '<h1>Im Stall</h1>', html: alle.length ? `<div class="filters"><select class="input" data-in="gruppe" aria-label="Durchgang"><option value="">Alle Durchgänge</option>${D.map(d => `<option value="${d}" ${App.f.gruppe === d ? 'selected' : ''}>Eingestallt ${fmtDate(d) || 'unbekannt'} (${alle.filter(t => t.start === d).length})</option>`).join('')}</select><input class="input search" type="search" placeholder="Ohrmarke oder Rasse suchen" data-in="q" value="${esc(App.f.q)}"></div>
     ${tabelle('stall', S, L, { fuss: true, zeile: t => `class="click" data-act="tier" data-id="${esc(t.om)}"` })}` : `<p class="empty">${leerText}</p>` };
@@ -355,6 +355,7 @@ document.addEventListener('change', async ev => {
     case 'mails': { const F = [...t.files]; t.value = ''; if (F.length) einlesen(F); break; }
     case 'jahr': case 'gruppe': App.f[t.dataset.in] = t.value; App.saveUi(); App.render(); break;
     case 'bisW': App.f.bisW = t.value; App.saveUi(); App.render(); break;
+    case 'gstatus': { const g = Store.get('gruppen', t.dataset.id); if (g) Store.put('gruppen', { ...g, status: t.value }); break; }
     case 'wahl': if (t.checked) WAHL.add(t.value); else WAHL.delete(t.value); App.render(); break;
     case 'ordnen': if (t.value) planOrdnen(t.value); break;
     case 'wohin': if (t.value === 'neu') gruppeDlg(null, [...WAHL]); else if (t.value) { const L = [...WAHL]; WAHL.clear(); planSetzen(L, t.value); } break;

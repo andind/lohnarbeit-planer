@@ -218,3 +218,6 @@ main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction
 @media (min-width: 1000px) and (max-width: 1399px) { .plan .hm { display: none; } .plan .dtab td, .plan .dtab th { padding-left: 4px; padding-right: 4px; } .plan .dtab td.cb, .plan .dtab th.cb { width: 28px; } .plan .dtab .nr0 { padding-left: 0; } #content .plan .dtab { zoom: calc(var(--vz, 1) * .87); } }
 .jung { font-style: italic; white-space: nowrap; } .jung.frueh { color: var(--warn); font-weight: 600; font-style: normal; }
 @media (max-width: 1399px) { .plan .jung { white-space: normal; } }
+.gkopf .gstat { width: auto; min-height: 34px; padding: 4px 8px; font-size: 14px; font-weight: 600; } .gstat.warn { background: var(--warn-soft); color: var(--warn); } .gstat.info { background: var(--info-soft); color: var(--info); } .gstat.ok { background: var(--accent-soft); color: var(--accent); }
+.gstat option { background: var(--surface); color: var(--text); } .panel p.nr { font-size: 12px; margin: 0 0 6px; }
+@media (max-width: 1399px) { .grp .gkopf h2 { flex-basis: 100%; } }
