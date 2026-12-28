@@ -16,6 +16,7 @@ function abzuege(b) {
   return { A, genau: genau || !rest.length };
 }
 
+const MIN_TAGE = 150; // Mindestdauer auf dem Betrieb: bei Tieren im Stall, die noch nicht so lange da sind, steht ein Hinweis
 function tiereBauen(D, cfg, heute) {
   const M = new Map(), T = om => { if (!M.has(om)) M.set(om, { om, id: om, kurz: om.split('.')[2], W: [], rasse: '', geb: '' }); return M.get(om); };
   const lebt = L => (L || []).filter(x => !x.del), geld = (b, satz) => cfg.inkl ? b : ohneMwst(b, satz);
@@ -51,6 +52,8 @@ function tiereBauen(D, cfg, heute) {
     t.status = t.schl ? 'geschlachtet' : t.abg ? 'abgang' : letzte && t.l?.d !== letzte.datum && (!t.start || t.start <= letzte.datum) ? 'offen' : 'stall';
     const bis = ende || (t.status === 'stall' ? heute : t.l?.d || '');
     t.tage = t.start && bis ? tageZw(t.start, bis) : null; t.alter = t.geb && bis ? tageZw(t.geb, bis) : null;
+    t.voll = t.status === 'stall' && t.tage != null && t.tage < MIN_TAGE ? tagPlus(t.start, MIN_TAGE) : ''; // Tag, an dem die Mindestdauer erreicht ist
+    t.gruppe = t.W.filter(w => w.gruppe).pop()?.gruppe || ''; // Gruppennummer der letzten Wägung
     if (l && t.status !== 'offen' && bis >= l.d) t.kgBis = l.kg + (t.tzwL ?? 0) * tageZw(l.d, bis) / 1000; // geschätztes Lebendgewicht (letzte Zunahme weitergerechnet)
     if (t.schl) {
       const s = t.schl; t.nettoZ = s.sg && t.alter ? s.sg / t.alter * 1000 : null; t.ausb = s.sg && t.kgBis && t.tzwL != null ? s.sg / t.kgBis * 100 : null; t.erlKg = s.sg && s.erloes != null ? s.erloes / s.sg : null;

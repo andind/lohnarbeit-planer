@@ -131,6 +131,13 @@ pruefe('Reihenfolge und Gruppen: verschieben, jedes Tier genau einmal, erledigt 
   gleich(U.run(`planBauen([{ id: 'g1', kw: '2027-01-04', tiere: ['b'], upd: 1 }, { id: 'g2', kw: '2027-02-01', tiere: ['b'], upd: 2 }], T).G.map(g => g.T.length)`), [0, 1]);
   gleich(U.run(`T[1].status = 'geschlachtet'; T[1].schl = {}; planBauen(G, T).G.map(g => g.fertig)`), [true, false]);
 });
+pruefe('Gruppennummer der letzten Wägung und Hinweis unter 150 Tagen auf dem Betrieb', () => {
+  const U = ladeMast(); daten(U); const t = h => U.run(`(() => { const t = tiereBauen(D, {}, '${h}').find(t => t.om.endsWith('4.4')); return [t.gruppe, t.tage, t.voll]; })()`);
+  // eingestallt 20.09.2026 → 150 Tage am 17.02.2027 (10 + 31 + 30 + 31 + 31 + 17)
+  gleich(t('2027-02-16'), ['1', 149, '2027-02-17']); gleich(t('2027-02-17'), ['1', 150, '']);
+  gleich(U.run(`tiereBauen(D, {}, '2026-12-01').filter(t => t.voll).map(t => t.kurz)`), ['0004']); // Geschlachtete ohne Hinweis
+  gleich(U.run(`var x = { voll: '2027-02-17', tage: 100 }; [/frueh/.test(jungHinweis(x, '2027-02-10')), /frueh/.test(jungHinweis(x, '2027-02-17')), jungHinweis({ voll: '' })]`), [true, false, '']);
+});
 pruefe('Tier in neuer Gruppe erscheint nicht mehr bei den freien; Übersicht, Excel und Zusammenführen kennen die Gruppen', () => {
   const U = ladeMast(); daten(U);
   U.run(`Store.data = { v: 1, ...D, gruppen: [{ id: 'g1', kw: montag(todayIso()), bem: 'Muster', tiere: ['120.9000.0004.4'], upd: 5 }], einstellungen: [] }; Store._t = null;`);

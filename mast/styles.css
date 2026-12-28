@@ -214,5 +214,7 @@ main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction
 .wahl { position: sticky; bottom: 0; border: 1px solid var(--accent); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--accent-soft); border-radius: var(--radius); padding: 8px 12px; } .wahl .input { width: auto; min-height: 38px; padding: 5px 10px; }
 .alt summary { cursor: pointer; color: var(--muted); padding: 8px 2px; }
 #gWahl .dscroll { max-height: 46dvh; }
-@media (max-width: 699px) { .gfeld { grid-template-columns: 1fr; gap: 0; } .plan .nr0 { padding-left: 0 !important; } .plan .panel { padding: 10px; } .plan .dtab td, .plan .dtab th { padding-left: 4px; padding-right: 4px; } .plan .dtab td.cb, .plan .dtab th.cb { width: 28px; } }
-@media (min-width: 1000px) and (max-width: 1399px) { .plan .hm { display: none; } .plan .dtab td, .plan .dtab th { padding-left: 4px; padding-right: 4px; } .plan .dtab td.cb, .plan .dtab th.cb { width: 28px; } .plan .dtab .nr0 { padding-left: 0; } }
+@media (max-width: 699px) { .gfeld { grid-template-columns: 1fr; gap: 0; } .plan .nr0 { padding-left: 0 !important; } .grp .nr0 { display: none; } .plan .dtab td.cb, .plan .dtab th.cb { padding-left: 0; padding-right: 0; } .plan .panel { padding: 10px; } .plan .dtab td, .plan .dtab th { padding-left: 4px; padding-right: 4px; } .plan .dtab td.cb, .plan .dtab th.cb { width: 28px; } }
+@media (min-width: 1000px) and (max-width: 1399px) { .plan .hm { display: none; } .plan .dtab td, .plan .dtab th { padding-left: 4px; padding-right: 4px; } .plan .dtab td.cb, .plan .dtab th.cb { width: 28px; } .plan .dtab .nr0 { padding-left: 0; } #content .plan .dtab { zoom: calc(var(--vz, 1) * .87); } }
+.jung { font-style: italic; white-space: nowrap; } .jung.frueh { color: var(--warn); font-weight: 600; font-style: normal; }
+@media (max-width: 1399px) { .plan .jung { white-space: normal; } }
