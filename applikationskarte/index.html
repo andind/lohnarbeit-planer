@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-Rk7C45akJOwHa2REyZJ3qe1kM9LGPzY3uBqA5QXfALM=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-2zIjY1RL5IlmlbVx+s/bVtPfNlb3Gee3DVEd/C+1g0U=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -511,7 +511,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="lib/proj4.js"></script>
 <script>
 "use strict";
-const VERSION = "1.42";
+const VERSION = "1.43";
 { const v = document.getElementById("apVer"); if (v) v.textContent = "v" + VERSION + " · by Andreas Indermühle"; } // v1.40: Version in der Titelleiste aus VERSION (stand fest auf v1.35)
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
@@ -1974,6 +1974,18 @@ function m3Linien(ring, az, abstand){
   }
   return { punkte: out.map(N.zurueck), uw: out };
 }
+// XML eingerückt wie in den Dateien aus DJI Pilot 2. Nicht nur Optik: Ohne Leerzeichen zwischen den Eckpunkten las Pilot 2 das Gebiet falsch (28.12.2026, Punkte am Äquator).
+function m3Einruecken(xml){
+  let tiefe = 0; const aus = [], ein = n => "  ".repeat(n);
+  for (const m of xml.matchAll(/<\?[^>]*>|<\/[^>]+>|<([^\s>\/?]+)[^>]*>([^<]*)(<\/\1>)?/g)){
+    if (m[0].startsWith("<?")) aus.push(m[0]);
+    else if (m[0].startsWith("</")) aus.push(ein(--tiefe) + m[0]);
+    else if (!m[3]) aus.push(ein(tiefe++) + m[0].trim());
+    else if (m[1]==="coordinates") aus.push(ein(tiefe) + "<coordinates>", ...m[2].trim().split(/\s+/).map(z => ein(tiefe+1) + z), ein(tiefe) + "</coordinates>");
+    else aus.push(ein(tiefe) + m[0]);
+  }
+  return aus.join("\n") + "\n";
+}
 // Routendatei (DJI WPML 1.0.6) nach dem Muster eines M3M-Exports aus Pilot 2: Vorlage (template.kml) und Ausführung (waylines.wpml)
 function m3Wpml(o){
   const t = (k, v) => `<wpml:${k}>${v}</wpml:${k}>`, c = m3Rechnen(o.h, o.q, o.l), v = Math.min(15, c.bild/2), takt = c.bild/v, agl = o.m==="agl";
@@ -2007,7 +2019,7 @@ function m3Wpml(o){
       + t("waypointGimbalHeadingParam", t("waypointGimbalPitchAngle",0) + t("waypointGimbalYawAngle",0)) + t("isRisky",0) + t("waypointWorkType",0) + "</Placemark>\n";
   }).join("");
   const ablauf = kopf + mission + "<Folder>\n" + t("templateId",0) + t("executeHeightMode", agl ? "realTimeFollowSurface" : "relativeToStartPoint") + t("waylineId",0) + t("distance",weg) + t("duration",weg/v) + t("autoFlightSpeed",v) + "\n" + start + "\n" + punkte + "</Folder>\n</Document>\n</kml>\n";
-  return { vorlage, ablauf, linien:L.punkte, weg };
+  return { vorlage:m3Einruecken(vorlage), ablauf:m3Einruecken(ablauf), linien:L.punkte, weg };
 }
 /* M3M-RECHNEN-ENDE */
 const LS_M3 = "appkarte.m3m";
@@ -2016,7 +2028,7 @@ if (!M3_STD[m3.zweck]) m3.zweck = "duengung";
 function m3Werte(){ return Object.assign({}, M3_STD[m3.zweck], m3[m3.zweck]); }
 const M3_INP = { m3H:["h",12,120], m3R:["r",0,100], m3Q:["q",10,90], m3L:["l",10,90], m3S:["s",5,120], m3K:["k",0,359] };
 function m3UI(){
-  const w = m3Werte(), c = m3Rechnen(w.h, w.q, w.l), tief = w.h<80, agl = w.m==="agl";
+  const w = m3Werte(), c = m3Rechnen(w.h, w.q, w.l), agl = w.m==="agl";
   document.querySelectorAll("#m3Zweck button").forEach(b => b.classList.toggle("on", b.dataset.z===m3.zweck));
   Object.entries(M3_INP).forEach(([id,[k]]) => { $(id).value = w[k]; });
   $("m3M").value = w.m;
@@ -2025,7 +2037,7 @@ function m3UI(){
     ["Kamera", "M3M · RGB+MS"],
     ["Erfassung", "Ortho Collection"],
     ["Ortho GSD", `${fmt(c.ms,2)} cm`, `ergibt sich aus der Höhe · RGB ${fmt(c.rgb,2)} cm`],
-    ["Höhenmodus", agl ? "AGL" : "Relativ zum Startpunkt", agl ? (tief ? "unter 80 m nur, wenn Pilot 2 die Höhe zulässt" : "") : "nur auf ebenem Feld, Start auf gleicher Höhe wie das Feld"],
+    ["Höhenmodus", agl ? "AGL" : "Relativ zum Startpunkt", agl ? (w.h<30 ? "geht in Pilot 2 erst ab 30 m" : "") : "nur auf ebenem Feld, Start auf gleicher Höhe wie das Feld"],
     ...(agl ? [["In Echtzeit folgen", "EIN", "keine DSM-Datei nötig"]] : []),
     [agl ? "Terrain-Follow-Flughöhe" : "Routenflughöhe", `${fmt(w.h,0)} m`],
     ["Höhenlagenoptimierung", "AUS"],
@@ -2073,7 +2085,7 @@ function m3RouteUI(){
 async function m3Export(){
   if (!S.field){ toast("Zuerst eine Feldgrenze wählen, zeichnen oder laden."); return; }
   const w = m3Werte();
-  if (w.m==="agl" && w.h<25){ toast("AGL geht in Pilot 2 erst ab 25 m. Flughöhe erhöhen oder «Relativ zum Startpunkt» wählen."); return; }
+  if (w.m==="agl" && w.h<30){ toast("AGL mit «In Echtzeit folgen» geht in Pilot 2 erst ab 30 m. Flughöhe erhöhen oder «Relativ zum Startpunkt» wählen."); return; }
   const rs = m3Routen();
   if (rs.some(r => r.linien.length<2)){ toast("Für dieses Feld konnten keine Fluglinien berechnet werden. Feldgrenze prüfen."); return; }
   const name = (ascii(S.feld || "Feld").replace(/[^A-Za-z0-9_-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,40) || "Feld") + `_${w.h}m`;

@@ -50,3 +50,10 @@ pruefe('Routendatei relativ: keine Geländefolge, nie WGS84- oder Meereshöhen',
   const r = route({ m: 'rel', h: 25 });
   gleich([wert(r.vorlage, 'heightMode'), wert(r.vorlage, 'surfaceFollowModeEnable'), wert(r.ablauf, 'executeHeightMode'), [...new Set(wert(r.ablauf, 'executeHeight'))]], [['relativeToStartPoint'], ['0'], ['relativeToStartPoint'], ['25']]);
 });
+
+pruefe('Routendatei: Eckpunkte einzeln auf eingerückten Zeilen, Lage unverändert (v1.43)', () => {
+  const r = route({}), block = r.vorlage.match(/<coordinates>\n([\s\S]*?)\n *<\/coordinates>/)[1].split('\n');
+  gleich(block.length, 4); wahr(block.every(z => /^ {2,}7\.\d{9},4[67]\.\d{9},0$/.test(z)), block.join('|'));
+  gleich(block.map(z => z.trim().split(',').slice(0, 2).map(Number)), rechteck.map(p => p.map(x => +x.toFixed(9))));
+  gleich((r.ablauf.match(/<coordinates>\n +7\.\d{9},4[67]\.\d{9}\n +<\/coordinates>/g) || []).length, 12);
+});
