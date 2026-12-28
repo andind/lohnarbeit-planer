@@ -1,9 +1,9 @@
 /* IM-Rindermast – Auswertung der Rindviehmast aus den Mails von Anicom (Zukauf, Schlachtung) und Granovit (Wägungen).
    Eigenständige Web-App (ohne Fremdbibliotheken). Daten lokal im Browser + Abgleich mit Dropbox (/mast.json).
-   PDF/Mail lesen: pdf-lesen.js, Belege erkennen: belege.js, Berechnungen: auswertung.js, Schlachtplan: plan.js, Schlachtliste: liste.js, gemeinsamer Code: ../gemeinsam/im-basis.js */
+   PDF/Mail lesen: pdf-lesen.js, Belege erkennen: belege.js, Berechnungen: auswertung.js, Schlachtplan: plan.js, Schlachtliste: liste.js, Schätzgewichte: schaetzen.js, gemeinsamer Code: ../gemeinsam/im-basis.js */
 'use strict';
 
-const APP_VERSION = '1.5', APP_STAND = '28.12.2026';
+const APP_VERSION = '1.6', APP_STAND = '28.12.2026';
 const CFG = Object.assign({ appKey: '', dataPath: '/mast.json' }, window.APP_CONFIG || {});
 const COLL = ['belege', 'waegungen', 'tiere', 'gruppen', 'einstellungen'];
 
@@ -113,7 +113,7 @@ function linie(P, { fmt = fmtN, titel = '', h = 210, ref = null } = {}) { // P: 
   return `<svg class="dia" viewBox="0 0 ${B} ${h}" role="img" aria-label="${esc(titel)}">${T.map(t => `<line class="gl" x1="${l}" x2="${B}" y1="${y(t)}" y2="${y(t)}"/><text x="${l - 6}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
     ${ref ? `<line class="ref" x1="${l}" x2="${B}" y1="${y(ref.v)}" y2="${y(ref.v)}"/><text x="${l + 6}" y="${y(ref.v) - 5}">${esc(ref.t)}</text>` : ''}
     <path class="li" d="M${P.map(p => `${x(p.d).toFixed(1)} ${y(p.v).toFixed(1)}`).join('L')}"/>
-    ${P.map(p => { const px = x(p.d), da = px - frei > 62; if (da) frei = px; return `<circle class="pt" cx="${px}" cy="${y(p.v)}" r="5"/>${da ? `<text x="${px}" y="${h - 8}" text-anchor="middle">${p.d.slice(8)}.${p.d.slice(5, 7)}.${p.d.slice(2, 4)}</text>` : ''}<circle class="hit" cx="${px}" cy="${y(p.v)}" r="14" data-tip="${esc(p.tip || fmtDate(p.d) + '\n' + fmt(p.v))}"/>`; }).join('')}
+    ${P.map(p => { const px = x(p.d), da = px - frei > 62; if (da) frei = px; return `<circle class="pt${p.sch ? ' sch' : ''}" cx="${px}" cy="${y(p.v)}" r="5"/>${da ? `<text x="${px}" y="${h - 8}" text-anchor="middle">${p.d.slice(8)}.${p.d.slice(5, 7)}.${p.d.slice(2, 4)}</text>` : ''}<circle class="hit" cx="${px}" cy="${y(p.v)}" r="14" data-tip="${esc(p.tip || fmtDate(p.d) + '\n' + fmt(p.v))}"/>`; }).join('')}
     <text class="w" x="${x(L.d)}" y="${y(L.v) - 10}" text-anchor="middle">${fmt(L.v)}</text></svg>`;
 }
 
@@ -161,7 +161,7 @@ function hinweise() {
   if (jetzt.length > spaet.length) H.push(['ok', 'Anmelden', `In den nächsten 14 Tagen bei 300 kg Schlachtgewicht: ${li(jetzt.filter(t => !spaet.includes(t)))}`]);
   if (oW.length) H.push(['info', 'Schwer', `Erst einmal gewogen, aber schon über 440 kg, darum ohne verlässliche Prognose: ${li(oW)}`]);
   if (lang.length) H.push(['warn', 'Zunahme', `Unter ${fmtN(c.tzwMin)} g pro Tag seit der letzten Wägung: ${li(lang)}`]);
-  if (offen.length) H.push(['bad', 'Verbleib offen', `Bei der Wägung vom ${fmtDate(w)} nicht mehr dabei und ohne Abrechnung: ${li(offen)}. Mail nachreichen oder Abgang beim Tier eintragen.`]);
+  if (offen.length) H.push(['bad', 'Verbleib offen', `Bei der Wägung vom ${fmtDate(w)} nicht mehr dabei und ohne Abrechnung: ${li(offen)}. Mail nachreichen, Abgang beim Tier eintragen oder, falls noch im Stall, <button type="button" class="link" data-act="schaetzen" data-d="${w}">Gewicht schätzen</button>.`]);
   if (kauf.length) H.push(['info', 'Einkauf fehlt', `${kauf.length} geschlachtete Tiere ohne Zukaufsrechnung, darum ohne Marge: ${li(kauf)}`]);
   const pr = [...Store.all('belege'), ...Store.all('waegungen')].filter(b => b.hinw?.length && !b.hinwOk); if (pr.length) H.push(['warn', 'Beleg prüfen', pr.map(b => `<button class="link" data-act="beleg" data-id="${esc(b.id)}">${esc(belegTitel(b))}</button>`).join(', ')]);
   return H;
@@ -189,7 +189,7 @@ function viewUebersicht() {
 
 /* ---------- Im Stall ---------- */
 function fenster(t) {
-  if (!t.p300) return t.l && !t.tzwL ? 'erst einmal gewogen' : '';
+  if (!t.p300) return istSchaetzung(t) ? 'Gewicht geschätzt' : t.l && !t.tzwL ? 'erst einmal gewogen' : '';
   return `${kwText(t.p300)}${t.p320 && t.p320 !== t.p300 ? ' bis ' + kwText(t.p320) : ''}`;
 }
 function viewStall() {
@@ -198,12 +198,12 @@ function viewStall() {
   const wo = plan().wo, L = alle.filter(t => (!App.f.gruppe || t.start === App.f.gruppe) && (!q || [t.om, t.rasse, t.bem].join(' ').toLowerCase().includes(q))).sort((a, b) => (b.kgBis || 0) - (a.kgBis || 0)), m = (f, k) => fmtN(schnitt(L.map(f)), k);
   const S = [{ k: 'nr', l: 'Tier', f: t => t.kurz, h: t => `<b>${esc(t.kurz)}</b><div class="nr">${esc(t.om)}</div>${jungHinweis(t)}`, s: `${L.length} Tiere` }, { k: 'gruppe', l: 'Gr.', tip: 'Gruppennummer aus der letzten Wägung, ändern im Lebenslauf des Tiers', f: t => t.gruppe, h: t => esc(t.gruppe) + grWar(t), c: 'c' }, { k: 'rasse', l: 'Rasse', f: t => t.rasse, c: 'hm' }, { k: 'start', l: 'Eingestallt', f: t => t.start, h: t => fmtDate(t.start), c: 'hm' },
     { k: 'alter', l: 'Alter', tip: 'Tage', f: t => t.alter, h: t => fmtN(t.alter), c: 'n hm', s: m(t => t.alter) }, { k: 'tage', l: 'Masttage', f: t => t.tage, h: t => fmtN(t.tage), c: 'n hm', s: m(t => t.tage) },
-    { k: 'kg', l: 'Letzte Wägung', f: t => t.l?.kg, h: t => t.l ? `${fmtN(t.l.kg)} kg<div class="nr">${fmtDate(t.l.d)}</div>` : '', c: 'n', s: m(t => t.l?.kg) + ' kg' }, { k: 'heute', l: 'Heute etwa', tip: 'Letzte Wägung plus die letzte Tageszunahme bis heute', f: t => t.kgBis, h: t => t.tzwL ? fmtN(t.kgBis) + ' kg' : '', c: 'n hm', s: m(t => t.kgBis) + ' kg' },
+    { k: 'kg', l: 'Letzte Wägung', f: t => t.l?.kg, h: t => t.l ? `${kgText(t)}<div class="nr">${istSchaetzung(t) ? 'geschätzt ' : ''}${fmtDate(t.l.d)}</div>` : '', c: 'n', s: m(t => t.l?.kg) + ' kg' }, { k: 'heute', l: 'Heute etwa', tip: 'Letzte Wägung plus die letzte Tageszunahme bis heute', f: t => t.kgBis, h: t => t.tzwL ? fmtN(t.kgBis) + ' kg' : '', c: 'n hm', s: m(t => t.kgBis) + ' kg' },
     { k: 'tzwL', l: 'Zunahme zuletzt', tip: 'Gramm pro Tag seit der letzten Wägung', f: t => t.tzwL, h: t => t.tzwL ? (t.tzwL < c.tzwMin ? chip(fmtN(t.tzwL) + ' g', 'warn') : fmtN(t.tzwL) + ' g') : '', c: 'n', s: m(t => t.tzwL) + ' g' }, { k: 'tzw', l: 'Zunahme ganz', tip: 'Gramm pro Tag seit der ersten Wägung', f: t => t.tzw, h: t => t.tzw ? fmtN(t.tzw) + ' g' : '', c: 'n hm', s: m(t => t.tzw) + ' g' },
     { k: 'tax', l: 'Taxierung', f: t => t.l?.tax, c: 'hm' }, { k: 'prog', l: '300 bis 320 kg SG', tip: 'Schlachtprognose Granovit', f: t => t.p300 || '', h: t => t.p300 && t.p300 <= tagPlus(todayIso(), 14) ? chip(fenster(t), t.p320 && t.p320 <= todayIso() ? 'warn' : 'ok') : esc(fenster(t)) },
     { k: 'plan', l: 'Geplant', tip: 'Kalenderwoche der Schlachtgruppe', f: t => wo.get(t.om)?.kw || '', h: t => { const g = wo.get(t.om); return g ? `${kwText(g.kw)}<div class="nr">${gStatus(g) === GSTATUS.fehlt ? 'Status fehlt' : gStatus(g)[0]}</div>` : ''; }, c: 'hm' },
     { k: 'kauf', l: 'Einkauf ' + mwstText(), f: t => t.kauf?.betrag, h: t => chf(t.kauf?.betrag), c: 'n hm', s: chf(L.reduce((s, t) => s + (t.kauf?.betrag || 0), 0)) }];
-  return { tb: '<h1>Im Stall</h1>', html: alle.length ? `<div class="filters"><select class="input" data-in="gruppe" aria-label="Durchgang"><option value="">Alle Durchgänge</option>${D.map(d => `<option value="${d}" ${App.f.gruppe === d ? 'selected' : ''}>Eingestallt ${fmtDate(d) || 'unbekannt'} (${alle.filter(t => t.start === d).length})</option>`).join('')}</select><input class="input search" type="search" placeholder="Ohrmarke oder Rasse suchen" data-in="q" value="${esc(App.f.q)}"></div>
+  return { tb: `<h1>Im Stall</h1>${Store.tiere().length ? '<button type="button" class="btn" data-act="schaetzen">Gewichte schätzen</button>' : ''}`, html: alle.length ? `<div class="filters"><select class="input" data-in="gruppe" aria-label="Durchgang"><option value="">Alle Durchgänge</option>${D.map(d => `<option value="${d}" ${App.f.gruppe === d ? 'selected' : ''}>Eingestallt ${fmtDate(d) || 'unbekannt'} (${alle.filter(t => t.start === d).length})</option>`).join('')}</select><input class="input search" type="search" placeholder="Ohrmarke oder Rasse suchen" data-in="q" value="${esc(App.f.q)}"></div>
     ${tabelle('stall', S, L, { fuss: true, zeile: t => `class="click" data-act="tier" data-id="${esc(t.om)}"` })}` : `<p class="empty">${leerText}</p>` };
 }
 
@@ -245,7 +245,7 @@ function belegDlg(id) {
     <p class="muted">${w ? `${b.tiere.length} Tiere` : `Lieferung ${fmtDate(b.lief)}, ${ART[b.art]} vom ${fmtDate(b.datum)}${b.ort ? ', ' + esc(b.ort) : ''}. Beträge inkl. MWST wie auf dem Beleg.`}</p>
     <div class="tw"><table class="dtab"><thead>${tr(Z, 'th')}</thead><tbody>${b.tiere.map(x => tr(zeile(x))).join('')}</tbody></table></div>
     ${b.posten?.length ? `<h3 style="margin-top:14px">Abzüge und Zuschläge</h3><div class="tw"><table class="dtab"><tbody>${b.posten.map(p => `<tr><td class="n">${fmtN(p.n)}</td><td>${esc(p.t)}</td><td class="n">${chf(p.ansatz)}</td><td class="n">${chf(p.betrag)}</td></tr>`).join('')}</tbody></table></div>` : ''}${w ? '' : `<p><b>Total CHF ${chf(b.total)}</b></p>`}`,
-    `<button type="button" class="btn danger" data-act="belegDel" data-id="${esc(id)}">Löschen</button><span class="spacer"></span><button type="button" class="btn" data-act="dlgClose">Schliessen</button>`, { wide: true });
+    `<button type="button" class="btn danger" data-act="belegDel" data-id="${esc(id)}">Löschen</button><span class="spacer"></span>${w ? `<button type="button" class="btn" data-act="schaetzen" data-d="${b.datum}">Nicht gewogene schätzen</button>` : ''}<button type="button" class="btn" data-act="dlgClose">Schliessen</button>`, { wide: true });
 }
 
 /* ---------- Einzelnes Tier ---------- */
@@ -260,7 +260,7 @@ const STATUS = { stall: ['im Stall', 'ok'], geschlachtet: ['geschlachtet', 'done
 function tierDlg(om) {
   const P0 = plan(), t = P0.T.find(x => x.om === om); if (!t) return; const h = t.hand || {}, s = t.schl, c = Store.cfg(), beleg = x => x?.bid ? `<button type="button" class="link" data-act="beleg" data-id="${esc(x.bid)}">${esc(x.nr)}</button>` : x?.hand ? 'von Hand' : '';
   const dl = L => `<dl>${L.filter(x => x && x[1] !== '' && x[1] != null).map(([a, b, k]) => `<dt class="${k || ''}">${esc(a)}</dt><dd class="${k || ''}">${b}</dd>`).join('')}</dl>`;
-  const P = t.W.map(w => ({ d: w.d, v: w.kg, tip: `${fmtDate(w.d)}\n${fmtN(w.kg)} kg${w.tzw ? `\n${fmtN(w.tzw)} g pro Tag` : ''}` }));
+  const P = t.W.map(w => ({ d: w.d, v: w.kg, sch: w.sch, tip: `${fmtDate(w.d)}\n${fmtN(w.kg)} kg${w.sch ? ' (geschätzt)' : ''}${w.tzw ? `\n${fmtN(w.tzw)} g pro Tag` : ''}` }));
   const kf = !t.kauf || t.kauf.hand, af = !(s && !s.hand) && !(t.abg && !t.abg.hand), I = (n, l, v, x = '') => `<label class="fld"><span>${l}</span><input class="input" name="${n}" value="${esc(v ?? '')}" ${x}></label>`, Z = 'inputmode="decimal"';
   openDlg(`Tier ${t.kurz}`, `<p>${chip(...STATUS[t.status])} <b>${esc(t.om)}</b> · ${esc(t.rasse)}${t.geb ? ` · geboren ${fmtDate(t.geb)}` : ''}${t.W.map(w => w.bem).filter(Boolean).map(b => ' ' + chip(b, 'warn')).join('')}</p>
     <div class="lauf"><div><h3>Einkauf</h3>${t.kauf ? dl([['Datum', fmtDate(t.kauf.d)], ['Gewicht', t.kauf.kg ? fmtN(t.kauf.kg, 1) + ' kg' : ''], ['Betrag', chf(t.kauf.betrag)], ['Rechnung', beleg(t.kauf)], t.kauf.garantie && ['Vermerk', 'Garantie']]) : `<span class="muted">Keine Rechnung${t.einst ? `, eingestallt ${fmtDate(t.einst)}` : ''}</span>`}</div>
@@ -268,12 +268,13 @@ function tierDlg(om) {
     ${s ? `<div><h3>Schlachtung</h3>${dl([['Datum', fmtDate(s.d)], ['Schlachthof', esc(s.ort)], ['CH-TAX', esc(s.tax)], ['Schlachtgewicht', fmtN(s.sg, 1) + ' kg'], ['Ausbeute etwa', t.ausb ? fmtN(t.ausb, 1) + ' %' : ''], ['Nettozunahme', t.nettoZ ? fmtN(t.nettoZ) + ' g/Tag' : ''], ['Abrechnung', beleg(s)], ...s.befund.map(b => ['Beanstandung', esc(b.t)])])}</div>
     <div><h3>Ergebnis ${mwstText()}</h3>${dl([['Fleisch', chf(s.grund)], ['Prämie', s.praemie ? chf(s.praemie) : ''], ['Abzüge', s.hand ? '' : chf(s.abzug)], ['Erlös', chf(s.erloes), 'sum'], ['Einkauf', t.kauf?.betrag != null ? '-' + chf(t.kauf.betrag) : 'fehlt'], ['Kosten', t.kosten ? '-' + chf(t.kosten) : ''], [margeName(), chf(t.marge), 'sum']])}</div>` : ''}
     ${t.abg ? `<div><h3>Abgang</h3>${dl([['Datum', fmtDate(t.abg.d)], ['Grund', esc(t.abg.grund)], ['Betrag', chf(t.abg.betrag)], ['Beleg', beleg(t.abg)]])}</div>` : ''}</div>
-    ${P.length > 1 ? `<h3>Gewicht (kg)</h3>${linie(P, { titel: 'Gewichtskurve' })}` : P.length ? `<p class="muted">Gewogen am ${fmtDate(P[0].d)}: ${fmtN(P[0].v)} kg</p>` : ''}
+    ${P.length > 1 ? `<h3>Gewicht (kg)</h3>${linie(P, { titel: 'Gewichtskurve' })}` : P.length ? `<p class="muted">${P[0].sch ? 'Geschätzt' : 'Gewogen'} am ${fmtDate(P[0].d)}: ${fmtN(P[0].v)} kg</p>` : ''}
+    <div class="btns"><button type="button" class="btn small" data-act="schaetzen" data-id="${esc(om)}">Gewicht schätzen</button>${(h.sw || []).map(x => `<button type="button" class="btn small" data-act="schaetzen" data-id="${esc(om)}" data-d="${x.d}" title="Schätzung ändern oder löschen">≈ ${fmtN(x.kg)} kg am ${fmtDate(x.d)}</button>`).join('')}</div>
     <h3 style="margin-top:14px">Von Hand ergänzen</h3>${kf ? `<div class="three">${I('kDatum', 'Einkauf Datum', h.kDatum || '', 'type="date"')}${I('kKg', 'Einkaufsgewicht kg', h.kKg ?? '', Z)}${I('kBetrag', 'Einkauf CHF inkl. MWST', h.kBetrag != null ? chf(h.kBetrag) : '', Z)}</div>` : ''}
     ${af ? `<div class="two"><label class="fld"><span>Abgang</span><select class="input" name="aArt">${['', 'geschlachtet', 'verkauft', 'verendet', 'rückvergütet'].map(x => `<option ${h.aArt === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>${I('aDatum', 'Datum', h.aDatum || '', 'type="date"')}${I('aBetrag', 'Erhalten CHF inkl. MWST', h.aBetrag != null ? chf(h.aBetrag) : '', Z)}${I('aKg', 'Schlachtgewicht kg', h.aKg ?? '', Z)}</div>` : ''}
     ${t.status === 'stall' ? I('grp', 'Gruppe (gilt bis zur nächsten Wägung)', t.gruppe, 'maxlength="6"') : ''}${I('bem', 'Bemerkung', h.bem || '')}<p class="small muted">Kosten: ${c.kostenTag || c.kostenTier ? `${chf(c.kostenTag)} pro Masttag und ${chf(c.kostenTier)} pro Tier` : 'noch keine erfasst'} (änderbar unter Mehr).</p>`,
     '<span class="spacer"></span><button type="button" class="btn" data-act="dlgClose">Schliessen</button><button class="btn primary">Speichern</button>', { wide: true, onSubmit: async fd => {
-      const n = { id: om, bem: (fd.get('bem') || '').trim(), ...(fd.has('grp') ? grpFeld(t, fd.get('grp')) : { grp: h.grp || '', grpAb: h.grpAb || '' }) }; let falsch = '';
+      const n = { id: om, bem: (fd.get('bem') || '').trim(), ...(fd.has('grp') ? grpFeld(t, fd.get('grp')) : { grp: h.grp || '', grpAb: h.grpAb || '' }), ...(h.sw ? { sw: h.sw } : {}) }; let falsch = '';
       for (const k of ['kDatum', 'aDatum', 'aArt']) n[k] = fd.has(k) ? fd.get(k) : h[k] || '';
       for (const k of ['kKg', 'kBetrag', 'aBetrag', 'aKg']) { const v = fd.has(k) ? String(fd.get(k)).trim() : ''; n[k] = fd.has(k) ? v ? num(v) : null : h[k] ?? null; if (v && (n[k] == null || n[k] < 0)) falsch = v; }
       if (falsch) { await meldung(`«${falsch}» ist keine gültige Zahl.`); return false; }
@@ -305,7 +306,7 @@ function excelBlaetter() {
       ...T.map(t => { const s = t.schl || {}; return [t.om, t.rasse, t.gruppe, fmtDate(t.geb), STATUS[t.status][0], fmtDate(t.start), r(t.kauf?.kg, 1), r(t.kauf?.betrag), t.kauf?.nr || '', fmtDate(t.l?.d), r(t.l?.kg, 0), r(t.tzw, 0), r(t.tage, 0), r(t.alter, 0), fmtDate(s.d), s.ort || '', s.tax || '', r(s.sg, 1), r(s.preis), r(s.grund), r(s.praemie), r(s.abzug), r(s.erloes), r(t.kosten), r(t.marge), r(t.nettoZ, 0), r(t.ausb, 1), (s.befund || []).map(b => b.t).join(', '), t.abg ? `${t.abg.grund} ${fmtDate(t.abg.d)}` : '', t.bem || '']; })] },
     planExcel(r),
     ...['durchgang', 'lieferung', 'gewicht', 'rasse', 'tax'].map(n => ({ name: 'Nach ' + NACH[n][0], rows: [[NACH[n][0], 'Eingestallt', 'Im Stall', 'Geschlachtet', 'Ø Schlachtgewicht', 'Ø Masttage', 'Ø Zunahme g', 'Erlös/kg', 'Ø Erlös', 'Tiere mit Einkauf', 'Ø Marge', 'Marge/Masttag', 'Marge total'], ...gruppieren(n === 'durchgang' ? T.filter(t => t.start) : T.filter(t => t.schl), n, Store.cfg()).map(g => [g.name, g.ein, g.stall, g.z.n, r(g.z.sg, 1), r(g.z.tage, 0), r(g.z.tzw, 0), r(g.z.erlKg), r(g.z.erloes), g.z.nM, r(g.z.marge), r(g.z.margeTag), g.z.nA ? r(g.z.margeSum) : ''])] })),
-    { name: 'Wägungen', rows: [['Ohrmarke', 'Datum', 'Gewicht kg', 'Zunahme g/Tag', 'Taxierung', 'Quelle'], ...T.flatMap(t => t.W.map(w => [t.om, fmtDate(w.d), w.kg, w.tzw || '', w.tax || '', w.ab ? 'aus späterem Rapport' : 'Rapport']))] },
+    { name: 'Wägungen', rows: [['Ohrmarke', 'Datum', 'Gewicht kg', 'Zunahme g/Tag', 'Taxierung', 'Quelle'], ...T.flatMap(t => t.W.map(w => [t.om, fmtDate(w.d), w.kg, w.tzw || '', w.tax || '', w.sch ? 'geschätzt' : w.ab ? 'aus späterem Rapport' : 'Rapport']))] },
     { name: 'Belege', rows: [['Art', 'Nr.', 'Lieferung', 'Belegdatum', 'Schlachthof', 'Tiere', 'Total inkl. MWST'], ...Store.all('belege').sort((a, b) => a.lief.localeCompare(b.lief)).map(b => [ART[b.art], b.nr, fmtDate(b.lief), fmtDate(b.datum), b.ort, b.tiere.length, b.total])] }];
 }
 async function restore(file) {
@@ -338,6 +339,7 @@ document.addEventListener('click', async ev => {
     case 'hinwOk': { const c = id.startsWith('W-') ? 'waegungen' : 'belege'; Store.put(c, { ...Store.get(c, id), hinwOk: true }); belegDlg(id); break; }
     case 'belegDel': { const c = id.startsWith('W-') ? 'waegungen' : 'belege'; if (await frage(`${belegTitel(Store.get(c, id))} löschen? Die Zahlen dieses Belegs verschwinden aus der Auswertung. Die Mail lässt sich später wieder einlesen.`, { ok: 'Ja, löschen' })) { Store.remove(c, id); closeDlg(); } break; }
     case 'kalender': kalenderDlg(id); break;
+    case 'schaetzen': schaetzDlg(t.dataset.d, id); break;
     case 'nummer': nummerDlg(id ? [id] : [...WAHL]); break;
     case 'liste': listeDlg(id); break;
     case 'listeXlsx': listeAus('xlsx'); break;

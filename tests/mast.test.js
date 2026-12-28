@@ -2,7 +2,7 @@
 /* IM-Rindermast (v1.1): PDF und Mail lesen, Belege erkennen, Abzüge verteilen, Kennzahlen je Tier, Schlachtplan.
    Alle Belege, Ohrmarken und Preise frei erfunden, Aufbau wie die echten. Sollwerte von Hand gerechnet. */
 const { lade } = require('./umgebung.js');
-const DATEIEN = ['mast/config.js', 'gemeinsam/im-basis.js', 'mast/pdf-lesen.js', 'mast/belege.js', 'mast/auswertung.js', 'mast/plan.js', 'mast/liste.js', 'mast/app.js'];
+const DATEIEN = ['mast/config.js', 'gemeinsam/im-basis.js', 'mast/pdf-lesen.js', 'mast/belege.js', 'mast/auswertung.js', 'mast/plan.js', 'mast/liste.js', 'mast/schaetzen.js', 'mast/app.js'];
 const ladeMast = () => { const U = lade(DATEIEN, { dom: true, stumm: true }); Object.assign(U.ctx, { atob, DecompressionStream }); U.run('Store.data = { v: 1, belege: [], waegungen: [], tiere: [], einstellungen: [] }'); return U; };
 const zeilen = t => t.trim().split('\n').map(z => ({ t: z.trim(), w: [] }));
 const KAUF = `Lyssach, 20.01.2026
@@ -179,6 +179,25 @@ pruefe('Schlachtliste: Anzahl je Gruppe, Reihenfolge, ohne Geschlachtete und Pre
   wahr(pdf.startsWith('%PDF-1.4') && pdf.includes('/Count 2 ')); wahr(pdf.includes(hex('120.9000.0003.1'))); wahr(!pdf.includes(hex('0004')));
   // 60 Tiere ohne Unterteilung: 20 + 6 + 6 + 10 + 2 = 44 mm Kopf → 26 Zeilen, weitere Seiten ab 22 mm → je 28 Zeilen = 3 Seiten
   wahr(Buffer.from(U.run(`P.G[1].T = Array.from({ length: 60 }, (_, i) => t(String(1000 + i), '1')); listePdf(listeDaten(P, ['g2'], 'eigen'))`)).toString('latin1').includes('/Count 3 '));
+});
+pruefe('Geschätzte Gewichte: Zunahme, Status, echte Wägung geht vor, löschen, nie im Schätzmodell', () => {
+  const U = ladeMast(), W = (d, tiere) => ({ id: 'W-' + d, datum: d, historie: [], upd: 1, tiere: tiere.map(([om, kg, tzw]) => ({ om, kg, tzw, tax: 'C', gruppe: '1', einst: '2026-06-01', rasse: 'Limousin' })) });
+  // Tier 1 am 21.12. nicht gewogen (offen), Tier 2 schon: 01.09. bis 10.12. = 100 Tage, bis 21.12. = 111 Tage
+  U.ctx.X = [W('2026-09-01', [['x.9.0001.1', 300, 1200], ['x.9.0002.2', 310, 1000]]), W('2026-12-21', [['x.9.0002.2', 421, 1000]])];
+  U.run(`Store.data = { v: 1, belege: [], tiere: [{ id: 'x.9.0001.1', bem: 'Muster', grp: '2', grpAb: '2026-09-01', upd: 1 }], gruppen: [], einstellungen: [], waegungen: JSON.parse(JSON.stringify(X)) }; Store._t = null; var bau = () => tiereBauen(Store.data, Store.cfg(), '2026-12-28'), eins = () => bau().find(t => t.kurz === '0001');`);
+  gleich(U.run(`[eins().status, nichtGewogen(bau(), '2026-12-21').map(t => t.kurz), nichtGewogen(bau(), '2026-09-01').length, nichtGewogen(bau(), '2026-05-01').length]`), ['offen', ['0001'], 0, 0]);
+  ungefaehr(U.run(`erwartet(eins(), '2026-12-10', 1000).kg`), 420); // 300 + 100 × 1.2
+  gleich(U.run(`schaetzungSetzen('2026-12-21', new Map([['x.9.0001.1', 411], ['x.9.0002.2', null]]))`), 1);
+  gleich(U.run(`(({ upd, ...h }) => h)(Store.get('tiere', 'x.9.0001.1'))`), { id: 'x.9.0001.1', bem: 'Muster', grp: '2', grpAb: '2026-09-01', sw: [{ d: '2026-12-21', kg: 411 }] });
+  gleich(U.run(`(t => [t.status, t.l.kg, t.l.sch, t.l.tax, t.gruppe])(eins())`), ['stall', 411, true, 'C', '2']); ungefaehr(U.run(`eins().tzwL`), 1000); ungefaehr(U.run(`eins().kgBis`), 418); // 111 kg in 111 Tagen, +7 Tage
+  gleich(U.run(`[kgText(eins()), schlachtModell(bau(), Store.cfg()).zunahme]`), ['≈ 411 kg', 1000]);
+  // Schätzung kurz nach einer Wägung: Zunahme der Wägung bleibt (4 Tage < 14)
+  U.run(`schaetzungSetzen('2026-12-25', new Map([['x.9.0002.2', 460]]))`); gleich(U.run(`(t => [t.l.kg, t.status])(bau().find(t => t.kurz === '0002'))`), [460, 'stall']); ungefaehr(U.run(`bau().find(t => t.kurz === '0002').tzwL`), 1000);
+  // echte Wägung vom gleichen Tag geht vor
+  U.run(`Store.data.waegungen[1].tiere.push({ om: 'x.9.0001.1', kg: 400, tzw: 900, tax: 'H', gruppe: '1' }); Store._t = null`); gleich(U.run(`(t => [t.l.kg, !!t.l.sch, t.tzwL])(eins())`), [400, false, 900]);
+  U.run(`Store.data.waegungen[1].tiere.pop(); Store._t = null; schaetzungSetzen('2026-12-21', new Map([['x.9.0001.1', null]]))`); gleich(U.run(`[eins().status, Store.get('tiere', 'x.9.0001.1').sw]`), ['offen', []]);
+  // geschlachtet: Schätzung nach dem Schlachttag zählt nicht, Ausbeute aus einer Schätzung wird nicht gerechnet
+  U.run(`Store.put('tiere', { id: 'x.9.0001.1', aArt: 'geschlachtet', aDatum: '2026-12-22', aKg: 240, sw: [{ d: '2026-12-21', kg: 411 }, { d: '2026-12-23', kg: 500 }] }, { silent: true })`); gleich(U.run(`(t => [t.status, t.l.kg, t.ausb])(eins())`), ['geschlachtet', 411, null]);
 });
 pruefe('Tier in neuer Gruppe erscheint nicht mehr bei den freien; Übersicht, Excel und Zusammenführen kennen die Gruppen', () => {
   const U = ladeMast(); daten(U);
