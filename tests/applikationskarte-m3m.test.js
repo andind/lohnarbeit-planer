@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const { ROOT } = require('./umgebung.js');
 const html = fs.readFileSync(path.join(ROOT, 'applikationskarte/index.html'), 'utf8');
 const block = html.match(/\/\* M3M-RECHNEN-ANFANG[\s\S]*?\/\* M3M-RECHNEN-ENDE \*\//)[0];
-const M = vm.runInNewContext(block + ';({ m3Rechnen, m3SonnenHoehe, m3Fenster, M3_STD })');
+const M = vm.runInNewContext(block + ';({ m3Rechnen, m3SonnenHoehe, m3Fenster, m3Kurs, m3Linien, m3Netz, m3Wpml, M3_STD })');
 
 gruppe('IM-Applikationskarten · Flugeinstellungen M3M');
 
@@ -22,4 +22,31 @@ pruefe('Sonne: 28.12. nie über 30° (Mittag 90 − 47.04 − 23.3 = 19.7°), 1.
   const w = M.m3Fenster(Date.UTC(2026, 11, 27, 23), 47.04, 7.38); gleich(w.von, null); wahr(Math.abs(w.max - 19.7) < 0.3, 'max ' + w.max);
   const m = M.m3Fenster(Date.UTC(2027, 1, 28, 23), 47.04, 7.38), h = t => (t - Date.UTC(2027, 1, 28, 23)) / 3600000;
   wahr(Math.abs(h(m.von) - 10.85) < 0.25 && Math.abs(h(m.bis) - 14.55) < 0.25, h(m.von) + ' bis ' + h(m.bis));
+});
+
+// erfundenes Rechteck 300 × 150 m, lange Seite Ost–West
+const N = M.m3Netz(7.4, 47, 90), rechteck = [[0, 0], [300, 0], [300, 150], [0, 150]].map(N.zurueck);
+const route = o => M.m3Wpml(Object.assign({ h: 60, r: 0, q: 70, l: 80, m: 'agl', s: 50, az: 90, zeit: 1, ring: rechteck, flug: rechteck }, o));
+const wert = (x, k) => [...x.matchAll(new RegExp('<wpml:' + k + '>([^<]*)<', 'g'))].map(m => m[1]);
+
+pruefe('Fluglinien: 150 m / 21.5 m = 6 Linien, mittig, hin und her; Kurs entlang der langen Seite', () => {
+  const az = M.m3Kurs(rechteck); wahr(Math.abs(az - 90) <= 1, 'Kurs ' + az);
+  const uw = M.m3Linien(rechteck, 90, M.m3Rechnen(60, 70, 80).abstand).uw; gleich(uw.length, 12);
+  wahr(Math.abs(uw[0][1] + uw[11][1] - 150) < 0.01, 'nicht mittig');
+  gleich(uw.slice(0, 5).map(p => Math.round(p[0])), [0, 300, 300, 0, 0]);
+  wahr(Math.abs(route({}).weg - (6 * 300 + 5 * 21.5)) < 0.5, 'Weg ' + route({}).weg);
+});
+
+pruefe('Routendatei AGL: Echtzeit-Geländefolge, 60 m in Vorlage und Ausführung, M3M RGB+MS, wohlgeformt', () => {
+  const r = route({});
+  gleich([wert(r.vorlage, 'heightMode'), wert(r.vorlage, 'isRealtimeSurfaceFollow'), wert(r.vorlage, 'surfaceRelativeHeight'), wert(r.ablauf, 'executeHeightMode')], [['realTimeFollowSurface'], ['1'], ['60'], ['realTimeFollowSurface']]);
+  gleich([...new Set(wert(r.ablauf, 'executeHeight'))], ['60']); gleich(wert(r.ablauf, 'index').length, 12);
+  gleich([wert(r.vorlage, 'payloadEnumValue'), wert(r.vorlage, 'imageFormat'), wert(r.vorlage, 'takeOffSecurityHeight')], [['68'], ['visable,narrow_band'], ['50']]);
+  gleich(wert(r.ablauf, 'actionActuatorFunc').filter(f => /TimeLapse/.test(f)), ['startTimeLapse', 'stopTimeLapse']);
+  for (const x of [r.vorlage, r.ablauf]) { const st = []; for (const m of x.matchAll(/<(\/?)([A-Za-z:0-9]+)[^>]*>/g)) { if (m[1]) gleich(st.pop(), m[2]); else st.push(m[2]); } gleich(st, []); wahr(!/NaN|undefined|Infinity/.test(x), 'ungültiger Wert'); }
+});
+
+pruefe('Routendatei relativ: keine Geländefolge, nie WGS84- oder Meereshöhen', () => {
+  const r = route({ m: 'rel', h: 25 });
+  gleich([wert(r.vorlage, 'heightMode'), wert(r.vorlage, 'surfaceFollowModeEnable'), wert(r.ablauf, 'executeHeightMode'), [...new Set(wert(r.ablauf, 'executeHeight'))]], [['relativeToStartPoint'], ['0'], ['relativeToStartPoint'], ['25']]);
 });
