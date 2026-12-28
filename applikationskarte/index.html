@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-aOLcsXN33rXdaWQdtI4atTzkFZPEvveh2+yEEREoXa0=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-2Wk92Sad00BgSlN4MAks9aapUKrhF0tNhXbUPLR9+2E=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -162,6 +162,11 @@ dialog h3{font:700 18px var(--display);letter-spacing:.03em;text-transform:upper
 .kbi .n{flex:1;min-width:0;font-size:13px}
 .kbi .n span{display:block;color:var(--muted);font-size:12px}
 .kbi input{width:64px;text-align:right}
+.m3t{border-collapse:collapse;width:100%;font-size:13px}
+.m3t th{text-align:left;font:600 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 0 2px}
+.m3t td{padding:4px 0;border-top:1px solid var(--line);vertical-align:top}
+.m3t td+td{text-align:right;padding-left:10px;font-weight:600;font-variant-numeric:tabular-nums}
+.m3t small{display:block;font-weight:400;color:var(--muted);font-size:12px}
 @media (max-width:760px){
   .app{display:flex;flex-direction:column;height:auto}
   .mapwrap{height:58vh}
@@ -287,6 +292,25 @@ dialog h3{font:700 18px var(--display);letter-spacing:.03em;text-transform:upper
     <button id="bS2Search">Aufnahmen über dem Feld suchen</button>
     <div class="s2list" id="s2List"></div>
     <div class="hint">Sentinel-2 L2A (ESA Copernicus, via AWS Open Data). Wolken, Schatten und Schnee über dem Feld werden pro Pixel ausgeblendet (grau).</div>
+  </section>
+
+  <section id="m3Sec">
+    <h2>Drohne · Flugeinstellungen M3M</h2>
+    <div id="m3Box" style="display:flex;flex-direction:column;gap:10px">
+      <div class="seg" id="m3Zweck" style="grid-template-columns:1fr 1fr"><button data-z="duengung">Düngung / Biomasse</button><button data-z="unkraut">Unkraut</button></div>
+      <div class="grid2">
+        <label class="f">Flughöhe über Boden (m)<input id="m3H" type="number" min="12" max="120" step="1"></label>
+        <label class="f">Rand (m)<input id="m3R" type="number" min="0" max="100" step="1"></label>
+        <label class="f">Überlappung seitlich (%)<input id="m3Q" type="number" min="10" max="90" step="1"></label>
+        <label class="f">Überlappung nach vorne (%)<input id="m3L" type="number" min="10" max="90" step="1"></label>
+      </div>
+      <table class="m3t"><tbody id="m3Tab"></tbody></table>
+      <div class="status" id="m3Feld"></div>
+      <div class="status" id="m3Sonne"></div>
+      <div class="row"><button id="bM3Std" class="ghost">Vorgaben wiederherstellen</button></div>
+      <div class="hint"><b>Vor dem Flug:</b> höchstens 120 m über Boden. Mit Ausweis A1/A3 (Unterkategorie A3): 150 m Abstand zu Wohn-, Gewerbe-, Industrie- und Erholungsgebieten und zu unbeteiligten Personen mindestens die Flughöhe, nie unter 30 m (BAZL). Flugverbotszonen auf der Drohnenkarte prüfen. Bäume, Masten und Leitungen von Auge kontrollieren.</div>
+      <div class="hint">Reihenfolge wie in DJI Pilot 2 (Flugroute › Kartierung). Auflösung nach DJI: Höhe ÷ 21.7 (Multispektral) bzw. ÷ 37.2 (RGB) in cm. Die Werte werden nicht an die Drohne übertragen, sondern dort von Hand eingestellt.</div>
+    </div>
   </section>
 
   <section>
@@ -483,7 +507,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="lib/proj4.js"></script>
 <script>
 "use strict";
-const VERSION = "1.40";
+const VERSION = "1.41";
 { const v = document.getElementById("apVer"); if (v) v.textContent = "v" + VERSION + " · by Andreas Indermühle"; } // v1.40: Version in der Titelleiste aus VERSION (stand fest auf v1.35)
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
@@ -672,9 +696,10 @@ function compute(){
 }
 
 /* ---------- Darstellung ---------- */
-let lastCalc = null;
+let lastCalc = null, m3Bereit = false;   // m3Bereit: Flugeinstellungen aufgebaut (m3Init am Schluss)
 function render(){
   const c = compute(); lastCalc = c;
+  if (m3Bereit) m3FeldUI();
   const rates = [S.grundrate, ...S.zones.map(z=>z.rate)];
   const lo = Math.min(...rates), hi = Math.max(...rates);
 
@@ -1898,6 +1923,93 @@ function s2Init(){
 s2Init();
 zrInit();
 
+/* ---------- v1.41: Flugeinstellungen DJI Mavic 3M (Anzeige für DJI Pilot 2, keine Übertragung) ---------- */
+/* M3M-RECHNEN-ANFANG (tests/applikationskarte-m3m.test.js liest diesen Block) */
+const M3_STD = { duengung:{ h:80, r:10, q:70, l:80 }, unkraut:{ h:25, r:5, q:70, l:80 } };
+// Auflösung nach DJI (H/21.7 bzw. H/37.2 cm); Multispektralbild 2592 × 1944 Pixel, bei RGB+MS ein Bild alle 2 s
+function m3Rechnen(h, q, l){
+  const ms = h/21.7, rgb = h/37.2, abstand = ms/100*2592*(1-q/100), bild = ms/100*1944*(1-l/100);
+  return { ms, rgb, abstand, bild, v: Math.min(15, Math.floor(bild/2*10 + 1e-9)/10) };
+}
+// Sonnenhöhe in Grad (Näherung, auf etwa 0.1° genau)
+function m3SonnenHoehe(t, lat, lon){
+  const r = Math.PI/180, d = t/86400000 + 2440587.5 - 2451545;
+  const g = (357.529 + 0.98560028*d)*r, L = (280.459 + 0.98564736*d + 1.915*Math.sin(g) + 0.02*Math.sin(2*g))*r, e = 23.439*r;
+  const ra = Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L)), dek = Math.asin(Math.sin(e)*Math.sin(L));
+  const H = (280.46062 + 360.98564737*d + lon)*r - ra;
+  return Math.asin(Math.sin(lat*r)*Math.sin(dek) + Math.cos(lat*r)*Math.cos(dek)*Math.cos(H))/r;
+}
+// Zeitfenster eines Tages (Beginn t0) mit Sonne ab 30°, in Schritten von 5 Minuten
+function m3Fenster(t0, lat, lon){
+  let von = null, bis = null, max = -90;
+  for (let i=0; i<288; i++){ const t = t0 + i*300000, h = m3SonnenHoehe(t, lat, lon); if (h>max) max = h; if (h>=30){ if (von===null) von = t; bis = t; } }
+  return { von, bis, max };
+}
+/* M3M-RECHNEN-ENDE */
+const LS_M3 = "appkarte.m3m";
+let m3 = Object.assign({ zweck:"duengung", duengung:{}, unkraut:{} }, lsGet(LS_M3) || {});
+if (!M3_STD[m3.zweck]) m3.zweck = "duengung";
+function m3Werte(){ return Object.assign({}, M3_STD[m3.zweck], m3[m3.zweck]); }
+const M3_INP = { m3H:["h",12,120], m3R:["r",0,100], m3Q:["q",10,90], m3L:["l",10,90] };
+function m3UI(){
+  const w = m3Werte(), c = m3Rechnen(w.h, w.q, w.l), tief = w.h<80;
+  document.querySelectorAll("#m3Zweck button").forEach(b => b.classList.toggle("on", b.dataset.z===m3.zweck));
+  Object.entries(M3_INP).forEach(([id,[k]]) => { $(id).value = w[k]; });
+  const zeilen = [
+    ["Route"],
+    ["Kamera", "M3M · RGB+MS"],
+    ["Erfassung", "Ortho Collection"],
+    ["Ortho GSD", `${fmt(c.ms,2)} cm`, `ergibt sich aus der Höhe · RGB ${fmt(c.rgb,2)} cm`],
+    ["Höhenmodus", tief ? "AGL oder relativ" : "AGL", tief ? "Unter 80 m: AGL nur, wenn der Regler die Höhe zulässt. Sonst «Relativ zum Startpunkt», nur auf ebenem Feld" : ""],
+    ["In Echtzeit folgen", tief ? "EIN bei AGL" : "EIN", "keine DSM-Datei nötig"],
+    [tief ? "Flughöhe" : "Terrain-Follow-Flughöhe", `${fmt(w.h,0)} m`],
+    ["Höhenlagenoptimierung", "AUS"],
+    ["Sichere Startflughöhe", "50 m", "höher als alle Bäume, Masten und Gebäude in der Nähe"],
+    ["Geschwindigkeit", `${fmt(c.v,1)} m/s`, "Regler ganz nach rechts, Pilot 2 begrenzt selbst"],
+    ["Kurswinkel", "längste Feldseite", "Vorschlag von Pilot 2 übernehmen"],
+    ["Aktion beenden", "Rückkehrfunktion", "Rückkehrhöhe über alle Hindernisse stellen"],
+    ["Erweiterte Einstellungen"],
+    ["Seitliche Überlappungsrate", `${fmt(w.q,0)} %`],
+    ["Überlappungsrate nach vorne", `${fmt(w.l,0)} %`],
+    ["Rand", `${fmt(w.r,0)} m`, "0 m, wenn Bahn, Strasse oder Häuser angrenzen"],
+    ["Fotomodus", "Zeitgesteuerte Intervallaufnahme"],
+    ["Benutzerdefinierter Kamerawinkel", "AUS", "Kamera schaut senkrecht nach unten"],
+    ["Startgeschwindigkeit", "10 m/s", "Flug bis zum ersten Punkt der Route"],
+    ["Kamera und RTK"],
+    ["Verzerrungskorrektur (Dewarping)", "AUS"],
+    ["Weissabgleich RGB", "sonnig (fest)"],
+    ["RTK", "FIX vor dem Start"]
+  ];
+  $("m3Tab").innerHTML = zeilen.map(z => z.length===1 ? `<tr><th colspan="2">${z[0]}</th></tr>` : `<tr><td>${z[0]}${z[2] ? `<small>${z[2]}</small>` : ""}</td><td>${z[1]}</td></tr>`).join("");
+  m3FeldUI();
+}
+function m3FeldUI(){
+  const w = m3Werte(), c = m3Rechnen(w.h, w.q, w.l);
+  let lat = 47.04, lon = 7.38;
+  if (S.field){
+    const f = feat(S.field), a = turf.area((w.r>0 && safe(() => turf.buffer(f, w.r/1000, { units:"kilometers" }))) || f), p = turf.centroid(f).geometry.coordinates;
+    lon = p[0]; lat = p[1];
+    const weg = a/c.abstand;
+    $("m3Feld").innerHTML = `Für dieses Feld grob geschätzt: <b>${fmt(Math.ceil(weg/c.bild),0)}</b> Auslösungen (je 1 RGB- und 4 Multispektralbilder), <b>${fmt(Math.max(1, Math.ceil(weg/c.v/60)),0)} min</b> auf den Fluglinien, ohne Start, Wenden und Rückflug. Linienabstand ${fmt(c.abstand,0)} m.`;
+  } else $("m3Feld").textContent = `Linienabstand ${fmt(c.abstand,0)} m. Mit einer Feldgrenze werden Bilder und Flugzeit geschätzt.`;
+  const d = new Date(), s = m3Fenster(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), lat, lon), uhr = t => new Date(t).toLocaleTimeString("de-CH", { hour:"2-digit", minute:"2-digit" });
+  $("m3Sonne").innerHTML = s.von===null ? `<span class="warn">Sonne heute zu tief:</span> höchstens ${fmt(s.max,0)}°, DJI empfiehlt für Multispektral mindestens 30°.` : `Sonne heute über 30°: <b>${uhr(s.von)}–${uhr(s.bis)}</b> (Empfehlung DJI für Multispektral).`;
+}
+function m3Init(){
+  const merken = () => { lsSet(LS_M3, m3); m3UI(); };
+  document.querySelectorAll("#m3Zweck button").forEach(b => b.addEventListener("click", () => { m3.zweck = b.dataset.z; merken(); }));
+  Object.entries(M3_INP).forEach(([id,[k,min,max]]) => $(id).addEventListener("change", e => {
+    const v = parseFloat(String(e.target.value).replace(",","."));
+    if (!isNaN(v)){
+      if (k==="h" && v>120) toast("Höchstens 120 m über Boden sind in der offenen Kategorie erlaubt.");
+      m3[m3.zweck] = Object.assign({}, m3[m3.zweck], { [k]:Math.min(max, Math.max(min, Math.round(v))) });
+    }
+    merken();
+  }));
+  $("bM3Std").addEventListener("click", () => { m3[m3.zweck] = {}; merken(); });
+  m3Bereit = true; m3UI();
+}
+
 /* ---------- Drohne: Orthophoto (GeoTIFF aus WebODM) ---------- */
 const OR_DEFS = {
   2056:"+proj=somerc +lat_0=46.9524055555556 +lon_0=7.43958333333333 +k_0=1 +x_0=2600000 +y_0=1200000 +ellps=bessel +towgs84=674.374,15.056,405.346,0,0,0,0 +units=m +no_defs",
@@ -2309,7 +2421,7 @@ document.querySelectorAll("aside section").forEach(sec => {
   if (!key) return;
   h.setAttribute("role","button"); h.tabIndex = 0;
   const set = c => { sec.classList.toggle("collapsed", c); h.setAttribute("aria-expanded", String(!c)); };
-  set(!!colState[key]);
+  set(key in colState ? !!colState[key] : key==="m3Sec");   // Flugeinstellungen (lang) zuerst eingeklappt
   const flip = () => { const c = !sec.classList.contains("collapsed"); set(c); colState[key] = c; try { localStorage.setItem(LS_COL, JSON.stringify(colState)); } catch(e){} };
   h.addEventListener("click", e => { if (e.target.closest("button,input,select,a,label")) return; flip(); });
   h.addEventListener("keydown", e => { if ((e.key==="Enter" || e.key===" ") && e.target===h){ e.preventDefault(); flip(); } });
@@ -3003,6 +3115,7 @@ $("bToRx").addEventListener("click", () => { endDraw(); stopEdit(); S.modus = "r
 if (draft && (draft.field || (draft.zones && draft.zones.length) || draft.feld)) loadState(draft, false);
 else { syncForm(); applyModus(); render(); }
 savedSigInit(); fileNameUI();
+m3Init();
 </script>
 </body>
 </html>

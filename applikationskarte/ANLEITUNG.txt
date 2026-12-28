@@ -1,4 +1,4 @@
-IM-Applikationskarten v1.40 als App – by Andreas Indermühle
+IM-Applikationskarten v1.41 als App – by Andreas Indermühle
 =======================================================
 
 Eine Webseite lässt sich nur als App installieren, wenn sie über https aus dem
@@ -43,6 +43,14 @@ Flächen aus der Tablet-App IM-Vermessung (ab v1.36)
      landen in Dropbox › vermessung.json. Abschnitt Feldgrenze › «Aus IM-Vermessung» zeigt sie an
      (neueste zuerst, übernommene mit ✓). Fläche wählen → wird als Feldgrenze geladen → Kunde und
      Feld wählen → «In MyJohnDeere speichern …».
+
+Flugeinstellungen für die DJI Mavic 3M (ab v1.41)
+   - Abschnitt «Drohne · Flugeinstellungen M3M» (Titel anklicken): alle Werte in der Reihenfolge von
+     DJI Pilot 2, für Düngung/Biomasse (80 m) oder Unkraut (25 m). Flughöhe, Überlappung und Rand
+     lassen sich ändern und werden auf dem Gerät gemerkt; Auflösung und Tempo werden berechnet.
+   - Mit geladener Feldgrenze: geschätzte Anzahl Auslösungen und Flugzeit, dazu das heutige
+     Zeitfenster mit Sonne über 30°.
+   - Die Werte werden nicht an die Drohne übertragen, sondern in Pilot 2 von Hand eingestellt.
 
 Datensicherung (ab NAS-Dienst jd-sync Version 69)
    - Die gespeicherten Karten (Dropbox /applikationskarten.json) sichert der NAS-Dienst täglich
