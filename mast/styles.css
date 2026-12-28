@@ -215,4 +215,4 @@ main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction
 .alt summary { cursor: pointer; color: var(--muted); padding: 8px 2px; }
 #gWahl .dscroll { max-height: 46dvh; }
 @media (max-width: 699px) { .gfeld { grid-template-columns: 1fr; gap: 0; } .plan .nr0 { padding-left: 0 !important; } .plan .panel { padding: 10px; } .plan .dtab td, .plan .dtab th { padding-left: 4px; padding-right: 4px; } .plan .dtab td.cb, .plan .dtab th.cb { width: 28px; } }
-@media (min-width: 1000px) and (max-width: 1399px) { .plan .hm { display: none; } }
+@media (min-width: 1000px) and (max-width: 1399px) { .plan .hm { display: none; } .plan .dtab td, .plan .dtab th { padding-left: 4px; padding-right: 4px; } .plan .dtab td.cb, .plan .dtab th.cb { width: 28px; } .plan .dtab .nr0 { padding-left: 0; } }
