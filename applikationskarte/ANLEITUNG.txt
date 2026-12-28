@@ -1,4 +1,4 @@
-IM-Applikationskarten v1.44 als App – by Andreas Indermühle
+IM-Applikationskarten v1.45 als App – by Andreas Indermühle
 =======================================================
 
 Eine Webseite lässt sich nur als App installieren, wenn sie über https aus dem

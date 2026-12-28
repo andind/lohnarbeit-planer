@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-vT+EjW8SHtCvLTPxUajihTWWrD2rhJG7A+5nw4egzEU=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-uqAqvDWYu0WsLvI3w0K0WPTyRIflLkXJTYyGqyx8aBs=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -509,10 +509,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="lib/jszip.min.js"></script>
 <script src="lib/geotiff.js"></script>
 <script src="lib/proj4.js"></script>
-<script src="../gemeinsam/flugroute.js?v=1"></script>
+<script src="../gemeinsam/flugroute.js?v=2"></script>
 <script>
 "use strict";
-const VERSION = "1.44";
+const VERSION = "1.45";
 { const v = document.getElementById("apVer"); if (v) v.textContent = "v" + VERSION + " · by Andreas Indermühle"; } // v1.40: Version in der Titelleiste aus VERSION (stand fest auf v1.35)
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };

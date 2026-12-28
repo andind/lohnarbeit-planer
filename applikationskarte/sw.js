@@ -1,11 +1,11 @@
 /* IM-Applikationskarten – Service Worker v1.37
    Programm und Bibliotheken werden für den Offline-Start zwischengespeichert.
    Karten, Parzellen, Satelliten- und AV-Daten kommen immer frisch aus dem Netz. */
-const CACHE = "appkarte-v1.44";
+const CACHE = "appkarte-v1.45";
 const APP = ["./", "./index.html", "./manifest.webmanifest", "./config.js", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 const LIBS = [ // seit v1.37 lokal (vorher unpkg.com) – siehe lib/LIZENZEN.txt
   "./lib/leaflet.css", "./lib/leaflet.js", "./lib/leaflet-geoman.css", "./lib/leaflet-geoman.min.js", "./lib/turf.min.js",
-  "./lib/shp.min.js", "./lib/jszip.min.js", "./lib/geotiff.js", "./lib/proj4.js", "../gemeinsam/flugroute.js?v=1",
+  "./lib/shp.min.js", "./lib/jszip.min.js", "./lib/geotiff.js", "./lib/proj4.js", "../gemeinsam/flugroute.js?v=2",
   "./lib/images/layers.png", "./lib/images/layers-2x.png", "./lib/images/marker-icon.png", "./lib/images/marker-icon-2x.png", "./lib/images/marker-shadow.png",
   "../gemeinsam/schriften/schriften.css", "../gemeinsam/schriften/barlow-latin-400-normal.woff2", "../gemeinsam/schriften/barlow-latin-500-normal.woff2",
   "../gemeinsam/schriften/barlow-latin-600-normal.woff2", "../gemeinsam/schriften/barlow-condensed-latin-500-normal.woff2",

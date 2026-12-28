@@ -1,15 +1,17 @@
 /* IM-Programme – Flugrouten für die DJI Mavic 3M (gemeinsam für IM-Applikationskarten ab v1.44 und IM-Flugplan ab v1.0)
    Bis v1.43 stand diese Berechnung in applikationskarte/index.html. Seither nur noch hier, damit beide Programme die gleiche Route liefern.
-   Eingebunden als <script src="../gemeinsam/flugroute.js?v=1"> nach turf.min.js und jszip.min.js (applikationskarte/lib/).
+   Eingebunden als <script src="../gemeinsam/flugroute.js?v=2"> nach turf.min.js und jszip.min.js (applikationskarte/lib/).
    Bei Änderungen: FLUGROUTE erhöhen, ?v= in beiden index.html und beiden sw.js anpassen, VERSION und CACHE beider Programme erhöhen.
    Setzt nur turf und JSZip voraus (kein im-basis.js), alle Namen beginnen mit m3. */
 "use strict";
-const FLUGROUTE = "1";
-const M3_STD = { duengung:{ h:80, r:10, q:70, l:80, m:"agl", s:50, k:"" }, unkraut:{ h:25, r:5, q:70, l:80, m:"rel", s:50, k:"" } };
-// Auflösung nach DJI (H/21.7 bzw. H/37.2 cm); Multispektralbild 2592 × 1944 Pixel, bei RGB+MS ein Bild alle 2 s
-function m3Rechnen(h, q, l){
-  const ms = h/21.7, rgb = h/37.2, abstand = ms/100*2592*(1-q/100), bild = ms/100*1944*(1-l/100);
-  return { ms, rgb, abstand, bild, v: Math.min(15, Math.floor(bild/2*10 + 1e-9)/10) };
+const FLUGROUTE = "2";
+// h Höhe, r Rand, q/l Überlappung quer/längs, p Geschwindigkeit in % der höchstmöglichen, m Höhenmodus, s Startflughöhe, k Kurs
+const M3_STD = { duengung:{ h:80, r:10, q:70, l:80, p:100, m:"agl", s:50, k:"" }, unkraut:{ h:25, r:5, q:70, l:80, p:100, m:"rel", s:50, k:"" } };
+// Auflösung nach DJI (H/21.7 bzw. H/37.2 cm); Multispektralbild 2592 × 1944 Pixel, bei RGB+MS ein Bild alle 2 s.
+// vmax = höchste Geschwindigkeit, bei der die Überlappung stimmt; v = davon p Prozent (langsamer = gleiche Bildabstände, längerer Takt)
+function m3Rechnen(h, q, l, p = 100){
+  const ms = h/21.7, rgb = h/37.2, abstand = ms/100*2592*(1-q/100), bild = ms/100*1944*(1-l/100), genau = Math.min(15, bild/2), ab = x => Math.floor(x*10 + 1e-9)/10;
+  return { ms, rgb, abstand, bild, vmax: ab(genau), v: ab(genau*(p/100)), vGenau: genau*(p/100) };
 }
 // Sonnenhöhe in Grad (Näherung, auf etwa 0.1° genau)
 function m3SonnenHoehe(t, lat, lon){
@@ -64,7 +66,7 @@ function m3Einruecken(xml){
 }
 // Routendatei (DJI WPML 1.0.6) nach dem Muster eines M3M-Exports aus Pilot 2: Vorlage (template.kml) und Ausführung (waylines.wpml)
 function m3Wpml(o){
-  const t = (k, v) => `<wpml:${k}>${v}</wpml:${k}>`, c = m3Rechnen(o.h, o.q, o.l), v = Math.min(15, c.bild/2), takt = c.bild/v, agl = o.m==="agl";
+  const t = (k, v) => `<wpml:${k}>${v}</wpml:${k}>`, c = m3Rechnen(o.h, o.q, o.l, o.p), v = c.vGenau, takt = c.bild/v, agl = o.m==="agl";
   const kopf = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/1.0.6">\n<Document>\n';
   const mission = t("missionConfig", t("flyToWaylineMode","safely") + t("finishAction","goHome") + t("exitOnRCLost","executeLostAction") + t("executeRCLostAction","goBack") + t("takeOffSecurityHeight",o.s) + t("globalTransitionalSpeed",10)
     + t("droneInfo", t("droneEnumValue",77) + t("droneSubEnumValue",0)) + t("waylineAvoidLimitAreaMode",0) + t("payloadInfo", t("payloadEnumValue",68) + t("payloadSubEnumValue",3) + t("payloadPositionIndex",0))) + "\n";

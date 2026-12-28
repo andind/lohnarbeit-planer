@@ -4,7 +4,7 @@
    Liest nur: /jd-sync.json und /jd-feldgrenzen.json aus der Dropbox (schreibt der NAS-Dienst jd-sync).
    Eigene Angaben (Werte, zuletzt benutzte Gebiete) bleiben auf dem Gerät: localStorage fp_*, Felder in IndexedDB im-flugplan.
    Berechnung der Route: gemeinsam/flugroute.js (gleich wie IM-Applikationskarten). */
-const APP_VERSION = '1.2', APP_STAND = '28.12.2026';
+const APP_VERSION = '1.3', APP_STAND = '28.12.2026';
 const CFG = window.APP_CONFIG || {};
 const lsJson = k => { try { return JSON.parse(ls(k) || 'null'); } catch { return null; } };
 const fmtN = (n, d = 0) => Number(n).toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -199,7 +199,7 @@ const FeldDlg = {
 };
 
 /* ---------- Programm ---------- */
-const WERTE = [['h', 'Flughöhe (m)', 12, 120, 5], ['q', 'Überlappung seitlich (%)', 10, 90, 5], ['l', 'Überlappung nach vorne (%)', 10, 90, 5], ['r', 'Rand (m)', 0, 100, 5], ['s', 'Sichere Startflughöhe (m)', 5, 120, 5], ['k', 'Kurswinkel (°)', 0, 359, 5]];
+const WERTE = [['h', 'Flughöhe (m)', 12, 120, 5], ['q', 'Überlappung seitlich (%)', 10, 90, 5], ['l', 'Überlappung nach vorne (%)', 10, 90, 5], ['p', 'Geschwindigkeit (% der höchsten)', 30, 100, 10], ['r', 'Rand (m)', 0, 100, 5], ['s', 'Sichere Startflughöhe (m)', 5, 120, 5], ['k', 'Kurswinkel (°)', 0, 359, 5]];
 const App = {
   feld: null, letzte: [], rs: [], E: { zweck: 'duengung', duengung: {}, unkraut: {} },
   w() { return Object.assign({}, M3_STD[this.E.zweck], this.E[this.E.zweck]); },
@@ -218,7 +218,7 @@ const App = {
     if (g && JSON.stringify(geometrie(g.geo)) !== JSON.stringify(f.geo)) { this.setFeld(this.ausGrenze(f, g)); toast('Die Feldgrenze wurde in MyJohnDeere geändert und ist hier nachgeführt.'); } else this.neu();
   },
   neu(einpassen) {
-    const f = this.feld, w = this.w(), c = m3Rechnen(w.h, w.q, w.l), fehler = m3Fehler(w);
+    const f = this.feld, w = this.w(), c = m3Rechnen(w.h, w.q, w.l, w.p), fehler = m3Fehler(w);
     try { this.rs = f ? m3GebietRouten(f.geo, w, Date.now()) : []; } catch (e) { console.warn(e); this.rs = []; }
     const ok = this.rs.length > 0 && this.rs.every(r => r.linien.length >= 2);
     if (!Zeichnen.aktiv) { Karte.zeigen(f && f.geo, einpassen); Karte.routen(ok ? this.rs : []); }
@@ -226,7 +226,7 @@ const App = {
     const G = f && f.fid ? Daten.grenzen(f.fid) : []; $('#grzRow').hidden = G.length < 2;
     $('#sGrz').innerHTML = G.map((g, i) => `<option value="${i}"${(g.id || g.name || '') === f.gid ? ' selected' : ''}>${esc(g.name || 'Grenze')}${g.ha != null ? ' · ' + fmtN(g.ha, 2) + ' ha' : ''}${g.aktiv ? ' · aktiv' : ''}</option>`).join('');
     $$('#zweck button').forEach(b => { b.classList.toggle('on', b.dataset.z === this.E.zweck); b.setAttribute('aria-pressed', String(b.dataset.z === this.E.zweck)); });
-    $('#kurz').innerHTML = `<b>${w.h} m</b> ${w.m === 'agl' ? 'über Boden (AGL)' : 'über Startpunkt'}, Überlappung ${w.q}/${w.l}\u00a0%, Rand ${w.r}\u00a0m`;
+    $('#kurz').innerHTML = `<b>${w.h} m</b> ${w.m === 'agl' ? 'über Boden (AGL)' : 'über Startpunkt'}, Überlappung ${w.q}/${w.l}\u00a0%, Rand ${w.r}\u00a0m, Tempo ${w.p}\u00a0% = ${fmtN(c.v, 1)}\u00a0m/s`;
     WERTE.forEach(([k]) => { $('#w_' + k).value = w[k]; }); $('#sModus').value = w.m;
     $('#hinwModus').hidden = !fehler && w.m === 'agl'; $('#hinwModus').textContent = fehler || 'Nur auf ebenem Feld, Start auf gleicher Höhe wie das Feld. Der Drohne fehlt so die Geländefolge.';
     this.kontrolle(f, c, ok); $('#bSpeichern').disabled = !ok || !!fehler;
@@ -238,7 +238,7 @@ const App = {
       const weg = this.rs.reduce((x, r) => x + r.weg, 0), min = Math.max(1, Math.ceil(weg / c.v / 60)); [lon, lat] = turf.centroid(f.geo).geometry.coordinates;
       $('#fussTxt').textContent = `Rund ${fmtN(min)} min Flugzeit · ${fmtN(Math.ceil(weg / c.bild))} Auslösungen`;
       h = `<dl class="zahlen"><div><dt>Flugzeit</dt><dd>${fmtN(min)} min</dd></div><div><dt>Auslösungen</dt><dd>${fmtN(Math.ceil(weg / c.bild))}</dd></div><div><dt>Tempo</dt><dd>${fmtN(c.v, 1)} m/s</dd></div></dl>
-        <p class="klein">Geschätzt, ohne Start und Rückflug. Auflösung <b>${fmtN(c.ms, 1)} cm</b> Multispektral, <b>${fmtN(c.rgb, 1)} cm</b> RGB. Linienabstand ${fmtN(c.abstand)} m.</p>
+        <p class="klein">Geschätzt, ohne Start und Rückflug. Auflösung <b>${fmtN(c.ms, 1)} cm</b> Multispektral, <b>${fmtN(c.rgb, 1)} cm</b> RGB. Linienabstand ${fmtN(c.abstand)} m. Höchste Geschwindigkeit bei dieser Höhe und Überlappung: ${fmtN(c.vmax, 1)} m/s.</p>
         ${min > 30 ? '<p class="hinw" style="margin-top:8px">Über 30 Minuten: Akkuwechsel einplanen.</p>' : ''}${this.rs.length > 1 ? `<p class="hinw" style="margin-top:8px">${this.rs.length} Teilflächen geben ${this.rs.length} Dateien.</p>` : ''}`;
     }
     const d = new Date(), s = m3Fenster(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), lat, lon), uhr = t => new Date(t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });

@@ -17,6 +17,16 @@ pruefe('Vorgabe Düngung 80 m: 3.69 cm, RGB 2.15 cm, 7.1 m/s, Linienabstand 28.7
   gleich([s.h, r.ms.toFixed(2), r.rgb.toFixed(2), r.v, r.abstand.toFixed(1)], [80, '3.69', '2.15', 7.1, '28.7']);
 });
 
+pruefe('Geschwindigkeit 80 % bei 80 m: höchstens 7.1, davon 5.7 m/s; Datei mit 5.734 m/s, Takt 2.5 s, gleicher Bildabstand (14.34 m)', () => {
+  // von Hand: 80/21.7 = 3.6866 cm × 1944 × 20 % = 14.334 m; / 2 s = 7.167 m/s; × 80 % = 5.734 m/s; 14.334 / 5.734 = 2.5 s
+  const r = M.m3Rechnen(80, 70, 80, 80); gleich([r.vmax, r.v], [7.1, 5.7]);
+  const a = route({ h: 80, p: 80 }), b = route({ h: 80, p: 100 }), z = (x, k) => +wert(x, k)[0];
+  for (const x of [z(a.vorlage, 'autoFlightSpeed'), z(a.ablauf, 'autoFlightSpeed'), z(a.ablauf, 'waypointSpeed')]) wahr(Math.abs(x - 5.734) < 0.001, 'Tempo ' + x);
+  wahr(Math.abs(z(a.ablauf, 'minShootInterval') - 2.5) < 1e-6 && Math.abs(z(b.ablauf, 'minShootInterval') - 2) < 1e-6, 'Takt');
+  gleich(a.linien, b.linien); wahr(Math.abs(z(a.ablauf, 'duration') / z(b.ablauf, 'duration') - 1.25) < 1e-6, 'Flugzeit');
+  gleich(route({ h: 80 }).ablauf, b.ablauf);
+});
+
 pruefe('Sonne: 28.12. nie über 30° (Mittag 90 − 47.04 − 23.3 = 19.7°), 1.3. rund 10.50 bis 14.30 Uhr', () => {
   const w = M.m3Fenster(Date.UTC(2026, 11, 27, 23), 47.04, 7.38); gleich(w.von, null); wahr(Math.abs(w.max - 19.7) < 0.3, 'max ' + w.max);
   const m = M.m3Fenster(Date.UTC(2027, 1, 28, 23), 47.04, 7.38), h = t => (t - Date.UTC(2027, 1, 28, 23)) / 3600000;
