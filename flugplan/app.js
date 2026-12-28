@@ -200,9 +200,10 @@ const FeldDlg = {
 
 /* ---------- Programm ---------- */
 const WERTE = [['h', 'Flughöhe (m)', 12, 120, 5], ['q', 'Überlappung seitlich (%)', 10, 90, 5], ['l', 'Überlappung nach vorne (%)', 10, 90, 5], ['p', 'Geschwindigkeit (% der höchsten)', 30, 100, 10], ['r', 'Rand (m)', 0, 100, 5], ['s', 'Sichere Startflughöhe (m)', 5, 120, 5], ['k', 'Kurswinkel (°)', 0, 359, 5]];
+const TEMPO_STD = 80; // Geschwindigkeit in % der höchsten, Entscheid 28.12.2026 (M3_STD bleibt bei 100, IM-Applikationskarten unverändert)
 const App = {
   feld: null, letzte: [], rs: [], E: { zweck: 'duengung', duengung: {}, unkraut: {} },
-  w() { return Object.assign({}, M3_STD[this.E.zweck], this.E[this.E.zweck]); },
+  w() { return Object.assign({}, M3_STD[this.E.zweck], { p: TEMPO_STD }, this.E[this.E.zweck]); },
   setWert(k, v) { this.E[this.E.zweck] = Object.assign({}, this.E[this.E.zweck], { [k]: v }); this.merken(); },
   merken() { ls('fp_werte', JSON.stringify(this.E)); this.neu(); },
   ausGrenze(f, g) { return { id: f.fid, fid: f.fid, name: f.name, kunde: f.kunde, ha: g.ha ?? f.ha, gid: g.id || g.name || '', geo: geometrie(g.geo) }; },
