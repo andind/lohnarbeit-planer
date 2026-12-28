@@ -40,7 +40,7 @@ a { color: var(--accent); }
 @keyframes pulse { 50% { opacity: .3; } }
 
 /* ---------- Navigation ---------- */
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; padding: 8px 2px 6px; font-size: 11px; color: var(--muted); cursor: pointer; min-height: 56px; }
 .tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabs button.on { color: var(--accent); font-weight: 600; }
@@ -202,3 +202,17 @@ main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction
 .lauf h3, .db h3 { margin: 0 0 6px; font-size: 14px; } .lauf dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 0; } .lauf dt { color: var(--muted); } .lauf dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .lauf .sum { font-weight: 700; color: var(--text); border-top: 1px solid var(--line); padding-top: 3px; }
 @media (max-width: 699px) { .hm { display: none; } #toolbar h1 { font-size: 20px; flex-basis: 100%; } .filters .search { flex-basis: 100%; } .tabs button { font-size: 10px; } }
+/* Schlachtplan */
+.gkopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; } .gkopf h2 { margin: 0 auto 0 0; } .gkopf small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.plan .dtab th { position: static; } .plan .dtab td { vertical-align: middle; } .plan .panel { padding: 14px; }
+.griff { border: 0; background: none; color: var(--muted); cursor: grab; font-size: 20px; line-height: 1; padding: 8px 6px; margin: -4px 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.griff:hover { color: var(--accent); }
+.dtab .leer td { color: var(--muted); text-align: center; padding: 18px 8px; }
+.dtab tr.vor td { box-shadow: inset 0 3px 0 var(--accent); } .dtab tr.nach td { box-shadow: inset 0 -3px 0 var(--accent); }
+.zugbild { position: fixed; z-index: 80; pointer-events: none; background: var(--accent); color: var(--accent-ink); font-weight: 600; border-radius: 10px; padding: 8px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+.ziehtTier, .ziehtTier * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.wahl { position: sticky; bottom: 0; border: 1px solid var(--accent); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--accent-soft); border-radius: var(--radius); padding: 8px 12px; } .wahl .input { width: auto; min-height: 38px; padding: 5px 10px; }
+.alt summary { cursor: pointer; color: var(--muted); padding: 8px 2px; }
+#gWahl .dscroll { max-height: 46dvh; }
+@media (max-width: 699px) { .gfeld { grid-template-columns: 1fr; gap: 0; } .plan .nr0 { padding-left: 0 !important; } .plan .panel { padding: 10px; } .plan .dtab td, .plan .dtab th { padding-left: 4px; padding-right: 4px; } .plan .dtab td.cb, .plan .dtab th.cb { width: 28px; } }
+@media (min-width: 1000px) and (max-width: 1399px) { .plan .hm { display: none; } }

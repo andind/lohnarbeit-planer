@@ -1,4 +1,4 @@
-# IM-Rindermast – Anleitung (v1.0, 23.12.2026)
+# IM-Rindermast – Anleitung (v1.1, 28.12.2026)
 
 Wertet die Rindviehmast aus den Mails von Anicom (Zukauf, Schlachtung) und Granovit (Wägungen) aus.
 Adresse: `…/lohnarbeit-planer/mast/` oder über die Startseite IM-Programme. Daten: Dropbox `/mast.json`.
@@ -6,10 +6,15 @@ Adresse: `…/lohnarbeit-planer/mast/` oder über die Startseite IM-Programme. D
 1. **Belege** – Mails (`.msg`, `.eml`) oder die PDF ins Fenster ziehen, auch viele auf einmal. Jeder Beleg zählt nur einmal. Stimmt etwas nicht mit dem Total auf dem Beleg überein, erscheint «prüfen».
 2. **Übersicht** – Kennzahlen, was zu tun ist (Tiere anmelden, Verbleib offen, Einkauf fehlt) und Diagramme.
 3. **Im Stall** – alle Tiere mit Gewicht, Zunahme und Schlachtprognose. Spaltentitel antippen = sortieren, Zeile antippen = Lebenslauf des Tiers.
-4. **Auswertung** – nach Durchgang, Schlachtung, Schlachthof, Rasse, Fleischigkeit, Fettklasse, Schlachtgewicht oder einzelnen Tieren; Export als Excel.
-5. **Fehlt ein Beleg** – Tier öffnen und Einkauf oder Abgang von Hand eintragen. Kommt der Beleg später, gilt der Beleg.
-6. **Mehr** – Futter- und weitere Kosten, Grenzwerte, Dropbox, Datensicherung.
+4. **Schlachtplan** – links die Tiere, die noch nicht eingeteilt sind, rechts die Schlachtgruppen je Kalenderwoche.
+   - *Eigene Reihenfolge:* Tier am Griff ⠿ ziehen (Maus oder Finger). «Neu ordnen nach…» sortiert alle nach Schlachtreife, Gewicht, Zunahme, Taxierung oder Alter.
+   - *Gruppe:* «+ Neue Gruppe», Woche wählen; vorgeschlagen sind alle Tiere, die dann etwa reif sind. Danach Tiere hinein-, heraus- oder zwischen Gruppen ziehen, oder ankreuzen und «Verschieben nach…».
+   - *Nach der Schlachtung* erscheinen Schlachtgewicht und Erlös in der Gruppe, sobald die Abrechnung eingelesen ist. Ganz geschlachtete Gruppen stehen unten.
+5. **Auswertung** – nach Durchgang, Schlachtung, Schlachthof, Rasse, Fleischigkeit, Fettklasse, Schlachtgewicht oder einzelnen Tieren; Export als Excel.
+6. **Fehlt ein Beleg** – Tier öffnen und Einkauf oder Abgang von Hand eintragen. Kommt der Beleg später, gilt der Beleg.
+7. **Mehr** – Futter- und weitere Kosten, Grenzwerte, Dropbox, Datensicherung.
 
 **Marge:** Erlös minus Einkauf, ohne erfasste Kosten also vor Futter und Stall. Das Einkaufsgewicht ist bei Anicom meist der Durchschnitt der Gruppe.
 **Geschätzt** sind das Lebendgewicht heute und am Schlachttag (letzte Wägung plus letzte Tageszunahme) und damit die Ausbeute.
+**Schätzung im Schlachtplan:** letzte Wägung plus letzte Tageszunahme bis Mitte der geplanten Woche, mal Ausbeute der eigenen geschlachteten Tiere mit gleicher Taxierung. Der Erlös rechnet mit dem eigenen Erlös pro kg der letzten 180 Tage und dem Preisabzug, den es über dem oberen Schlachtgewicht gab.
 **Sicherung:** NAS-Dienst jd-sync ab v80 (täglich); von Hand unter *Mehr › Daten*.

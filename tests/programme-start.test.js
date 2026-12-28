@@ -62,7 +62,7 @@ for (const [name, ordner, ansichten, sub] of [
   ['IM-Vermietung', 'vermietung', ['einsaetze', 'import', 'auswertung', 'abrechnung', 'stamm', 'mehr'], ['kunden', 'maschinen']],
   ['IM-Faktura', 'faktura', ['rechnungen', 'entwuerfe', 'op', 'import', 'stamm', 'mehr'], ['kunden', 'artikel']],
   ['IM-Teile', 'teile', ['bestellungen', 'posten', 'abrechnung', 'mehr'], []],
-  ['IM-Rindermast', 'mast', ['uebersicht', 'stall', 'auswertung', 'belege', 'mehr'], []],
+  ['IM-Rindermast', 'mast', ['uebersicht', 'stall', 'plan', 'auswertung', 'belege', 'mehr'], []],
   ['IM-Wetter', 'wetter', ['uebersicht', 'monate', 'jahre', 'verlauf', 'tage', 'spritzen', 'quellen', 'mehr'], []]
 ]) {
   gruppe('Programmstart · ' + name);

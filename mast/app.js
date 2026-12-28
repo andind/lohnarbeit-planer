@@ -1,11 +1,11 @@
 /* IM-Rindermast – Auswertung der Rindviehmast aus den Mails von Anicom (Zukauf, Schlachtung) und Granovit (Wägungen).
    Eigenständige Web-App (ohne Fremdbibliotheken). Daten lokal im Browser + Abgleich mit Dropbox (/mast.json).
-   PDF/Mail lesen: pdf-lesen.js, Belege erkennen: belege.js, Berechnungen: auswertung.js, gemeinsamer Code: ../gemeinsam/im-basis.js */
+   PDF/Mail lesen: pdf-lesen.js, Belege erkennen: belege.js, Berechnungen: auswertung.js, Schlachtplan: plan.js, gemeinsamer Code: ../gemeinsam/im-basis.js */
 'use strict';
 
-const APP_VERSION = '1.0', APP_STAND = '23.12.2026';
+const APP_VERSION = '1.1', APP_STAND = '28.12.2026';
 const CFG = Object.assign({ appKey: '', dataPath: '/mast.json' }, window.APP_CONFIG || {});
-const COLL = ['belege', 'waegungen', 'tiere', 'einstellungen'];
+const COLL = ['belege', 'waegungen', 'tiere', 'gruppen', 'einstellungen'];
 
 /* ================= Hilfsfunktionen ================= */
 const pad = n => String(n).padStart(2, '0');
@@ -35,7 +35,7 @@ const Store = {
   },
   put(c, obj, o) { this.putMany(c, [obj], o); return obj; },
   remove(c, id) { this.put(c, { id, del: true }); },
-  cfg() { return Object.assign({ inkl: false, kostenTag: 0, kostenTier: 0, sgMax: 320, tzwMin: 1100 }, this.get('einstellungen', 'cfg') || {}); },
+  cfg() { return Object.assign({ inkl: false, kostenTag: 0, kostenTier: 0, sgMax: 320, sgZiel: 310, tzwMin: 1100 }, this.get('einstellungen', 'cfg') || {}); },
   setCfg(patch) { return this.put('einstellungen', Object.assign({ id: 'cfg' }, this.get('einstellungen', 'cfg') || {}, patch), { silent: true }); },
   tiere() { return this._t || (this._t = tiereBauen(this.data, this.cfg(), todayIso())); } // berechnet, bis sich Daten ändern
 };
@@ -120,13 +120,13 @@ function linie(P, { fmt = fmtN, titel = '', h = 210, ref = null } = {}) { // P: 
 /* ================= App ================= */
 const App = {
   view: 'uebersicht', f: { q: '', jahr: '', nach: 'durchgang', gruppe: '' }, sort: {}, laedt: false,
-  busy() { return $('#dlg').open || this.laedt; },
+  busy() { return $('#dlg').open || this.laedt || !!planZug?.bild; },
   init() { const ui = lsJson('rm_ui') || {}; this.view = ui.view || 'uebersicht'; Object.assign(this.f, ui.f || {}, { q: '' }); this.sort = ui.sort || {}; },
   saveUi() { lsJson('rm_ui', { view: this.view, f: this.f, sort: this.sort }); },
   go(v) { this.view = v; this.saveUi(); this.render(); $('#content').scrollTop = 0; },
   render() {
     $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === this.view)); $('#tip').hidden = true;
-    const V = { uebersicht: viewUebersicht, stall: viewStall, auswertung: viewAuswertung, belege: viewBelege, mehr: viewMehr }[this.view] || viewUebersicht;
+    const V = { uebersicht: viewUebersicht, stall: viewStall, plan: viewPlan, auswertung: viewAuswertung, belege: viewBelege, mehr: viewMehr }[this.view] || viewUebersicht;
     const sc = $('#content').scrollTop, D = [...$$('#content .dscroll')].map(d => [d.scrollTop, d.scrollLeft]), { tb, html } = V();
     $('#toolbar').innerHTML = tb; $('#content').innerHTML = html; $('#content').scrollTop = sc; [...$$('#content .dscroll')].forEach((d, i) => { if (D[i]) [d.scrollTop, d.scrollLeft] = D[i]; });
   }
@@ -150,9 +150,11 @@ const jahre = () => [...new Set(Store.tiere().filter(t => t.schl).map(t => t.sch
 const imJahr = t => !App.f.jahr || t.schl?.d.startsWith(App.f.jahr);
 const jahrWahl = () => { const J = jahre(); if (App.f.jahr && !J.includes(App.f.jahr)) App.f.jahr = ''; return J.length > 1 ? `<select class="input" data-in="jahr" aria-label="Jahr" style="width:auto">${[['', 'Alle Jahre'], ...J.map(j => [j, j])].map(([v, l]) => `<option value="${v}" ${App.f.jahr === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''; };
 function hinweise() {
-  const T = Store.tiere(), c = Store.cfg(), H = [], heute = todayIso(), li = L => L.map(omLink).join(', ');
+  const P = plan(), T = P.T, c = Store.cfg(), H = [], heute = todayIso(), li = L => L.map(omLink).join(', ');
   const offen = T.filter(t => t.status === 'offen'), kauf = T.filter(t => t.schl && t.kauf?.betrag == null), lang = T.filter(t => t.status === 'stall' && t.tzwL && t.tzwL < c.tzwMin), w = Store.all('waegungen').map(x => x.datum).sort().pop();
-  const jetzt = T.filter(t => t.p300 && t.p300 <= tagPlus(heute, 14)), spaet = jetzt.filter(t => t.p320 && t.p320 <= heute), oW = T.filter(t => t.status === 'stall' && t.l && !t.tzwL && t.l.kg >= 440);
+  const geplant = t => { const g = P.wo.get(t.om); return g && g.kw >= montag(heute); }, naechste = planOffen(P).filter(g => g.kw <= tagPlus(heute, 14) && g.T.some(t => t.status === 'stall'));
+  const jetzt = T.filter(t => t.p300 && t.p300 <= tagPlus(heute, 14) && !geplant(t)), spaet = jetzt.filter(t => t.p320 && t.p320 <= heute), oW = T.filter(t => t.status === 'stall' && t.l && !t.tzwL && t.l.kg >= 440);
+  naechste.forEach(g => H.push([g.kw < montag(heute) ? 'warn' : 'ok', 'Gruppe ' + kwText(g.kw), `${g.kw < montag(heute) ? 'Woche vorbei, noch im Stall' : 'Zur Schlachtung geplant ' + kwSpanne(g.kw)}: ${li(g.T.filter(t => t.status === 'stall'))}`]));
   if (spaet.length) H.push(['warn', 'Überfällig', `320 kg Schlachtgewicht laut Prognose schon erreicht: ${li(spaet)}`]);
   if (jetzt.length > spaet.length) H.push(['ok', 'Anmelden', `In den nächsten 14 Tagen bei 300 kg Schlachtgewicht: ${li(jetzt.filter(t => !spaet.includes(t)))}`]);
   if (oW.length) H.push(['info', 'Schwer', `Erst einmal gewogen, aber schon über 440 kg, darum ohne verlässliche Prognose: ${li(oW)}`]);
@@ -191,12 +193,13 @@ function fenster(t) {
 function viewStall() {
   const q = App.f.q.trim().toLowerCase(), alle = Store.tiere().filter(t => t.status === 'stall'), c = Store.cfg(), D = [...new Set(alle.map(t => t.start))].sort();
   if (App.f.gruppe && !D.includes(App.f.gruppe)) App.f.gruppe = '';
-  const L = alle.filter(t => (!App.f.gruppe || t.start === App.f.gruppe) && (!q || [t.om, t.rasse, t.bem].join(' ').toLowerCase().includes(q))).sort((a, b) => (b.kgBis || 0) - (a.kgBis || 0)), m = (f, k) => fmtN(schnitt(L.map(f)), k);
+  const wo = plan().wo, L = alle.filter(t => (!App.f.gruppe || t.start === App.f.gruppe) && (!q || [t.om, t.rasse, t.bem].join(' ').toLowerCase().includes(q))).sort((a, b) => (b.kgBis || 0) - (a.kgBis || 0)), m = (f, k) => fmtN(schnitt(L.map(f)), k);
   const S = [{ k: 'nr', l: 'Tier', f: t => t.kurz, h: t => `<b>${esc(t.kurz)}</b><div class="nr">${esc(t.om)}</div>`, s: `${L.length} Tiere` }, { k: 'rasse', l: 'Rasse', f: t => t.rasse, c: 'hm' }, { k: 'start', l: 'Eingestallt', f: t => t.start, h: t => fmtDate(t.start), c: 'hm' },
     { k: 'alter', l: 'Alter (Tage)', f: t => t.alter, h: t => fmtN(t.alter), c: 'n hm', s: m(t => t.alter) }, { k: 'tage', l: 'Masttage', f: t => t.tage, h: t => fmtN(t.tage), c: 'n hm', s: m(t => t.tage) },
     { k: 'kg', l: 'Letzte Wägung', f: t => t.l?.kg, h: t => t.l ? `${fmtN(t.l.kg)} kg<div class="nr">${fmtDate(t.l.d)}</div>` : '', c: 'n', s: m(t => t.l?.kg) + ' kg' }, { k: 'heute', l: 'Heute etwa', tip: 'Letzte Wägung plus die letzte Tageszunahme bis heute', f: t => t.kgBis, h: t => t.tzwL ? fmtN(t.kgBis) + ' kg' : '', c: 'n hm', s: m(t => t.kgBis) + ' kg' },
     { k: 'tzwL', l: 'Zunahme zuletzt', tip: 'Gramm pro Tag seit der letzten Wägung', f: t => t.tzwL, h: t => t.tzwL ? (t.tzwL < c.tzwMin ? chip(fmtN(t.tzwL) + ' g', 'warn') : fmtN(t.tzwL) + ' g') : '', c: 'n', s: m(t => t.tzwL) + ' g' }, { k: 'tzw', l: 'Zunahme ganz', tip: 'Gramm pro Tag seit der ersten Wägung', f: t => t.tzw, h: t => t.tzw ? fmtN(t.tzw) + ' g' : '', c: 'n hm', s: m(t => t.tzw) + ' g' },
     { k: 'tax', l: 'Taxierung', f: t => t.l?.tax, c: 'hm' }, { k: 'prog', l: '300 bis 320 kg SG', tip: 'Schlachtprognose Granovit', f: t => t.p300 || '', h: t => t.p300 && t.p300 <= tagPlus(todayIso(), 14) ? chip(fenster(t), t.p320 && t.p320 <= todayIso() ? 'warn' : 'ok') : esc(fenster(t)) },
+    { k: 'plan', l: 'Geplant', tip: 'Kalenderwoche der Schlachtgruppe', f: t => wo.get(t.om)?.kw || '', h: t => kwText(wo.get(t.om)?.kw), c: 'hm' },
     { k: 'kauf', l: 'Einkauf ' + mwstText(), f: t => t.kauf?.betrag, h: t => chf(t.kauf?.betrag), c: 'n hm', s: chf(L.reduce((s, t) => s + (t.kauf?.betrag || 0), 0)) }];
   return { tb: '<h1>Im Stall</h1>', html: alle.length ? `<div class="filters"><select class="input" data-in="gruppe" aria-label="Durchgang"><option value="">Alle Durchgänge</option>${D.map(d => `<option value="${d}" ${App.f.gruppe === d ? 'selected' : ''}>Eingestallt ${fmtDate(d) || 'unbekannt'} (${alle.filter(t => t.start === d).length})</option>`).join('')}</select><input class="input search" type="search" placeholder="Ohrmarke oder Rasse suchen" data-in="q" value="${esc(App.f.q)}"></div>
     ${tabelle('stall', S, L, { fuss: true, zeile: t => `class="click" data-act="tier" data-id="${esc(t.om)}"` })}` : `<p class="empty">${leerText}</p>` };
@@ -253,13 +256,13 @@ function openDlg(title, body, foot, { wide = false, onSubmit = null } = {}) {
 function closeDlg() { const d = $('#dlg'); if (d.open) d.close(); App.render(); }
 const STATUS = { stall: ['im Stall', 'ok'], geschlachtet: ['geschlachtet', 'done'], abgang: ['Abgang', 'bad'], offen: ['Verbleib offen', 'bad'] };
 function tierDlg(om) {
-  const t = Store.tiere().find(x => x.om === om); if (!t) return; const h = t.hand || {}, s = t.schl, c = Store.cfg(), beleg = x => x?.bid ? `<button type="button" class="link" data-act="beleg" data-id="${esc(x.bid)}">${esc(x.nr)}</button>` : x?.hand ? 'von Hand' : '';
+  const P0 = plan(), t = P0.T.find(x => x.om === om); if (!t) return; const h = t.hand || {}, s = t.schl, c = Store.cfg(), beleg = x => x?.bid ? `<button type="button" class="link" data-act="beleg" data-id="${esc(x.bid)}">${esc(x.nr)}</button>` : x?.hand ? 'von Hand' : '';
   const dl = L => `<dl>${L.filter(x => x && x[1] !== '' && x[1] != null).map(([a, b, k]) => `<dt class="${k || ''}">${esc(a)}</dt><dd class="${k || ''}">${b}</dd>`).join('')}</dl>`;
   const P = t.W.map(w => ({ d: w.d, v: w.kg, tip: `${fmtDate(w.d)}\n${fmtN(w.kg)} kg${w.tzw ? `\n${fmtN(w.tzw)} g pro Tag` : ''}` }));
   const kf = !t.kauf || t.kauf.hand, af = !(s && !s.hand) && !(t.abg && !t.abg.hand), I = (n, l, v, x = '') => `<label class="fld"><span>${l}</span><input class="input" name="${n}" value="${esc(v ?? '')}" ${x}></label>`, Z = 'inputmode="decimal"';
   openDlg(`Tier ${t.kurz}`, `<p>${chip(...STATUS[t.status])} <b>${esc(t.om)}</b> · ${esc(t.rasse)}${t.geb ? ` · geboren ${fmtDate(t.geb)}` : ''}${t.W.map(w => w.bem).filter(Boolean).map(b => ' ' + chip(b, 'warn')).join('')}</p>
     <div class="lauf"><div><h3>Einkauf</h3>${t.kauf ? dl([['Datum', fmtDate(t.kauf.d)], ['Gewicht', t.kauf.kg ? fmtN(t.kauf.kg, 1) + ' kg' : ''], ['Betrag', chf(t.kauf.betrag)], ['Rechnung', beleg(t.kauf)], t.kauf.garantie && ['Vermerk', 'Garantie']]) : `<span class="muted">Keine Rechnung${t.einst ? `, eingestallt ${fmtDate(t.einst)}` : ''}</span>`}</div>
-    <div><h3>Mast</h3>${dl([['Masttage', fmtN(t.tage)], ['Alter', t.alter ? fmtN(t.alter) + ' Tage' : ''], ['Zunahme ganz', t.tzw ? fmtN(t.tzw) + ' g/Tag' : ''], ['Zunahme zuletzt', t.tzwL ? fmtN(t.tzwL) + ' g/Tag' : ''], [s ? 'Lebend bei Schlachtung' : 'Heute etwa', t.kgBis && t.tzwL && t.status !== 'offen' ? fmtN(t.kgBis) + ' kg' : ''], ['Schlachtreif', esc(fenster(t))]])}</div>
+    <div><h3>Mast</h3>${dl([['Masttage', fmtN(t.tage)], ['Alter', t.alter ? fmtN(t.alter) + ' Tage' : ''], ['Zunahme ganz', t.tzw ? fmtN(t.tzw) + ' g/Tag' : ''], ['Zunahme zuletzt', t.tzwL ? fmtN(t.tzwL) + ' g/Tag' : ''], [s ? 'Lebend bei Schlachtung' : 'Heute etwa', t.kgBis && t.tzwL && t.status !== 'offen' ? fmtN(t.kgBis) + ' kg' : ''], [t.status === 'stall' ? 'Prognose Granovit' : 'Schlachtreif', esc(fenster(t))], t.status === 'stall' && ['Schlachtreif eigene Schätzung', kwText(t.reif)], ['Geplante Schlachtung', kwText(P0.wo.get(om)?.kw)]])}</div>
     ${s ? `<div><h3>Schlachtung</h3>${dl([['Datum', fmtDate(s.d)], ['Schlachthof', esc(s.ort)], ['CH-TAX', esc(s.tax)], ['Schlachtgewicht', fmtN(s.sg, 1) + ' kg'], ['Ausbeute etwa', t.ausb ? fmtN(t.ausb, 1) + ' %' : ''], ['Nettozunahme', t.nettoZ ? fmtN(t.nettoZ) + ' g/Tag' : ''], ['Abrechnung', beleg(s)], ...s.befund.map(b => ['Beanstandung', esc(b.t)])])}</div>
     <div><h3>Ergebnis ${mwstText()}</h3>${dl([['Fleisch', chf(s.grund)], ['Prämie', s.praemie ? chf(s.praemie) : ''], ['Abzüge', s.hand ? '' : chf(s.abzug)], ['Erlös', chf(s.erloes), 'sum'], ['Einkauf', t.kauf?.betrag != null ? '-' + chf(t.kauf.betrag) : 'fehlt'], ['Kosten', t.kosten ? '-' + chf(t.kosten) : ''], [margeName(), chf(t.marge), 'sum']])}</div>` : ''}
     ${t.abg ? `<div><h3>Abgang</h3>${dl([['Datum', fmtDate(t.abg.d)], ['Grund', esc(t.abg.grund)], ['Betrag', chf(t.abg.betrag)], ['Beleg', beleg(t.abg)]])}</div>` : ''}</div>
@@ -284,7 +287,7 @@ function viewMehr() {
     : '<p>Noch nicht angemeldet. Ist auf diesem Gerät schon ein anderes IM-Programm mit der Dropbox verbunden, wird diese Anmeldung übernommen.</p><div class="btns"><button class="btn primary" data-act="login">Mit Dropbox anmelden</button></div>';
   return { tb: '<h1>Mehr</h1>', html: `<div class="cols"><div>
     <div class="panel"><h2>Kosten</h2><p>Ohne Angaben zeigt das Programm die Marge vor Futter und Stall. Beträge ohne MWST eintragen.</p><div class="two">${I('kostenTag', 'Futter und Stall, CHF pro Tier und Tag', c.kostenTag ? chf(c.kostenTag) : '')}${I('kostenTier', 'Weitere Kosten, CHF pro Tier', c.kostenTier ? chf(c.kostenTier) : '', 'z. B. Tierarzt, Versicherung')}</div></div>
-    <div class="panel"><h2>Grenzwerte</h2><div class="two">${I('sgMax', 'Oberes Schlachtgewicht, kg', fmtN(c.sgMax), 'Schwerere Tiere werden markiert')}${I('tzwMin', 'Tiefe Tageszunahme, g', c.tzwMin, 'Tiere darunter erscheinen in der Übersicht')}</div></div>
+    <div class="panel"><h2>Grenzwerte</h2><div class="two">${I('sgMax', 'Oberes Schlachtgewicht, kg', fmtN(c.sgMax), 'Schwerere Tiere werden markiert')}${I('sgZiel', 'Ziel-Schlachtgewicht, kg', fmtN(c.sgZiel), 'Ab hier gilt ein Tier im Schlachtplan als schlachtreif')}${I('tzwMin', 'Tiefe Tageszunahme, g', c.tzwMin, 'Tiere darunter erscheinen in der Übersicht')}</div></div>
     <div class="panel"><h2>Dropbox</h2>${conn}<p style="margin-top:12px">Für die Anmeldung direkt in diesem Programm muss diese Adresse in der Dropbox-App (App Console › Settings › Redirect URIs) eingetragen sein:</p><code class="mono">${esc(Auth.redirectUri())}</code></div>
   </div><div>
     <div class="panel"><h2>Daten</h2><p>${Store.all('belege').length} Rechnungen und Abrechnungen · ${Store.all('waegungen').length} Wägungen · ${Store.tiere().length} Tiere</p>
@@ -298,6 +301,7 @@ function excelBlaetter() {
   return [
     { name: 'Tiere', rows: [['Ohrmarke', 'Rasse', 'Geboren', 'Status', 'Eingestallt', 'Einkauf kg', 'Einkauf ' + m, 'Rechnung', 'Letzte Wägung', 'Gewicht kg', 'Zunahme g/Tag', 'Masttage', 'Alter Tage', 'Schlachtdatum', 'Schlachthof', 'CH-TAX', 'Schlachtgewicht', 'Preis/kg inkl. MWST', 'Fleisch ' + m, 'Prämie ' + m, 'Abzüge ' + m, 'Erlös ' + m, 'Kosten', 'Marge', 'Nettozunahme g/Tag', 'Ausbeute % geschätzt', 'Beanstandung', 'Abgang', 'Bemerkung'],
       ...T.map(t => { const s = t.schl || {}; return [t.om, t.rasse, fmtDate(t.geb), STATUS[t.status][0], fmtDate(t.start), r(t.kauf?.kg, 1), r(t.kauf?.betrag), t.kauf?.nr || '', fmtDate(t.l?.d), r(t.l?.kg, 0), r(t.tzw, 0), r(t.tage, 0), r(t.alter, 0), fmtDate(s.d), s.ort || '', s.tax || '', r(s.sg, 1), r(s.preis), r(s.grund), r(s.praemie), r(s.abzug), r(s.erloes), r(t.kosten), r(t.marge), r(t.nettoZ, 0), r(t.ausb, 1), (s.befund || []).map(b => b.t).join(', '), t.abg ? `${t.abg.grund} ${fmtDate(t.abg.d)}` : '', t.bem || '']; })] },
+    planExcel(r),
     ...['durchgang', 'lieferung', 'gewicht', 'rasse', 'tax'].map(n => ({ name: 'Nach ' + NACH[n][0], rows: [[NACH[n][0], 'Eingestallt', 'Im Stall', 'Geschlachtet', 'Ø Schlachtgewicht', 'Ø Masttage', 'Ø Zunahme g', 'Erlös/kg', 'Ø Erlös', 'Tiere mit Einkauf', 'Ø Marge', 'Marge/Masttag', 'Marge total'], ...gruppieren(n === 'durchgang' ? T.filter(t => t.start) : T.filter(t => t.schl), n, Store.cfg()).map(g => [g.name, g.ein, g.stall, g.z.n, r(g.z.sg, 1), r(g.z.tage, 0), r(g.z.tzw, 0), r(g.z.erlKg), r(g.z.erloes), g.z.nM, r(g.z.marge), r(g.z.margeTag), g.z.nA ? r(g.z.margeSum) : ''])] })),
     { name: 'Wägungen', rows: [['Ohrmarke', 'Datum', 'Gewicht kg', 'Zunahme g/Tag', 'Taxierung', 'Quelle'], ...T.flatMap(t => t.W.map(w => [t.om, fmtDate(w.d), w.kg, w.tzw || '', w.tax || '', w.ab ? 'aus späterem Rapport' : 'Rapport']))] },
     { name: 'Belege', rows: [['Art', 'Nr.', 'Lieferung', 'Belegdatum', 'Schlachthof', 'Tiere', 'Total inkl. MWST'], ...Store.all('belege').sort((a, b) => a.lief.localeCompare(b.lief)).map(b => [ART[b.art], b.nr, fmtDate(b.lief), fmtDate(b.datum), b.ort, b.tiere.length, b.total])] }];
@@ -331,6 +335,10 @@ document.addEventListener('click', async ev => {
     case 'beleg': belegDlg(id); break;
     case 'hinwOk': { const c = id.startsWith('W-') ? 'waegungen' : 'belege'; Store.put(c, { ...Store.get(c, id), hinwOk: true }); belegDlg(id); break; }
     case 'belegDel': { const c = id.startsWith('W-') ? 'waegungen' : 'belege'; if (await frage(`${belegTitel(Store.get(c, id))} löschen? Die Zahlen dieses Belegs verschwinden aus der Auswertung. Die Mail lässt sich später wieder einlesen.`, { ok: 'Ja, löschen' })) { Store.remove(c, id); closeDlg(); } break; }
+    case 'gruppeNeu': gruppeDlg(null, [...WAHL]); break;
+    case 'gruppe': gruppeDlg(id); break;
+    case 'gruppeDel': gruppeLoeschen(id); break;
+    case 'wahlLeer': WAHL.clear(); App.render(); break;
     case 'excel': download(`IM-Rindermast_${todayIso()}.xlsx`, xlsxBlob(excelBlaetter())); break;
     case 'backup': download(`IM-Rindermast-Sicherung_${todayIso()}.json`, JSON.stringify(Store.data), 'application/json'); break;
   }
@@ -344,7 +352,11 @@ document.addEventListener('change', async ev => {
   switch (t.dataset?.in) {
     case 'mails': { const F = [...t.files]; t.value = ''; if (F.length) einlesen(F); break; }
     case 'jahr': case 'gruppe': App.f[t.dataset.in] = t.value; App.saveUi(); App.render(); break;
-    case 'cfg': { const v = t.value.trim() ? num(t.value) : 0, f = t.dataset.f; if (v == null || v < 0 || (f === 'sgMax' && v < 100)) { toast('Das ist keine gültige Zahl'); App.render(); break; } Store.setCfg({ [f]: v }); toast('Gespeichert', 2000); break; }
+    case 'bisW': App.f.bisW = t.value; App.saveUi(); App.render(); break;
+    case 'wahl': if (t.checked) WAHL.add(t.value); else WAHL.delete(t.value); App.render(); break;
+    case 'ordnen': if (t.value) planOrdnen(t.value); break;
+    case 'wohin': if (t.value === 'neu') gruppeDlg(null, [...WAHL]); else if (t.value) { const L = [...WAHL]; WAHL.clear(); planSetzen(L, t.value); } break;
+    case 'cfg': { const v = t.value.trim() ? num(t.value) : 0, f = t.dataset.f; if (v == null || v < 0 || (f.startsWith('sg') && v < 100)) { toast('Das ist keine gültige Zahl'); App.render(); break; } Store.setCfg({ [f]: v }); toast('Gespeichert', 2000); break; }
     case 'restore': { const f = t.files[0]; t.value = ''; if (f) restore(f); break; }
   }
 });

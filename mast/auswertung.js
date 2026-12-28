@@ -80,3 +80,50 @@ function gruppieren(L, nach, cfg) {
   const ord = nach === 'tax' ? x => 'C H +T T -T A X'.split(' ').indexOf(x) : null;
   return [...M].sort((a, b) => ord ? ord(a[0]) - ord(b[0]) : a[0].localeCompare(b[0], 'de')).map(([k, X]) => ({ k, name: name(k) || 'unbekannt', T: X, z: kennzahlen(X), ein: X.length, stall: X.filter(t => t.status === 'stall').length, abg: X.filter(t => t.status === 'abgang').length, offen: X.filter(t => t.status === 'offen').length }));
 }
+
+/* ================= Schlachtplanung =================
+   schlachtModell(T, cfg) lernt aus den eigenen Schlachtabrechnungen: Ausbeute je Fleischigkeit (letzte Taxierung vor der Schlachtung), Erlös pro kg
+   und Preisabzug für zu schwere Tiere. prognose(t, d, M, cfg) = Gewicht und Erlös eines Tiers, wenn es am Tag d geschlachtet wird. */
+const GEGLAETTET = 3; // so viele gedachte Durchschnittstiere zählen je Klasse mit, damit einzelne Tiere den Wert nicht verzerren
+function schlachtModell(T, cfg) {
+  const G = T.filter(t => t.schl && t.ausb), kl = t => t.l?.tax || '', je = (L, f) => { // Mittel je Klasse, bei wenigen Tieren Richtung Gesamtmittel
+    const m = schnitt(L.map(f)); return (tax, ohne) => { const X = L.filter(t => t !== ohne && tax && kl(t) === tax), M = ohne ? schnitt(L.filter(t => t !== ohne).map(f)) : m; return M == null ? null : (PS(X.map(f)) + GEGLAETTET * M) / (X.length + GEGLAETTET); };
+  };
+  const ausb = je(G, t => t.ausb), P = T.filter(t => t.schl?.sg && t.schl.erloes != null), neu = P.map(t => t.schl.d).sort().pop(), J = P.filter(t => t.schl.d >= tagPlus(neu, -180));
+  const D = []; // Preisabzug über dem oberen Schlachtgewicht: gleiche Lieferung, gleiche Fleischigkeit
+  for (const t of P) if (t.schl.sg > cfg.sgMax && t.schl.preis) {
+    const f = x => x.schl.tax.replace(/\d/g, ''), V = P.filter(x => x.schl.nr === t.schl.nr && x.schl.preis && x.schl.sg <= cfg.sgMax && f(x) === f(t)); if (V.length) D.push(schnitt(V.map(x => x.schl.preis)) - t.schl.preis);
+  }
+  const abz = Math.max(0, schnitt(D) || 0), S = T.filter(t => t.status === 'stall' && t.tzwL);
+  return { n: G.length, ausb, erlKg: je(J.filter(t => t.schl.sg <= cfg.sgMax), t => t.erlKg), abzug: cfg.inkl ? abz : ohneMwst(abz, 2.6), nAbzug: D.length, zunahme: schnitt(S.map(t => t.tzwL)),
+    fehler: G.length > 2 ? schnitt(G.map(t => Math.abs(t.schl.sg - ausb(kl(t), t) * t.kgBis / 100))) : null }; // jedes Tier aus den übrigen vorausgesagt
+}
+function prognose(t, d, M, cfg) {
+  const z = t.tzwL || M.zunahme, a = M.ausb(t.l?.tax), kg = t.l && z ? t.l.kg + z * tageZw(t.l.d, d) / 1000 : null; if (kg == null || a == null) return null;
+  const sg = kg * a / 100, e = M.erlKg(t.l.tax), schwer = sg > cfg.sgMax;
+  return { kg, sg, erloes: e == null ? null : sg * (e - (schwer ? M.abzug : 0)), schwer, leicht: sg < cfg.sgZiel - 20, unsicher: !t.tzwL };
+}
+const schlachtTag = kw => tagPlus(kw, 2); // gerechnet wird auf den Mittwoch der Woche
+function reifWoche(t, M, cfg, heute) { // Woche (Montag), in der das Tier das Zielgewicht erreicht, frühestens diese Woche
+  const z = t.tzwL || M.zunahme, a = M.ausb(t.l?.tax); if (!t.l || !(z > 0) || !a) return '';
+  const m = montag(tagPlus(t.l.d, Math.round((cfg.sgZiel / a * 100 - t.l.kg) / z * 1000))), h = montag(heute); return m < h ? h : m;
+}
+// Gruppen { id, kw (Montag), bem, tiere: [Ohrmarken] } und eigene Reihenfolge { id: 'reihe', tiere } → jedes Tier genau einmal
+function planBauen(gruppen, T, reif = () => '') {
+  const L = (gruppen || []).filter(g => !g.del), M = new Map(T.map(t => [t.om, t])), wo = new Map();
+  L.filter(g => g.id !== 'reihe').sort((a, b) => (b.upd || 0) - (a.upd || 0)).forEach(g => g.tiere.forEach(om => { if (M.has(om) && !wo.has(om)) wo.set(om, g.id); })); // auf zwei Geräten verschieden eingeteilt: die neuere Gruppe gilt
+  const G = L.filter(g => g.id !== 'reihe').map(g => { const X = [...new Set(g.tiere)].filter(om => wo.get(om) === g.id).map(om => M.get(om)); return { ...g, T: X, fertig: X.length > 0 && X.every(t => t.schl || t.abg) }; }).sort((a, b) => a.kw.localeCompare(b.kw) || a.id.localeCompare(b.id));
+  const R = new Map((L.find(g => g.id === 'reihe')?.tiere || []).map((om, i) => [om, i])), s = t => reif(t) || '9999';
+  const F = T.filter(t => t.status === 'stall' && !wo.has(t.om)), frei = F.filter(t => R.has(t.om)).sort((a, b) => R.get(a.om) - R.get(b.om));
+  F.filter(t => !R.has(t.om)).sort((a, b) => s(a).localeCompare(s(b)) || (b.kgBis || 0) - (a.kgBis || 0) || a.om.localeCompare(b.om)).forEach(t => { // noch ohne eigenen Platz: nach Schlachtreife einreihen
+    const i = frei.findIndex(x => s(x) > s(t)); frei.splice(i < 0 ? frei.length : i, 0, t);
+  });
+  return { G, frei };
+}
+// Tiere oms in die Liste ziel ('reihe' oder Gruppe) vor das Tier vor setzen (ohne vor: ans Ende) → geänderte Datensätze
+function planVerschieben(P, oms, ziel, vor) {
+  const W = new Set(oms), rein = L => { const R = L.filter(om => !W.has(om)); let i = -1; if (vor) for (let k = L.indexOf(vor); k >= 0 && k < L.length; k++) if (!W.has(L[k])) { i = R.indexOf(L[k]); break; } R.splice(i < 0 ? R.length : i, 0, ...oms); return R; }, aus = [];
+  for (const g of P.G) { const L = g.T.map(t => t.om), N = g.id === ziel ? rein(L) : L.filter(om => !W.has(om)); if (N.join() !== L.join()) { const { T, fertig, ...r } = g; aus.push({ ...r, tiere: N }); } }
+  if (ziel === 'reihe') aus.push({ id: 'reihe', tiere: rein(P.frei.map(t => t.om)) });
+  return aus;
+}

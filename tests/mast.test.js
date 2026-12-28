@@ -1,8 +1,8 @@
 'use strict';
-/* IM-Rindermast (v1.0): PDF und Mail lesen, Belege erkennen, Abzüge verteilen, Kennzahlen je Tier.
+/* IM-Rindermast (v1.1): PDF und Mail lesen, Belege erkennen, Abzüge verteilen, Kennzahlen je Tier, Schlachtplan.
    Alle Belege, Ohrmarken und Preise frei erfunden, Aufbau wie die echten. Sollwerte von Hand gerechnet. */
 const { lade } = require('./umgebung.js');
-const DATEIEN = ['mast/config.js', 'gemeinsam/im-basis.js', 'mast/pdf-lesen.js', 'mast/belege.js', 'mast/auswertung.js', 'mast/app.js'];
+const DATEIEN = ['mast/config.js', 'gemeinsam/im-basis.js', 'mast/pdf-lesen.js', 'mast/belege.js', 'mast/auswertung.js', 'mast/plan.js', 'mast/app.js'];
 const ladeMast = () => { const U = lade(DATEIEN, { dom: true, stumm: true }); Object.assign(U.ctx, { atob, DecompressionStream }); U.run('Store.data = { v: 1, belege: [], waegungen: [], tiere: [], einstellungen: [] }'); return U; };
 const zeilen = t => t.trim().split('\n').map(z => ({ t: z.trim(), w: [] }));
 const KAUF = `Lyssach, 20.01.2026
@@ -103,4 +103,37 @@ pruefe('Kosten, Gewichtsklassen, Beanstandung gleichmässig ohne Beilage, Handei
 });
 pruefe('Tier, das bei der letzten Wägung fehlt und keine Abrechnung hat, gilt als «Verbleib offen»', () => {
   const U = ladeMast(); daten(U); gleich(U.run(`D.belege = D.belege.filter(b => b.art === 'kauf'); tiereBauen(D, {}, '2026-12-01').filter(t => t.status === 'offen').map(t => t.kurz)`), ['0002']);
+});
+
+gruppe('IM-Rindermast · Schlachtplan');
+pruefe('Schätzung: Ausbeute je Taxierung, Preisabzug über dem oberen Gewicht, Woche der Schlachtreife', () => {
+  const U = ladeMast();
+  // Ausbeute C: 55, 57 %, H: 53 % → Mittel 55; geglättet mit 3 Durchschnittstieren: C (112 + 165)/5 = 55.4, H (53 + 165)/4 = 54.5
+  U.run(`var s = (om, tax, ausb, sg, preis, erloes) => ({ om, status: 'geschlachtet', l: { tax }, ausb, kgBis: sg / ausb * 100, erlKg: erloes / sg, schl: { d: '2026-10-10', nr: '1', sg, preis, tax: tax + '3', erloes } });
+    var c = { inkl: true, sgMax: 320, sgZiel: 310 }, T = [s('a', 'C', 55, 300, 11, 3300), s('b', 'C', 57, 330, 10, 3300), s('c', 'H', 53, 310, 11, 3410), { om: 'd', status: 'stall', tzwL: 1000, l: { d: '2026-12-22', kg: 500, tax: 'C' } }, { om: 'e', status: 'stall', l: { d: '2026-12-22', kg: 500, tax: '' } }], M = schlachtModell(T, c);`);
+  ungefaehr(U.run(`M.ausb('C')`), 55.4); ungefaehr(U.run(`M.ausb('H')`), 54.5); ungefaehr(U.run(`M.ausb('')`), 55); gleich(U.run(`[M.abzug, M.nAbzug, M.zunahme]`), [1, 1, 1000]);
+  // Tier d am 01.01.: 510 kg × 55.4 % = 282.54 kg, × 11.00 = 3107.94; am 20.02.: 560 kg → 310.24; am 20.03.: 588 kg → 325.75 (zu schwer), × (11 − 1) = 3257.52
+  ungefaehr(U.run(`prognose(T[3], '2027-01-01', M, c).sg`), 282.54); ungefaehr(U.run(`prognose(T[3], '2027-01-01', M, c).erloes`), 3107.94); ungefaehr(U.run(`prognose(T[3], '2027-03-20', M, c).erloes`), 3257.52);
+  gleich(U.run(`[prognose(T[3], '2027-01-01', M, c).leicht, prognose(T[3], '2027-03-20', M, c).schwer, prognose(T[4], '2027-01-01', M, c).unsicher]`), [true, true, true]);
+  // 310 / 55.4 % = 559.6 kg → 60 Tage → 20.02.2027 (Samstag), Woche ab 15.02.; längst reif → diese Woche
+  gleich(U.run(`[reifWoche(T[3], M, c, '2026-12-28'), reifWoche(T[3], M, c, '2027-04-07')]`), ['2027-02-15', '2027-04-05']);
+  gleich(U.run(`reifWoche(T[3], schlachtModell([T[3]], c), c, '2026-12-28')`), '');
+});
+pruefe('Reihenfolge und Gruppen: verschieben, jedes Tier genau einmal, erledigt nach der Schlachtung', () => {
+  const U = ladeMast();
+  U.run(`var T = ['a', 'b', 'c', 'd', 'e'].map(om => ({ om, status: 'stall' })), G = [], tu = (oms, ziel, vor) => { for (const r of planVerschieben(planBauen(G, T), oms, ziel, vor)) G = [...G.filter(g => g.id !== r.id), r]; const P = planBauen(G, T); return [P.frei.map(t => t.om).join(''), ...P.G.map(g => g.id + ':' + g.T.map(t => t.om).join(''))]; };`);
+  gleich(U.run(`tu(['d'], 'reihe', 'b')`), ['adbce']); gleich(U.run(`tu(['a'], 'reihe')`), ['dbcea']); gleich(U.run(`tu(['b', 'c'], 'reihe', 'c')`), ['dbcea']);
+  U.run(`G.push({ id: 'g2', kw: '2027-02-01', tiere: [] }, { id: 'g1', kw: '2027-01-04', tiere: [] })`);
+  gleich(U.run(`tu(['b', 'e'], 'g1')`), ['dca', 'g1:be', 'g2:']); gleich(U.run(`tu(['a'], 'g1', 'e')`), ['dc', 'g1:bae', 'g2:']); gleich(U.run(`tu(['e', 'd'], 'g2')`), ['c', 'g1:ba', 'g2:ed']); gleich(U.run(`tu(['a'], 'reihe', 'c')`), ['ac', 'g1:b', 'g2:ed']);
+  // ohne eigenen Platz: nach Schlachtreife zwischen die geordneten (c reif 5, a reif 3; b reif 4 → vor c)
+  gleich(U.run(`planBauen([{ id: 'reihe', tiere: ['c', 'a'] }], T.slice(0, 3), t => ({ a: '3', b: '4', c: '5' })[t.om]).frei.map(t => t.om).join('')`), 'bca');
+  // zwei Geräte: Tier b in beiden Gruppen → die neuere gilt; b geschlachtet → Gruppe 1 erledigt, sobald nur noch weggegangene Tiere darin sind
+  gleich(U.run(`planBauen([{ id: 'g1', kw: '2027-01-04', tiere: ['b'], upd: 1 }, { id: 'g2', kw: '2027-02-01', tiere: ['b'], upd: 2 }], T).G.map(g => g.T.length)`), [0, 1]);
+  gleich(U.run(`T[1].status = 'geschlachtet'; T[1].schl = {}; planBauen(G, T).G.map(g => g.fertig)`), [true, false]);
+});
+pruefe('Tier in neuer Gruppe erscheint nicht mehr bei den freien; Übersicht, Excel und Zusammenführen kennen die Gruppen', () => {
+  const U = ladeMast(); daten(U);
+  U.run(`Store.data = { v: 1, ...D, gruppen: [{ id: 'g1', kw: montag(todayIso()), bem: 'Muster', tiere: ['120.9000.0004.4'], upd: 5 }], einstellungen: [] }; Store._t = null;`);
+  gleich(U.run(`[plan().frei.length, plan().G[0].T[0].kurz]`), [0, '0004']); wahr(U.run(`hinweise().some(h => /^Gruppe KW/.test(h[1]))`)); wahr(U.run(`viewPlan().html.includes('data-liste="g1"')`));
+  gleich(U.run(`excelBlaetter().find(b => b.name === 'Schlachtplan').rows.length`), 2); gleich(U.run(`mergeData(Store.data, { gruppen: [{ id: 'g1', del: true, upd: 6 }] }).gruppen[0].del`), true);
 });
