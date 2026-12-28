@@ -239,3 +239,4 @@ main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction
   body.printing #printArea { display: block; color: #000; font-family: Arial, Helvetica, sans-serif; }
   #printArea .sliste { break-after: page; } #printArea .sliste:last-child { break-after: auto; } #printArea tr { break-inside: avoid; } #printArea .gt { break-after: avoid; } #printArea .sliste td { border-color: #999; } #printArea .gt td { background: #e6e6e6; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+.dtab .input.skg { width: 90px; text-align: right; font-size: 16px; } .dia .pt.sch { fill: var(--surface); stroke: var(--accent); }

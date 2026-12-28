@@ -17,6 +17,7 @@ function abzuege(b) {
 }
 
 const MIN_TAGE = 150; // Mindestdauer auf dem Betrieb: bei Tieren im Stall, die noch nicht so lange da sind, steht ein Hinweis
+const SCHAETZ_TAGE = 14; // Zunahme aus einem geschätzten Gewicht erst über so viele Tage, sonst verfälscht schon ein kleiner Schätzfehler sie stark
 function tiereBauen(D, cfg, heute) {
   const M = new Map(), T = om => { if (!M.has(om)) M.set(om, { om, id: om, kurz: om.split('.')[2], W: [], rasse: '', geb: '' }); return M.get(om); };
   const lebt = L => (L || []).filter(x => !x.del), geld = (b, satz) => cfg.inkl ? b : ohneMwst(b, satz);
@@ -43,13 +44,16 @@ function tiereBauen(D, cfg, heute) {
     if (!t.schl && !t.abg && h.aDatum) { if (h.aArt === 'geschlachtet') t.schl = { d: h.aDatum, ort: '', tax: '', sg: h.aKg ?? null, erloes: h.aBetrag != null ? geld(h.aBetrag, 2.6) : null, abzug: 0, praemie: 0, befund: [], hand: true }; else t.abg = { d: h.aDatum, grund: h.aArt || 'Abgang', betrag: h.aBetrag != null ? geld(h.aBetrag, 2.6) : 0, hand: true }; }
   }
   for (const t of M.values()) {
-    const E = new Map(); t.W.sort((a, b) => !!a.ab - !!b.ab).forEach(w => { if (!E.has(w.d)) E.set(w.d, w); }); t.W = [...E.values()].sort((a, b) => a.d.localeCompare(b.d));
+    const weg = t.schl?.d || t.abg?.d || '9'; (t.hand?.sw || []).forEach(x => { if (x.d <= weg) t.W.push({ d: x.d, kg: x.kg, sch: true }); }); // Schätzungen: am gleichen Tag gilt die echte Wägung
+    const rang = w => w.sch ? 2 : w.ab ? 1 : 0, E = new Map(); t.W.sort((a, b) => rang(a) - rang(b)).forEach(w => { if (!E.has(w.d)) E.set(w.d, w); }); t.W = [...E.values()].sort((a, b) => a.d.localeCompare(b.d));
     const e = t.W[0], l = t.W[t.W.length - 1], v = t.W[t.W.length - 2]; t.l = l || null;
     t.start = t.kauf?.d || t.einst || ''; t.rasse = t.rasse || 'unbekannt';
     if (!t.geb && t.schl?.alter) t.geb = tagPlus(t.schl.d, -t.schl.alter);
-    t.tzwL = l?.tzw ?? (v ? (l.kg - v.kg) / tageZw(v.d, l.d) * 1000 : null); t.tzw = l && e !== l ? (l.kg - e.kg) / tageZw(e.d, l.d) * 1000 : null;
+    if (l?.sch) l.tax = t.W.filter(w => w.tax).pop()?.tax || ''; // Taxierung der letzten echten Wägung gilt weiter
+    const zun = (a, b) => b.tzw ?? (a ? (b.kg - a.kg) / tageZw(a.d, b.d) * 1000 : null), kurz = l?.sch && v && tageZw(v.d, l.d) < SCHAETZ_TAGE; // Schätzung kurz nach einer Wägung: die bisherige Zunahme gilt weiter
+    t.tzwL = !l ? null : kurz ? zun(t.W[t.W.length - 3], v) : zun(v, l); t.tzw = l && e !== l ? (l.kg - e.kg) / tageZw(e.d, l.d) * 1000 : null;
     const ende = t.schl?.d || t.abg?.d;
-    t.status = t.schl ? 'geschlachtet' : t.abg ? 'abgang' : letzte && t.l?.d !== letzte.datum && (!t.start || t.start <= letzte.datum) ? 'offen' : 'stall';
+    t.status = t.schl ? 'geschlachtet' : t.abg ? 'abgang' : letzte && !(t.l?.d >= letzte.datum) && (!t.start || t.start <= letzte.datum) ? 'offen' : 'stall';
     const bis = ende || (t.status === 'stall' ? heute : t.l?.d || '');
     t.tage = t.start && bis ? tageZw(t.start, bis) : null; t.alter = t.geb && bis ? tageZw(t.geb, bis) : null;
     t.voll = t.status === 'stall' && t.tage != null && t.tage < MIN_TAGE ? tagPlus(t.start, MIN_TAGE) : ''; // Tag, an dem die Mindestdauer erreicht ist
@@ -57,12 +61,12 @@ function tiereBauen(D, cfg, heute) {
     t.gruppe = t.hand?.grp && t.grpD <= (t.hand.grpAb || '') ? t.hand.grp : t.grpW; // von Hand geändert: gilt bis zur nächsten Wägung
     if (l && t.status !== 'offen' && bis >= l.d) t.kgBis = l.kg + (t.tzwL ?? 0) * tageZw(l.d, bis) / 1000; // geschätztes Lebendgewicht (letzte Zunahme weitergerechnet)
     if (t.schl) {
-      const s = t.schl; t.nettoZ = s.sg && t.alter ? s.sg / t.alter * 1000 : null; t.ausb = s.sg && t.kgBis && t.tzwL != null ? s.sg / t.kgBis * 100 : null; t.erlKg = s.sg && s.erloes != null ? s.erloes / s.sg : null;
+      const s = t.schl; t.nettoZ = s.sg && t.alter ? s.sg / t.alter * 1000 : null; t.ausb = s.sg && t.kgBis && t.tzwL != null && !l?.sch ? s.sg / t.kgBis * 100 : null; t.erlKg = s.sg && s.erloes != null ? s.erloes / s.sg : null;
     }
     t.kosten = (cfg.kostenTag || 0) * (t.tage || 0) + (cfg.kostenTier || 0);
     const erl = t.schl ? t.schl.erloes : t.abg ? t.abg.betrag : null;
     t.marge = erl != null && t.kauf?.betrag != null ? erl - t.kauf.betrag - t.kosten : null;
-    if (t.status === 'stall' && l?.d === letzte?.datum && t.tzwL) { const p = letzte.prog?.[t.om] || {}; t.p300 = p[300] === 'ueber' ? letzte.datum : p[300] || ''; t.p320 = p[320] === 'ueber' ? letzte.datum : p[320] || ''; }
+    if (t.status === 'stall' && letzte && t.tzwL && t.W.some(w => w.d === letzte.datum && !w.sch)) { const p = letzte.prog?.[t.om] || {}; t.p300 = p[300] === 'ueber' ? letzte.datum : p[300] || ''; t.p320 = p[320] === 'ueber' ? letzte.datum : p[320] || ''; }
   }
   return [...M.values()];
 }
@@ -98,14 +102,14 @@ function schlachtModell(T, cfg) {
   for (const t of P) if (t.schl.sg > cfg.sgMax && t.schl.preis) {
     const f = x => x.schl.tax.replace(/\d/g, ''), V = P.filter(x => x.schl.nr === t.schl.nr && x.schl.preis && x.schl.sg <= cfg.sgMax && f(x) === f(t)); if (V.length) D.push(schnitt(V.map(x => x.schl.preis)) - t.schl.preis);
   }
-  const abz = Math.max(0, schnitt(D) || 0), S = T.filter(t => t.status === 'stall' && t.tzwL);
+  const abz = Math.max(0, schnitt(D) || 0), S = T.filter(t => t.status === 'stall' && t.tzwL && !t.l.sch);
   return { n: G.length, ausb, erlKg: je(J.filter(t => t.schl.sg <= cfg.sgMax), t => t.erlKg), abzug: cfg.inkl ? abz : ohneMwst(abz, 2.6), nAbzug: D.length, zunahme: schnitt(S.map(t => t.tzwL)),
     fehler: G.length > 2 ? schnitt(G.map(t => Math.abs(t.schl.sg - ausb(kl(t), t) * t.kgBis / 100))) : null }; // jedes Tier aus den übrigen vorausgesagt
 }
 function prognose(t, d, M, cfg) {
   const z = t.tzwL || M.zunahme, a = M.ausb(t.l?.tax), kg = t.l && z ? t.l.kg + z * tageZw(t.l.d, d) / 1000 : null; if (kg == null || a == null) return null;
   const sg = kg * a / 100, e = M.erlKg(t.l.tax), schwer = sg > cfg.sgMax;
-  return { kg, sg, erloes: e == null ? null : sg * (e - (schwer ? M.abzug : 0)), schwer, leicht: sg < cfg.sgZiel - 20, unsicher: !t.tzwL };
+  return { kg, sg, erloes: e == null ? null : sg * (e - (schwer ? M.abzug : 0)), schwer, leicht: sg < cfg.sgZiel - 20, unsicher: !t.tzwL || !!t.l.sch };
 }
 const schlachtTag = kw => tagPlus(kw, 2); // gerechnet wird auf den Mittwoch der Woche
 function reifWoche(t, M, cfg, heute) { // Woche (Montag), in der das Tier das Zielgewicht erreicht, frühestens diese Woche
