@@ -221,3 +221,8 @@ main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction
 .gkopf .gstat { width: auto; min-height: 34px; padding: 4px 8px; font-size: 14px; font-weight: 600; } .gstat.warn { background: var(--warn-soft); color: var(--warn); } .gstat.info { background: var(--info-soft); color: var(--info); } .gstat.ok { background: var(--accent-soft); color: var(--accent); }
 .gstat option { background: var(--surface); color: var(--text); } .panel p.nr { font-size: 12px; margin: 0 0 6px; }
 @media (max-width: 1399px) { .grp .gkopf h2 { flex-basis: 100%; } }
+.kals { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; align-items: start; }
+.kal { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } .kal th, .kal td { padding: 5px 0; text-align: center; border-bottom: 1px solid var(--line); height: 38px; }
+.kal thead th { font-size: 12px; color: var(--muted); height: auto; } .kal tbody th { color: var(--accent); white-space: nowrap; text-align: left; padding-left: 6px; } .kal thead th:first-child { text-align: left; padding-left: 6px; }
+.kal .fremd span { color: var(--muted); opacity: .6; } .kal .jetzt th, .kal .jetzt td { background: var(--accent-soft); } .kal .heute span { display: inline-block; min-width: 26px; line-height: 26px; border-radius: 13px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.kal thead th:first-child { width: 58px; } .kal thead th:last-child { width: 62px; } .kal .kgr .chip { cursor: pointer; padding: 4px 7px; }

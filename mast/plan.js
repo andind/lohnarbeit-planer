@@ -42,8 +42,8 @@ function gruppeHtml(g, P) {
     <div class="tw"><table class="dtab"><thead><tr>${g.fertig ? '' : '<th class="cb"></th><th class="cb"></th>'}<th class="n nr0">Nr.</th><th>Tier</th><th class="c" data-tip="Gruppennummer aus der letzten Wägung">Gr.</th><th class="n">Gewogen</th><th class="hm">Tax.</th><th class="n">SG ${g.fertig ? '' : kwText(g.kw)}</th><th class="n hm">Erlös</th></tr></thead><tbody data-liste="${esc(g.id)}">${g.T.map(zeile).join('') || '<tr class="leer"><td colspan="9">Tiere hierher ziehen</td></tr>'}</tbody></table></div></div>`;
 }
 function viewPlan() {
-  const P = plan(), f = App.f, c = P.c, tb = '<h1>Schlachtplan</h1><button class="btn primary" data-act="gruppeNeu">+ Neue Gruppe</button>';
-  if (!P.T.length) return { tb: '<h1>Schlachtplan</h1>', html: `<p class="empty">${leerText}</p>` };
+  const P = plan(), f = App.f, c = P.c, kopf = `<h1>Schlachtplan</h1><button type="button" class="btn" data-act="kalender" title="Kalender mit Kalenderwochen öffnen"><span class="hide-sm">Heute</span>${kwText(P.heute)} · ${fmtDate(P.heute)}</button>`, tb = kopf + '<button class="btn primary" data-act="gruppeNeu">+ Neue Gruppe</button>';
+  if (!P.T.length) return { tb: kopf, html: `<p class="empty">${leerText}</p>` };
   const imPlan = new Set([...P.frei, ...planOffen(P).flatMap(g => g.T)].map(t => t.om)); [...WAHL].forEach(om => { if (!imPlan.has(om)) WAHL.delete(om); });
   const W = f.bisW ?? '12', bis = W ? montag(tagPlus(P.heute, 7 * W)) : '9999', L = P.frei.filter(t => t.reif && t.reif <= bis), offen = planOffen(P), alt = P.G.filter(g => g.fertig).reverse();
   const zeile = t => { const p = prognose(t, P.heute, P.M, c), gr = fenster(t); return `<tr data-om="${esc(t.om)}">${kreuz(t)}${griff(t)}<td class="n nr0">${P.frei.indexOf(t) + 1}</td>${tierZelle(t)}${wiegeZelle(t)}<td class="hm">${esc(t.l?.tax || '')}</td><td class="n hm">${p ? (p.unsicher ? '≈ ' : '') + fmtN(p.sg) + ' kg' : ''}</td><td><b>${t.tzwL ? '' : '≈ '}${kwText(t.reif)}</b>${t.p300 ? `<div class="nr">Granovit ${esc(gr)}</div>` : ''}</td></tr>`; };
@@ -54,6 +54,25 @@ function viewPlan() {
       <div class="tw"><table class="dtab"><thead><tr><th class="cb"></th><th class="cb"></th><th class="n nr0">Nr.</th><th>Tier</th><th class="c" data-tip="Gruppennummer aus der letzten Wägung">Gr.</th><th class="n">Gewogen</th><th class="hm">Tax.</th><th class="n hm">SG heute</th><th>Schlachtreif</th></tr></thead><tbody data-liste="reihe">${L.map(zeile).join('') || `<tr class="leer"><td colspan="9">${P.frei.length ? 'In dieser Zeit wird kein weiteres Tier schlachtreif.' : 'Alle Tiere sind eingeteilt.'}</td></tr>`}</tbody></table></div></div>
     <div>${offen.map(g => gruppeHtml(g, P)).join('') || '<div class="panel"><h2>Noch keine Gruppe</h2><p>Mit «+ Neue Gruppe» eine Kalenderwoche wählen. Das Programm schlägt die Tiere vor, die dann schlachtreif sind.</p></div>'}
     ${alt.length ? `<details class="alt" ${f.altAuf ? 'open' : ''}><summary>Geschlachtete Gruppen (${alt.length})</summary>${alt.map(g => gruppeHtml(g, P)).join('')}</details>` : ''}</div></div><p class="erkl">${grund}</p>${wahl}` };
+}
+
+/* ---------- Kalender mit Kalenderwochen ---------- */
+const KAL_MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const monatPlus = (m, n) => { const x = +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1 + n; return `${Math.floor(x / 12)}-${pad(x % 12 + 1)}`; };
+function monatsWochen(m) { // Montage aller Wochen, die Tage dieses Monats enthalten
+  const W = [], ende = monatPlus(m, 1) + '-01'; for (let k = montag(m + '-01'); k < ende; k = tagPlus(k, 7)) W.push(k); return W;
+}
+function monatHtml(m, heute, G) {
+  const zeile = k => {
+    const tage = Array.from({ length: 7 }, (_, i) => tagPlus(k, i)), g = G.filter(x => x.kw === k);
+    return `<tr class="${k === montag(heute) ? 'jetzt' : ''}"><th scope="row">${kwText(k)}</th>${tage.map(d => `<td class="${d.slice(0, 7) !== m ? 'fremd' : ''}${d === heute ? ' heute' : ''}"${d === heute ? ' aria-current="date"' : ''}><span>${+d.slice(8)}</span></td>`).join('')}<td class="kgr">${g.map(x => `<button type="button" class="chip ${x.fertig ? 'done' : gStatus(x)[1]}" data-act="gruppe" data-id="${esc(x.id)}" title="Schlachtgruppe ${kwText(x.kw)}, ${x.fertig ? 'geschlachtet' : 'Status ' + gStatus(x)[0]}">${x.T.length} ${x.T.length === 1 ? 'Tier' : 'Tiere'}</button>`).join('')}</td></tr>`;
+  };
+  return `<div><h3>${KAL_MONATE[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}</h3><table class="kal"><thead><tr><th>Woche</th>${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(t => `<th>${t}</th>`).join('')}<th></th></tr></thead><tbody>${monatsWochen(m).map(zeile).join('')}</tbody></table></div>`;
+}
+function kalenderDlg(ab) { // drei Monate, blättern um je einen
+  const P = plan(), m = ab || P.heute.slice(0, 7), b = (n, t, l) => `<button type="button" class="btn" data-act="kalender" data-id="${n}" aria-label="${l}">${t}</button>`;
+  openDlg(`Heute ${kwText(P.heute)} (${kwSpanne(montag(P.heute))})`, `<div class="kals">${[0, 1, 2].map(n => monatHtml(monatPlus(m, n), P.heute, P.G)).join('')}</div>`,
+    `${b(monatPlus(m, -1), '‹ Zurück', 'Einen Monat zurück')}${b(P.heute.slice(0, 7), 'Heute', 'Zum aktuellen Monat')}${b(monatPlus(m, 1), 'Weiter ›', 'Einen Monat weiter')}<span class="spacer"></span><button type="button" class="btn hm" data-act="dlgClose">Schliessen</button>`, { wide: true });
 }
 
 /* ---------- Gruppe anlegen und bearbeiten ---------- */

@@ -147,6 +147,16 @@ pruefe('Status der Gruppe bleibt beim Verschieben erhalten; Granovit-Termin je T
   wahr(U.run(`granovitTier(T[0])`).includes('Granovit KW 3–6<')); wahr(U.run(`granovitTier(T[1])`).includes('Granovit KW 1<')); gleich(U.run(`granovitTier(T[2])`), '');
   wahr(U.run(`granovitGruppe({ T })`).includes('von KW 1 bis KW 3 (04.01.2027 bis 24.01.2027), 1 Tier ohne Termin')); gleich(U.run(`granovitGruppe({ T: [T[2]] })`), '');
 });
+pruefe('Kalender: Kalenderwochen über den Jahreswechsel, heutiger Tag, Gruppen bei ihrer Woche', () => {
+  const U = ladeMast();
+  // 2026 beginnt an einem Donnerstag → 53 Wochen; KW 53 = 28.12.2026 bis 03.01.2027, 04.01.2027 = KW 1
+  gleich(U.run(`monatsWochen('2026-12').map(kwText)`), ['KW 49', 'KW 50', 'KW 51', 'KW 52', 'KW 53']);
+  gleich(U.run(`monatsWochen('2027-01').map(kwText)`), ['KW 53', 'KW 1', 'KW 2', 'KW 3', 'KW 4']);
+  gleich(U.run(`monatsWochen('2027-02')`), ['2027-02-01', '2027-02-08', '2027-02-15', '2027-02-22']); // Februar 2027: genau 4 Wochen ab Montag
+  gleich(U.run(`[monatPlus('2026-12', 1), monatPlus('2027-01', -1), monatPlus('2026-11', 14)]`), ['2027-01', '2026-12', '2028-01']);
+  const h = U.run(`monatHtml('2026-12', '2026-12-28', [{ id: 'g1', kw: '2026-12-28', status: 'ang', T: [1, 2] }, { id: 'g2', kw: '2027-01-04', T: [] }])`);
+  gleich([h.split('aria-current').length - 1, h.split('class="jetzt"').length - 1, h.includes('data-id="g1"'), h.includes('data-id="g2"')], [1, 1, true, false]); wahr(/heute" aria-current="date"><span>28</.test(h)); wahr(h.includes('>2 Tiere<'));
+});
 pruefe('Tier in neuer Gruppe erscheint nicht mehr bei den freien; Übersicht, Excel und Zusammenführen kennen die Gruppen', () => {
   const U = ladeMast(); daten(U);
   U.run(`Store.data = { v: 1, ...D, gruppen: [{ id: 'g1', kw: montag(todayIso()), bem: 'Muster', tiere: ['120.9000.0004.4'], upd: 5 }], einstellungen: [] }; Store._t = null;`);

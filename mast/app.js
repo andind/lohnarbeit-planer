@@ -3,7 +3,7 @@
    PDF/Mail lesen: pdf-lesen.js, Belege erkennen: belege.js, Berechnungen: auswertung.js, Schlachtplan: plan.js, gemeinsamer Code: ../gemeinsam/im-basis.js */
 'use strict';
 
-const APP_VERSION = '1.3', APP_STAND = '28.12.2026';
+const APP_VERSION = '1.4', APP_STAND = '28.12.2026';
 const CFG = Object.assign({ appKey: '', dataPath: '/mast.json' }, window.APP_CONFIG || {});
 const COLL = ['belege', 'waegungen', 'tiere', 'gruppen', 'einstellungen'];
 
@@ -337,6 +337,7 @@ document.addEventListener('click', async ev => {
     case 'beleg': belegDlg(id); break;
     case 'hinwOk': { const c = id.startsWith('W-') ? 'waegungen' : 'belege'; Store.put(c, { ...Store.get(c, id), hinwOk: true }); belegDlg(id); break; }
     case 'belegDel': { const c = id.startsWith('W-') ? 'waegungen' : 'belege'; if (await frage(`${belegTitel(Store.get(c, id))} löschen? Die Zahlen dieses Belegs verschwinden aus der Auswertung. Die Mail lässt sich später wieder einlesen.`, { ok: 'Ja, löschen' })) { Store.remove(c, id); closeDlg(); } break; }
+    case 'kalender': kalenderDlg(id); break;
     case 'gruppeNeu': gruppeDlg(null, [...WAHL]); break;
     case 'gruppe': gruppeDlg(id); break;
     case 'gruppeDel': gruppeLoeschen(id); break;
