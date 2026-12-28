@@ -226,3 +226,16 @@ main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction
 .kal thead th { font-size: 12px; color: var(--muted); height: auto; } .kal tbody th { color: var(--accent); white-space: nowrap; text-align: left; padding-left: 6px; } .kal thead th:first-child { text-align: left; padding-left: 6px; }
 .kal .fremd span { color: var(--muted); opacity: .6; } .kal .jetzt th, .kal .jetzt td { background: var(--accent-soft); } .kal .heute span { display: inline-block; min-width: 26px; line-height: 26px; border-radius: 13px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .kal thead th:first-child { width: 58px; } .kal thead th:last-child { width: 62px; } .kal .kgr .chip { cursor: pointer; padding: 4px 7px; }
+/* Gruppennummer, Schlachtliste und Druck */
+.grnr { min-width: 32px; min-height: 32px; } @media (max-width: 699px) { .plan .grnr { min-width: 24px; } .plan .dtab td.c, .plan .dtab th.c { padding-left: 0; padding-right: 0; } } .grzahl { margin-bottom: 10px; } .grzahl .chip { font-size: 13px; padding: 4px 10px; }
+.sliste { font-size: 14px; } .sliste h2 { margin: 12px 0 4px; font-size: 18px; } .sliste p { margin: 2px 0; }
+.sliste table { width: 100%; border-collapse: collapse; margin-top: 8px; } .sliste th { text-align: left; font-size: 12px; white-space: nowrap; border-bottom: 2px solid currentColor; } .sliste th, .sliste td { padding: 6px; } .sliste td { border-bottom: 1px solid var(--line); }
+.sliste .n { text-align: right; } .sliste .c { text-align: center; } .sliste td b { font-size: 17px; } .sliste .om { white-space: nowrap; } .sliste .gt td { font-weight: 700; background: var(--surface-2); } .kasten { display: block; width: 16px; height: 16px; border: 1.5px solid currentColor; }
+#printArea { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  html, body, body.printing { height: auto !important; overflow: visible !important; display: block !important; }
+  body.printing > *:not(#printArea) { display: none !important; } body.printing { background: #fff; padding: 0; }
+  body.printing #printArea { display: block; color: #000; font-family: Arial, Helvetica, sans-serif; }
+  #printArea .sliste { break-after: page; } #printArea .sliste:last-child { break-after: auto; } #printArea tr { break-inside: avoid; } #printArea .gt { break-after: avoid; } #printArea .sliste td { border-color: #999; } #printArea .gt td { background: #e6e6e6; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

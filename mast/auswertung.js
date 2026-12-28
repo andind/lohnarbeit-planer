@@ -53,7 +53,8 @@ function tiereBauen(D, cfg, heute) {
     const bis = ende || (t.status === 'stall' ? heute : t.l?.d || '');
     t.tage = t.start && bis ? tageZw(t.start, bis) : null; t.alter = t.geb && bis ? tageZw(t.geb, bis) : null;
     t.voll = t.status === 'stall' && t.tage != null && t.tage < MIN_TAGE ? tagPlus(t.start, MIN_TAGE) : ''; // Tag, an dem die Mindestdauer erreicht ist
-    t.gruppe = t.W.filter(w => w.gruppe).pop()?.gruppe || ''; // Gruppennummer der letzten Wägung
+    const wg = t.W.filter(w => w.gruppe).pop(); t.grpW = wg?.gruppe || ''; t.grpD = wg?.d || ''; // Gruppennummer der letzten Wägung
+    t.gruppe = t.hand?.grp && t.grpD <= (t.hand.grpAb || '') ? t.hand.grp : t.grpW; // von Hand geändert: gilt bis zur nächsten Wägung
     if (l && t.status !== 'offen' && bis >= l.d) t.kgBis = l.kg + (t.tzwL ?? 0) * tageZw(l.d, bis) / 1000; // geschätztes Lebendgewicht (letzte Zunahme weitergerechnet)
     if (t.schl) {
       const s = t.schl; t.nettoZ = s.sg && t.alter ? s.sg / t.alter * 1000 : null; t.ausb = s.sg && t.kgBis && t.tzwL != null ? s.sg / t.kgBis * 100 : null; t.erlKg = s.sg && s.erloes != null ? s.erloes / s.sg : null;

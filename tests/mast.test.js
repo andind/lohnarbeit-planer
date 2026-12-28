@@ -2,7 +2,7 @@
 /* IM-Rindermast (v1.1): PDF und Mail lesen, Belege erkennen, Abzüge verteilen, Kennzahlen je Tier, Schlachtplan.
    Alle Belege, Ohrmarken und Preise frei erfunden, Aufbau wie die echten. Sollwerte von Hand gerechnet. */
 const { lade } = require('./umgebung.js');
-const DATEIEN = ['mast/config.js', 'gemeinsam/im-basis.js', 'mast/pdf-lesen.js', 'mast/belege.js', 'mast/auswertung.js', 'mast/plan.js', 'mast/app.js'];
+const DATEIEN = ['mast/config.js', 'gemeinsam/im-basis.js', 'mast/pdf-lesen.js', 'mast/belege.js', 'mast/auswertung.js', 'mast/plan.js', 'mast/liste.js', 'mast/app.js'];
 const ladeMast = () => { const U = lade(DATEIEN, { dom: true, stumm: true }); Object.assign(U.ctx, { atob, DecompressionStream }); U.run('Store.data = { v: 1, belege: [], waegungen: [], tiere: [], einstellungen: [] }'); return U; };
 const zeilen = t => t.trim().split('\n').map(z => ({ t: z.trim(), w: [] }));
 const KAUF = `Lyssach, 20.01.2026
@@ -156,6 +156,29 @@ pruefe('Kalender: Kalenderwochen über den Jahreswechsel, heutiger Tag, Gruppen 
   gleich(U.run(`[monatPlus('2026-12', 1), monatPlus('2027-01', -1), monatPlus('2026-11', 14)]`), ['2027-01', '2026-12', '2028-01']);
   const h = U.run(`monatHtml('2026-12', '2026-12-28', [{ id: 'g1', kw: '2026-12-28', status: 'ang', T: [1, 2] }, { id: 'g2', kw: '2027-01-04', T: [] }])`);
   gleich([h.split('aria-current').length - 1, h.split('class="jetzt"').length - 1, h.includes('data-id="g1"'), h.includes('data-id="g2"')], [1, 1, true, false]); wahr(/heute" aria-current="date"><span>28</.test(h)); wahr(h.includes('>2 Tiere<'));
+});
+pruefe('Gruppennummer von Hand ändern: gilt bis zur nächsten Wägung, Lebenslauf und andere Angaben bleiben', () => {
+  const U = ladeMast(); U.run(`Store.data = { v: 1, belege: [], tiere: [{ id: 'x.0001.1', bem: 'Muster', upd: 1 }], gruppen: [], einstellungen: [], waegungen: [{ id: 'W-2026-12-01', datum: '2026-12-01', upd: 1, historie: [], prognose: [], tiere: [{ om: 'x.0001.1', kg: 400, gruppe: '1' }, { om: 'x.0002.2', kg: 410, gruppe: '2' }] }] }; Store._t = null;`);
+  const gr = () => U.run(`Store.tiere().map(t => [t.gruppe, t.grpW]).sort()`), h = id => U.run(`(({ upd, ...x }) => x)(Store.get('tiere', '${id}') || {})`);
+  gleich(gr(), [['1', '1'], ['2', '2']]);
+  U.run(`setzeGruppe(['x.0001.1', 'x.0002.2'], ' 2 ')`); gleich(gr(), [['2', '1'], ['2', '2']]);
+  gleich(h('x.0001.1'), { id: 'x.0001.1', bem: 'Muster', grp: '2', grpAb: '2026-12-01' }); gleich(h('x.0002.2'), {}); // schon Gruppe 2: kein Eintrag
+  gleich(U.run(`[/war 1/.test(grWar(Store.tiere().find(t => t.grpW === '1'))), grWar(Store.tiere().find(t => t.grpW === '2'))]`), [true, '']);
+  U.run(`Store.put('waegungen', { id: 'W-2026-12-20', datum: '2026-12-20', historie: [], prognose: [], tiere: [{ om: 'x.0001.1', kg: 430, gruppe: '3' }, { om: 'x.0002.2', kg: 440, gruppe: '2' }] }, { silent: true }); Store._t = null`); gleich(gr(), [['2', '2'], ['3', '3']]); // neuere Wägung geht vor
+  U.run(`setzeGruppe(['x.0001.1'], '5')`); gleich(gr(), [['2', '2'], ['5', '3']]); U.run(`setzeGruppe(['x.0001.1'], '')`); gleich(gr(), [['2', '2'], ['3', '3']]); // wie gewogen
+});
+pruefe('Schlachtliste: Anzahl je Gruppe, Reihenfolge, ohne Geschlachtete und Preise; PDF und Excel', () => {
+  const U = ladeMast();
+  gleich(U.run(`zaehlen(['10', '2', '', '2'].map(gruppe => ({ gruppe })))`), [['2', 2], ['10', 1], ['', 1]]);
+  U.run(`var t = (kurz, gruppe, status = 'stall') => ({ om: '120.9000.' + kurz + '.1', kurz, gruppe, status, rasse: 'Limousin', W: [], l: { d: '2026-12-01', kg: 480, tax: 'C' }, tzwL: 1000 }), c = Store.cfg(), P = { c, M: schlachtModell([], c), G: [{ id: 'g1', kw: '2027-01-18', status: 'ang', bem: 'Rampe', T: [t('0001', '2'), t('0002', '1'), t('0003', '2'), t('0004', '1', 'geschlachtet')] }, { id: 'g2', kw: '2027-02-15', T: [t('0005', '')] }] };`);
+  gleich(U.run(`listeDaten(P, ['g1'], 'gruppe').map(g => [g.titel, g.info, g.zahl, g.teile.map(x => [x.titel, x.Z.map(z => z.nr + ':' + z.kurz)])])`), [['Schlachtgruppe KW 3', '18.01. bis 24.01.2027 · angemeldet · 3 Tiere', 'Gruppe 1: 1 · Gruppe 2: 2', [['Gruppe 1 (1 Tier)', ['1:0002']], ['Gruppe 2 (2 Tiere)', ['2:0001', '3:0003']]]]]);
+  gleich(U.run(`listeDaten(P, ['g1'], 'eigen')[0].teile.map(x => x.Z.map(z => z.kurz))`), [['0001', '0002', '0003']]);
+  gleich(U.run(`listeBlatt(listeDaten(P, ['g1', 'g2'], 'eigen')).rows.length`), 5); wahr(!/Erlös|Fr\\.|CHF/.test(U.run(`listeHtml(listeDaten(P, ['g1', 'g2'], 'gruppe'))`)));
+  gleich(U.run(`listeBlatt(listeDaten(P, ['g1'], 'eigen')).rows[1].slice(0, 8)`), ['KW 3', '18.01. bis 24.01.2027', 1, '0001', '120.9000.0001.1', 'Limousin', '2', 480]);
+  const pdf = Buffer.from(U.run(`listePdf(listeDaten(P, ['g1', 'g2'], 'gruppe'))`)).toString('latin1'), hex = s => Buffer.from(s, 'latin1').toString('hex');
+  wahr(pdf.startsWith('%PDF-1.4') && pdf.includes('/Count 2 ')); wahr(pdf.includes(hex('120.9000.0003.1'))); wahr(!pdf.includes(hex('0004')));
+  // 60 Tiere ohne Unterteilung: 20 + 6 + 6 + 10 + 2 = 44 mm Kopf → 26 Zeilen, weitere Seiten ab 22 mm → je 28 Zeilen = 3 Seiten
+  wahr(Buffer.from(U.run(`P.G[1].T = Array.from({ length: 60 }, (_, i) => t(String(1000 + i), '1')); listePdf(listeDaten(P, ['g2'], 'eigen'))`)).toString('latin1').includes('/Count 3 '));
 });
 pruefe('Tier in neuer Gruppe erscheint nicht mehr bei den freien; Übersicht, Excel und Zusammenführen kennen die Gruppen', () => {
   const U = ladeMast(); daten(U);
