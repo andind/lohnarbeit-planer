@@ -1,4 +1,4 @@
-# IM-Flugplan – Anleitung (v1.1, 28.12.2026)
+# IM-Flugplan – Anleitung (v1.2, 28.12.2026)
 
 Flugrouten für die DJI Mavic 3M direkt auf der Fernbedienung (RC Pro Enterprise) erstellen und in DJI Pilot 2 importieren.
 Adresse: `…/lohnarbeit-planer/flugplan/` oder über die Startseite IM-Programme. Läuft auch auf Handy, Tablet und PC.

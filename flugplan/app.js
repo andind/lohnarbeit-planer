@@ -4,7 +4,7 @@
    Liest nur: /jd-sync.json und /jd-feldgrenzen.json aus der Dropbox (schreibt der NAS-Dienst jd-sync).
    Eigene Angaben (Werte, zuletzt benutzte Gebiete) bleiben auf dem Gerät: localStorage fp_*, Felder in IndexedDB im-flugplan.
    Berechnung der Route: gemeinsam/flugroute.js (gleich wie IM-Applikationskarten). */
-const APP_VERSION = '1.1', APP_STAND = '28.12.2026';
+const APP_VERSION = '1.2', APP_STAND = '28.12.2026';
 const CFG = window.APP_CONFIG || {};
 const lsJson = k => { try { return JSON.parse(ls(k) || 'null'); } catch { return null; } };
 const fmtN = (n, d = 0) => Number(n).toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -163,14 +163,18 @@ const Zeichnen = {
 
 /* ---------- Dialoge ---------- */
 const Dlg = {
-  auf(html, hoch) { const d = $('#dlg'), t = $('#toast'); document.body.appendChild(t); d.innerHTML = html; d.appendChild(t); /* Meldungen lägen sonst hinter dem Fenster */ d.classList.toggle('hoch', !!hoch); $$('[data-zu]', d).forEach(b => b.addEventListener('click', () => this.zu())); if (!d.open) d.showModal(); return d; },
-  zu() { const d = $('#dlg'); if (d.open) d.close(); }
+  // bewusst ohne <dialog>/showModal: im Firefox der RC Pro ging das Fenster nicht auf (28.12.2026, v1.2)
+  auf(html, hoch) {
+    const d = $('#dlg'); d.innerHTML = html; d.classList.toggle('hoch', !!hoch); $('#dlgBg').hidden = false; $('main').inert = $('header').inert = true;
+    $$('[data-zu]', d).forEach(b => b.addEventListener('click', () => this.zu())); d.focus({ preventScroll: true }); return d;
+  },
+  zu() { $('#dlgBg').hidden = true; $('#dlg').innerHTML = ''; $('main').inert = $('header').inert = false; FeldDlg.offen = false; FeldDlg.nah = false; }
 };
 const FeldDlg = {
   offen: false, nah: false, Z: [],
   auf() {
     this.offen = true;
-    const d = Dlg.auf(`<div class="dkopf"><input class="input" id="fSuche" type="search" placeholder="Feld oder Kunde suchen" aria-label="Feld oder Kunde suchen" autocomplete="off"><button class="btn" id="fNah" type="button">In meiner Nähe</button><button class="btn" data-zu type="button" autofocus>Schliessen</button></div><div class="dinhalt" id="fListe"></div>`, true);
+    const d = Dlg.auf(`<div class="dkopf"><input class="input" id="fSuche" type="search" placeholder="Feld oder Kunde suchen" aria-label="Feld oder Kunde suchen" autocomplete="off"><button class="btn" id="fNah" type="button">In meiner Nähe</button><button class="btn" data-zu type="button">Schliessen</button></div><div class="dinhalt" id="fListe"></div>`, true);
     $('#fSuche', d).addEventListener('input', () => this.liste());
     $('#fNah', d).addEventListener('click', async () => { const b = $('#fNah'); b.disabled = true; b.textContent = 'Standort suchen …'; const p = await Ort.holen(); if (!this.offen) return; b.disabled = false; b.textContent = 'In meiner Nähe'; if (p) { this.nah = true; $('#fSuche').value = ''; this.liste(); } });
     $('#fListe', d).addEventListener('click', e => { const z = e.target.closest('[data-i]'); if (z) this.waehlen(this.Z[+z.dataset.i]); });
@@ -268,7 +272,7 @@ const App = {
     $('#sModus').addEventListener('change', ev => this.setWert('m', ev.target.value));
     $('#bStd').addEventListener('click', () => { this.E[this.E.zweck] = {}; this.merken(); });
     $('#sGrz').addEventListener('change', ev => this.setFeld(this.ausGrenze(this.feld, Daten.grenzen(this.feld.fid)[+ev.target.value])));
-    $('#bFeld').addEventListener('click', () => FeldDlg.auf()); $('#dlg').addEventListener('close', () => { document.body.appendChild($('#toast')); FeldDlg.offen = false; FeldDlg.nah = false; });
+    $('#bFeld').addEventListener('click', () => FeldDlg.auf()); document.addEventListener('keydown', ev => { if (ev.key === 'Escape') Dlg.zu(); });
     $('#bZeichnen').addEventListener('click', () => Zeichnen.start()); $('#bZurueck').addEventListener('click', () => Zeichnen.zurueck());
     $('#bAbbruch').addEventListener('click', () => Zeichnen.ende()); $('#bFertig').addEventListener('click', () => Zeichnen.fertig());
     $('#bOrt').addEventListener('click', async () => { const p = await Ort.holen(); if (p) Karte.map.setView([p[1], p[0]], 17); }); $('#bKarte').addEventListener('click', () => Karte.wechseln());

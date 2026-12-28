@@ -108,6 +108,7 @@ async def flugplan(b, base, fehler):
     await ctx.route('https://*.dropboxapi.com/**', dropbox)
     await ctx.route('https://wmts.geo.admin.ch/**', lambda r: r.abort())
     await ctx.add_init_script("if (!localStorage.getItem('fp_tok')) localStorage.setItem('fp_tok', JSON.stringify({access:'A0',refresh:'R',exp:Date.now()+3600e3}))")
+    await ctx.add_init_script('HTMLDialogElement.prototype.showModal = undefined')  # wie ein Firefox ohne <dialog> (RC Pro)
     pg = await ctx.new_page(); err = []; pg.set_default_timeout(8000)
     pg.on('pageerror', lambda e: err.append(str(e)))
     pg.on('console', lambda m: err.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
