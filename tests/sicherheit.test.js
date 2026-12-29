@@ -51,7 +51,7 @@ pruefe('Content-Security-Policy in jeder Seite vorhanden und aktuell, keine Date
 pruefe('IM-Applikationskarten: alle Bibliotheken lokal vorhanden und im Service Worker', () => {
   const html = lies('applikationskarte/index.html'), sw = lies('applikationskarte/sw.js');
   const lokal = [...html.matchAll(/<(?:script src|link rel="stylesheet" href)="((?:lib\/|\.\.\/gemeinsam\/schriften\/)[^"]+)"/g)].map(m => m[1]);
-  wahr(lokal.length >= 10, 'erwartet mind. 10 lokale Bibliotheken/Stile, gefunden ' + lokal.length);
+  wahr(lokal.length >= 9, 'erwartet mind. 9 lokale Bibliotheken/Stile, gefunden ' + lokal.length);
   for (const f of lokal) { wahr(fs.existsSync(path.join(ROOT, 'applikationskarte', f)), 'fehlt: ' + f); wahr(sw.includes('"./' + f + '"') || sw.includes('"' + f + '"'), 'nicht in sw.js: ' + f); }
 });
 

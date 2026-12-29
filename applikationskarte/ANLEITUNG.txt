@@ -1,4 +1,4 @@
-IM-Applikationskarten v1.45 als App – by Andreas Indermühle
+IM-Applikationskarten v1.46 als App – by Andreas Indermühle
 =======================================================
 
 Eine Webseite lässt sich nur als App installieren, wenn sie über https aus dem
@@ -14,7 +14,7 @@ Internet kommt. Als Datei vom PC (Doppelklick) läuft sie weiterhin, aber ohne
    - Alternativ ein eigenes Repository «applikationskarte» mit GitHub Pages.
 
 2. Installieren
-   - PC (Chrome oder Edge): Seite öffnen, oben links «App installieren» klicken
+   - PC (Chrome oder Edge): Seite öffnen, oben rechts «Installieren» klicken
      (oder das Symbol rechts in der Adresszeile). Danach im Startmenü und in der
      Taskleiste, öffnet in einem eigenen Fenster.
    - iPhone / iPad (Safari): Teilen-Symbol → «Zum Home-Bildschirm».
@@ -23,29 +23,41 @@ Internet kommt. Als Datei vom PC (Doppelklick) läuft sie weiterhin, aber ohne
 3. Updates
    - Neue Version: index.html (und sw.js) auf GitHub ersetzen. Seit v1.37 liegen die
      Bibliotheken (Karte, Zeichnen, turf, Shapefile, ZIP, GeoTIFF, proj4) im Ordner lib/
-     und die Schriften in ../gemeinsam/schriften/ – nichts mehr von fremden Servern.
+     – nichts mehr von fremden Servern.
      Nach Änderungen am <script> in index.html: node werkzeuge/csp.js ausführen.
      Die App lädt die
      neue Version beim nächsten Start und meldet «Neue Version geladen».
 
+Bedienung in vier Schritten (ab v1.46, Aussehen wie IM-Flugplan)
+   - 1 Feld: Feld aus MyJohnDeere wählen (die aktive Grenze wird geladen), Parzellen anklicken
+     oder Grenze zeichnen. Eingeklappt: Feldgrenzen in MyJohnDeere, Grenze anpassen, Kunde und
+     Feld eintippen, Datei oder IM-Vermessung. Dazu das Vorgewende.
+   - 2 Grundlage: Satellit, Drohne (Orthophoto, Flugroute), Ertrag oder Kombi.
+   - 3 Zonen: Arbeit, Produkt, Raten; Zonen erstellen oder von Hand zeichnen.
+   - 4 Kontrolle und Export: Fläche und Menge, Operations Center, USB-Stick, Datei, Feldgrenze.
+   - Ein Schritt ist offen, die anderen zeigen ihren Stand. In Schritt 2 zeigt die Karte das Bild,
+     sonst die Zonen; umschalten unter «Ebenen» (dort auch Landeskarte, Parzellen, Bodenbedeckung).
+   - Oben rechts: Stand der Dropbox. Antippen für Anmeldung, Neu laden, Abgleich anfordern.
+   - «Nur Feldgrenze» blendet Zonen und Export der Applikationskarte aus.
+
 Hinweise
    - Das Programm startet auch ohne Internet. Luftbild, Parzellen, Bodenbedeckung,
      Ortssuche und Sentinel-2 brauchen aber eine Verbindung.
-   - Gespeicherte Karten werden nach der Dropbox-Anmeldung (Abschnitt MyJohnDeere)
+   - Gespeicherte Karten werden nach der Dropbox-Anmeldung (Knopf oben rechts)
      in Dropbox › Apps › (Dropbox-App) › applikationskarten.json abgelegt und auf
      allen Geräten abgeglichen. Ohne Anmeldung bleiben sie nur auf dem Gerät.
    - Achtung: Beim Wechsel vom Datei-Doppelklick zur installierten App sind die
      bisher im Browser gespeicherten Karten nicht automatisch dabei. Vorher mit
-     «Als Datei sichern (.json)» sichern und in der App mit «Datei laden» öffnen.
+     «Öffnen» › «Aktuelle Karte als Datei sichern» und in der App mit «Aus Datei laden» öffnen.
 
 Flächen aus der Tablet-App IM-Vermessung (ab v1.36)
    - Mit der Android-App IM-Vermessung (RTK-Empfänger) abgeschrittene oder umfahrene Flächen
-     landen in Dropbox › vermessung.json. Abschnitt Feldgrenze › «Aus IM-Vermessung» zeigt sie an
+     landen in Dropbox › vermessung.json. Schritt 1 › «Grenze aus Datei oder IM-Vermessung» zeigt sie an
      (neueste zuerst, übernommene mit ✓). Fläche wählen → wird als Feldgrenze geladen → Kunde und
      Feld wählen → «In MyJohnDeere speichern …».
 
 Flugeinstellungen für die DJI Mavic 3M (ab v1.41)
-   - Abschnitt «Drohne · Flugeinstellungen M3M» (Titel anklicken): alle Werte in der Reihenfolge von
+   - Schritt 2 › Drohne › «Flugroute für die Mavic 3M planen»: alle Werte in der Reihenfolge von
      DJI Pilot 2, für Düngung/Biomasse (80 m) oder Unkraut (25 m). Flughöhe, Überlappung und Rand
      lassen sich ändern und werden auf dem Gerät gemerkt; Auflösung und Tempo werden berechnet.
    - Mit geladener Feldgrenze: geschätzte Anzahl Auslösungen und Flugzeit, dazu das heutige
@@ -59,4 +71,4 @@ Flugeinstellungen für die DJI Mavic 3M (ab v1.41)
 Datensicherung (ab NAS-Dienst jd-sync Version 69)
    - Die gespeicherten Karten (Dropbox /applikationskarten.json) sichert der NAS-Dienst täglich
      nach Dropbox › Sicherungen/Applikationskarten und auf das NAS (30 Tage, je Monat 24 Monate,
-     je Jahr 10 Jahre). Zurückholen: Datei herunterladen, «Laden …» › «JSON-Datei laden».
+     je Jahr 10 Jahre). Zurückholen: Datei herunterladen, «Öffnen» › «Aus Datei laden (.json)».

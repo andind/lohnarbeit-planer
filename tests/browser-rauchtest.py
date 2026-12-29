@@ -3,7 +3,7 @@
 Aufruf:   python3 tests/browser-rauchtest.py
 Braucht:  Python 3 mit Playwright und Chromium (pip install playwright && python3 -m playwright install chromium)
 
-Öffnet IM-Verwaltung, IM-Vermietung, IM-Faktura und die Startseite in einem echten Chromium (ohne Bildschirm).
+Öffnet die Programme und die Startseite in einem echten Chromium (ohne Bildschirm).
 Die Dropbox wird nur nachgebildet (keine echten Daten, kein Netz nötig). Geprüft wird:
   - das Programm startet ohne Fehler (pageerror, console.error ausser erwarteten 4xx-Antworten)
   - der Abgleich legt die Datendatei an und zeigt «Dropbox hh:mm»
@@ -202,6 +202,90 @@ async def flugplan(b, base, fehler):
     await ctx.close()
 
 
+async def applikationskarte(b, base, fehler):
+    """IM-Applikationskarten (ab v1.46, vier Schritte): vom Feld über Ertragskarte und Zonen bis zum Senden, «Nur Feldgrenze», Handy. Erfundene Felder."""
+    ring = lambda x, y, dx, dy: [[[[x, y], [x + dx, y], [x + dx, y + dy], [x, y + dy], [x, y]]]]
+    w, h = 64, 32
+    dateien = {
+        '/jd-sync.json': {'format': 'jd-sync', 'stand': '2026-12-28T06:00:00Z', 'clients': [{'id': 'k1', 'name': 'Muster Hans'}, {'id': 'k2', 'name': 'Beispiel Anna'}], 'farms': [{'id': 'b1', 'name': 'Hof Muster', 'client': 'k1'}],
+                          'fields': [{'id': 'f1', 'name': 'Hinter Hof', 'client': 'k1', 'farm': 'b1', 'flaeche': 4.2}, {'id': 'f2', 'name': 'Längmatt', 'client': 'k2', 'flaeche': 2.1}]},
+        '/jd-feldgrenzen.json': {'format': 'jd-feldgrenzen', 'stand': '2026-12-28T06:00:00Z', 'fields': {
+            'f1': [{'id': 'g2', 'name': 'Alt', 'aktiv': False, 'ha': 4.0, 'geo': ring(7.40, 47.0, .0038, .0013)}, {'id': 'g1', 'name': 'Neu', 'aktiv': True, 'ha': 4.2, 'geo': ring(7.40, 47.0, .0040, .0013)}],
+            'f2': [{'id': 'g3', 'name': 'Grenze', 'aktiv': True, 'ha': 2.1, 'geo': ring(7.42, 47.01, .0014, .0018)}]}},
+        '/jd-ertrag/index.json': {'format': 'jd-ertrag-index', 'ernten': [{'id': 'e1', 'field': 'f1', 'start': '2026-07-20T10:00:00Z', 'crop': 'Weizen', 'ha': 4.2, 'mittel': 7, 'einheit': 't/ha'}]},
+        '/jd-ertrag/e1.json': {'w': w, 'h': h, 'lon0': 7.3999, 'lat0': 47.0014, 'dlon': .0042 / w, 'dlat': .0015 / h, 'cell': 5, 'unit': 't/ha', 'vals': [5 + 4 * i / w for j in range(h) for i in range(w)]}}
+    rev, err = {k: 1 for k in dateien}, []
+
+    async def dropbox(r):
+        u = r.request.url; a = json.loads(r.request.headers.get('dropbox-api-arg') or r.request.post_data or '{}'); pf = a.get('path', '')
+        if 'files/upload' in u:
+            rev[pf] = rev.get(pf, 0) + 1
+            try: dateien[pf] = json.loads(r.request.post_data)
+            except Exception: dateien[pf] = '(binär)'
+            return await r.fulfill(json={'rev': f'{pf}#{rev[pf]}'})
+        if pf.startswith('rev:'): pf = pf[4:].split('#')[0]
+        if pf not in dateien: return await r.fulfill(status=409, json={'error_summary': 'path/not_found/'})
+        return await r.fulfill(json={'rev': f'{pf}#{rev[pf]}'} if 'get_metadata' in u else dateien[pf])
+
+    async def geraet(**kw):
+        cx = await b.new_context(service_workers='block', accept_downloads=True, **kw)
+        await cx.route(lambda u: not u.startswith(base), lambda r: r.abort()); await cx.route('https://*.dropboxapi.com/**', dropbox)
+        await cx.add_init_script("if (!localStorage.getItem('appkarte.dbx.tok')) localStorage.setItem('appkarte.dbx.tok', JSON.stringify({access:'A0',refresh:'R',exp:Date.now()+3600e3})); delete window.showSaveFilePicker; delete window.showDirectoryPicker")
+        s = await cx.new_page(); s.set_default_timeout(6000)
+        s.on('pageerror', lambda e: err.append(str(e)))
+        s.on('console', lambda m: err.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+        await s.goto(base + 'applikationskarte/'); await s.wait_for_function("document.querySelector('#standTxt').textContent.startsWith('Dropbox ') && JD.geo && YK.index")
+        return s
+
+    def soll(ok, text):
+        if not ok: err.append(text)
+    kopf = lambda s, i: s.inner_text(f'[data-schritt="{i}"] .kopf')
+    passt = "(() => { const p = document.querySelector('#panel').getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight && ![...document.querySelectorAll('#schritte *')].some(e => e.offsetParent && e.getBoundingClientRect().right > p.right + 1); })()"
+    try:
+        pg = await geraet(viewport={'width': 1440, 'height': 900})
+        await pg.click('#bFeld'); await pg.fill('#feldQ', 'muster'); soll(await pg.locator('.zeile').count() == 1, 'Feldsuche'); await pg.click('.zeile')
+        soll('Hinter Hof' in await pg.inner_text('#bFeld') and 'Fläche 4.3' in await pg.inner_text('#fieldInfo'), 'Feld wählen lädt die aktive Grenze nicht: ' + await pg.inner_text('#fieldInfo'))
+        soll(await pg.evaluate('S.betrieb') == 'Hof Muster', 'Betrieb nicht übernommen')
+        await pg.click('#jdFeldRow summary'); soll(await pg.locator('.grzi').count() == 2, 'Feldgrenzen in MyJohnDeere fehlen')
+        await pg.check('#cVg'); soll(await pg.is_visible('#iVgBreite') and 'ha' in await pg.inner_text('#vgHa'), 'Vorgewende'); await pg.uncheck('#cVg'); soll(await pg.evaluate(passt), 'Schritt 1 läuft über')
+        await pg.click('[data-weiter="1"]'); await pg.click('[data-q="ertrag"]'); await pg.check('[data-yk]'); await pg.click('#bYkShow'); await pg.wait_for_selector('#idxSec', state='visible')
+        soll('Weizen' in await pg.inner_text('#idxTitle') and not await pg.evaluate('pzPref.zonen') and await pg.evaluate('pzPref.idx'), 'Ertragskarte: Bild ohne Zonen erwartet'); await pg.click('#bKbAdd'); await pg.click('[data-q="kombi"]'); soll(await pg.locator('.kbi').count() == 1, 'Kombination')
+        for q in ('sat', 'drohne'): await pg.click(f'[data-q="{q}"]'); soll(await pg.evaluate(passt), f'Schritt 2 {q} läuft über')
+        await pg.click('#m3Sec > summary'); await pg.click('#bM3Zeig'); soll(await pg.evaluate('m3Ebene.getLayers().length') == 2 and await pg.evaluate(passt), 'Flugroute zeigen')
+        async with pg.expect_download() as d: await pg.click('#bM3Kmz')
+        soll((await d.value).suggested_filename.endswith('.kmz'), 'Flugroute speichern'); await pg.click('#bM3Zeig')
+        await pg.click('[data-weiter="2"]'); soll(await pg.evaluate('pzPref.zonen && !pzPref.idx'), 'Schritt 3: Zonen ohne Bild erwartet')
+        await pg.fill('#iProdukt', 'Dünger 27 %'); await pg.click('#bS2Zones'); soll(await pg.locator('.z').count() >= 3, 'Zonen erstellen'); n = await pg.evaluate('S.zones.length')
+        await pg.click('#bS2Zones'); await pg.click('#bS2ReplYes'); soll(await pg.evaluate('S.zones.length') == n, 'Zonen ersetzen'); await pg.check('#cZr'); soll(await pg.is_visible('#iZrAz') and await pg.evaluate(passt), 'In Fahrtrichtung'); await pg.uncheck('#cZr')
+        await pg.click('#bZonePoly'); await pg.click('#bFinish'); await pg.click('#bCancel')  # «Fertig» darf nicht verdeckt sein (Legende)
+        await pg.click('#bZoneRect'); soll(await pg.is_visible('#drawbar'), 'Zeichnen'); m = await pg.locator('#map').bounding_box()
+        await pg.mouse.click(m['x'] + 400, m['y'] + 420); await pg.mouse.move(m['x'] + 480, m['y'] + 470); await pg.mouse.click(m['x'] + 500, m['y'] + 480); await pg.wait_for_timeout(200); soll(await pg.evaluate('S.zones.length') == n + 1, 'Rechteck zeichnen')
+        await pg.click('[data-weiter="3"]'); soll('ha' in await pg.inner_text('#sHa') and f'{n + 1} Zonen · Dünger' in await kopf(pg, 2), 'Kontrolle: ' + await kopf(pg, 2))
+        await pg.click('#bSendOC'); await pg.click('#askBtns [value="save"]'); await pg.wait_for_selector('.upit')
+        auftrag = [v for k, v in dateien.items() if k.startswith('/jd-upload/') and k.endswith('.json')]; soll(len(auftrag) == 1 and auftrag[0]['art'] == 'rx' and auftrag[0]['feldId'] == 'f1', 'Auftrag /jd-upload'); soll('übertragen' in await pg.inner_text('#bStand'), 'Knopf oben rechts zeigt die Übertragung nicht')
+        async with pg.expect_download() as d: await pg.click('#bExport')
+        soll((await d.value).suggested_filename.endswith('.zip'), 'Export als Datei'); await pg.wait_for_timeout(500); soll(len(dateien.get('/applikationskarten.json', {}).get('projekte', [])) == 1, 'Karte nicht in der Dropbox')
+        await pg.click('#bEbenen'); await pg.check('#cLk'); soll(await pg.inner_text('#bKarte') == 'Luftbild', 'Landeskarte'); await pg.click('#bEbenen'); soll(not await pg.is_visible('#ebenen'), 'Ebenen schliessen')
+        await pg.click('#bStand'); soll('2 Kunden' in await pg.inner_text('#jdInfo') and await pg.is_visible('#bJdReq'), 'Fenster MyJohnDeere'); await pg.keyboard.press('Escape'); soll(not await pg.is_visible('#wStand'), 'Escape schliesst das Fenster nicht')
+        await pg.click('[data-m="grenze"]'); soll(not await pg.is_visible('[data-schritt="2"]') and await pg.is_visible('#bFieldExport') and await pg.is_visible('#bGrzSave') and not await pg.is_visible('#bExport'), '«Nur Feldgrenze»')
+        await pg.click('#bGrzSave'); soll(await pg.is_visible('#grzName'), 'Feldgrenze speichern'); await pg.click('#bGrzSaveYes'); await pg.wait_for_timeout(300); soll(any(isinstance(v, dict) and v.get('art') == 'grenze' for v in dateien.values()), 'Auftrag Feldgrenze')
+        await pg.click('[data-m="rx"]'); await pg.click('[data-schritt="2"] .kopf'); await pg.fill('#iProdukt', 'geändert'); await pg.click('[data-schritt="0"] .kopf'); await pg.click('#bFeld'); await pg.click('.zeile:has-text("Längmatt")'); await pg.click('#askBtns [value="no"]'); await pg.wait_for_timeout(300)
+        soll('Längmatt' in await pg.inner_text('#bFeld') and await pg.evaluate('S.zones.length') == 0 and 'Fläche' in await pg.inner_text('#fieldInfo'), 'Feldwechsel')
+        # Grenze ohne Kunde und Feld bleibt beim Wählen des Feldes erhalten
+        await pg.evaluate("S.kunde = S.feld = ''; syncForm(); render(); window.ha0 = areaHa(feat(S.field))"); await pg.click('#bFeld'); await pg.click('.zeile:has-text("Hinter Hof")'); await pg.wait_for_timeout(200); soll(await pg.evaluate('areaHa(feat(S.field)) === ha0 && S.feld === "Hinter Hof"'), 'gezeichnete Grenze beim Feldwählen verloren')
+        # zweites Gerät: Handy hochkant, gespeicherte Karte öffnen
+        hy = await geraet(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); await hy.wait_for_function('projAll().length === 1')
+        await hy.click('#bOpen'); await hy.click('button.o'); soll(f'{n + 1} Zonen' in await kopf(hy, 2), 'Karte auf dem Handy öffnen')
+        for i in range(4):
+            if i: await hy.click(f'[data-schritt="{i}"] .kopf')
+            soll(await hy.evaluate(passt), f'Handy: Schritt {i + 1} läuft über')
+        soll((await hy.locator('#map').bounding_box())['height'] > 300, 'Handy: Karte zu klein'); await hy.click('#bFieldZoom'); await hy.click('#search', position={'x': 190, 'y': 20}); await hy.click('#bEbenen'); await hy.check('#cLk')
+        await hy.set_viewport_size({'width': 844, 'height': 390}); await hy.wait_for_timeout(200); soll(await hy.evaluate(passt), 'Handy quer läuft über'); await hy.click('#bEbenen'); await hy.click('#bFieldZoom'); await hy.click('#search', position={'x': 120, 'y': 20})
+    except Exception as e: err.append(str(e).split('\n')[0])
+    fehler += [f'IM-Applikationskarten: {e}' for e in err]
+    print(f"  {'✓' if not err else '✗'} IM-Applikationskarten: Feld, Ertragskarte, Zonen, Senden, Export, «Nur Feldgrenze», Feldwechsel, Karte auf dem Handy öffnen")
+
+
 async def main():
     try:
         from playwright.async_api import async_playwright
@@ -215,6 +299,7 @@ async def main():
         for url, pre in [('', 'lp'), ('vermietung/', 'mv'), ('faktura/', 'mf'), ('teile/', 'tt'), ('mast/', 'rm'), ('wetter/', 'wx'), ('start/', 'imstart')]:
             await programm(b, base, url, pre, fehler)
         await flugplan(b, base, fehler)
+        await applikationskarte(b, base, fehler)
         await b.close()
     srv.shutdown()
     for f in fehler: print('    ' + f)

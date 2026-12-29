@@ -2,456 +2,490 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-uqAqvDWYu0WsLvI3w0K0WPTyRIflLkXJTYyGqyx8aBs=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-pQmyr4n/FsKlUMU97DTrt8CcKXECOlGjrXOmmiGGc1o=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2f6b3f">
+<meta name="theme-color" content="#2f6b3a">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IM-Applikationskarten">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="../gemeinsam/schriften/schriften.css">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/leaflet-geoman.css">
 <style>
-/* Layout: Arbeitsspalte links (Auftrag → Feld → Zonen → Export), Karte rechts; auf dem Handy Karte oben, Spalte darunter */
+/* Aussehen wie IM-Flugplan (v1.46): Titelleiste, links nummerierte Schritte, rechts die Karte; Handy hochkant: Karte oben, Schritte darunter */
 :root{
-  --bg:#f3f4f1; --panel:#ffffff; --fg:#1d2420; --muted:#66706a; --line:#d9ddd6;
-  --accent:#2f6b3f; --accent-fg:#ffffff; --accent-soft:#e3eee5; --warn:#a4421d; --chip:#eef0ec;
-  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
-  --body:"Barlow","Segoe UI",Arial,sans-serif;
+  --bg:#f3f2ee; --panel:#ffffff; --chip:#f8f7f4; --line:#dedbd3; --fg:#1d211e; --muted:#646a65;
+  --accent:#2f6b3a; --accent-fg:#ffffff; --accent-soft:#e3efe4; --warn:#b5580b; --danger:#b3261e; --info:#1f5fae; color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#141816; --panel:#1c211e; --fg:#e7ebe6; --muted:#9aa49d; --line:#2f3732;
-  --accent:#6fbf83; --accent-fg:#0f1a12; --accent-soft:#233127; --warn:#e58a63; --chip:#262d29; color-scheme:dark}}
+  --bg:#141614; --panel:#1d201d; --chip:#232723; --line:#343a35; --fg:#e9ece8; --muted:#a0a8a2;
+  --accent:#6fbf7c; --accent-fg:#0d1a0f; --accent-soft:#24372a; --warn:#f0a35b; --danger:#ff8a80; --info:#7fb0f0; color-scheme:dark}}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--fg);font:15px/1.4 var(--body)}
-.app{display:grid;grid-template-columns:400px 1fr;height:100%}
-aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;display:flex;flex-direction:column}
-aside > *{flex-shrink:0}   /* nichts zusammendrücken, die Spalte scrollt */
-#map{height:100%;min-height:300px}
-header.top{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
-header.top h1{font:700 24px/1 var(--display);letter-spacing:.02em;margin:0;text-transform:uppercase}
-header.top .ver{font:500 12px var(--display);color:var(--muted);letter-spacing:.06em;margin-left:6px}
-section{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
-section h2{font:600 13px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0;display:flex;justify-content:flex-start;align-items:center;gap:8px;min-height:24px}
-section h2 > span, section h2 > button{margin-left:auto}
-section h2 > .status{font:400 12.5px var(--body);letter-spacing:0;text-transform:none;color:var(--muted);text-align:right;min-width:0}
-section h2 > .status b{color:var(--fg)}
-section h2 > button.ghost{font:500 12.5px var(--body);letter-spacing:0;text-transform:none;padding:2px 6px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);min-width:0}
-input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 8px;width:100%;min-width:0}
-input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-input[type=number]{font-variant-numeric:tabular-nums;text-align:right}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:4px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:var(--bg);color:var(--fg);padding:7px 4px;font:600 14px var(--display);letter-spacing:.03em}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button.on{background:var(--accent);color:var(--accent-fg)}
-button{font:500 14px var(--body);cursor:pointer;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:4px;padding:6px 10px}
-button:hover{border-color:var(--muted)}
-button.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
-button.big{padding:10px 12px;font-size:15px;width:100%}
-button.ghost{background:transparent;border-color:transparent;padding:4px 6px;color:var(--muted)}
-button.ghost:hover{color:var(--fg)}
-button:disabled{opacity:.45;cursor:not-allowed}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.status{font-size:13px;color:var(--muted)}
-.status b{color:var(--fg);font-variant-numeric:tabular-nums}
-.zl{display:flex;flex-direction:column;gap:6px}
-.z{display:grid;grid-template-columns:14px 1fr 92px auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
-.z.sel{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
-.z .sw{width:14px;height:28px;border-radius:2px;border:1px solid rgba(0,0,0,.25)}
-.z .meta{grid-column:2 / -1;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.z.base input.nm{border-color:transparent;background:transparent;font-weight:600;padding-left:0}
-.pct.up{color:var(--accent)} .pct.dn{color:var(--warn)}
-.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.sum div{display:flex;flex-direction:column}
-.sum span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-.sum b{font:600 20px var(--display);font-variant-numeric:tabular-nums}
-body.grenze .rx-only{display:none!important}
-.modeseg{margin:12px 16px 0}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{margin:0;height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@supports (height:100dvh){body{height:100dvh}}
 [hidden]{display:none!important}
-.orpt{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-variant-numeric:tabular-nums}
-.warn{color:var(--warn);font-weight:600}
-aside section > h2{cursor:pointer;user-select:none}
-aside section > h2::before{content:"";flex:0 0 auto;width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;margin:0 3px 0 1px;transform:rotate(90deg);transition:transform .15s}
-aside section.collapsed > h2::before{transform:rotate(0deg)}
-aside section > h2:hover{color:var(--fg)}
-aside section.collapsed > :not(h2){display:none!important}
-aside section.collapsed{padding-block:11px}
-@media (prefers-reduced-motion:reduce){aside section > h2::before{transition:none}}
-.modehint{margin:10px 16px 0;padding:8px 10px;border:1px solid var(--accent);border-radius:4px;background:var(--accent-soft);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
-.modehint button{padding:4px 10px}
-.upit{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
-.upit .m{grid-column:1 / -1;color:var(--muted)}
-.s2list{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow-y:auto}
-.s2it{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;background:var(--bg);padding:6px 8px}
-.s2it.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
-.s2d{font-weight:600;font-variant-numeric:tabular-nums}
-.s2m{grid-column:1;font-size:12px;color:var(--muted)}
-.s2b{grid-column:2;grid-row:1 / 3;align-self:center;font-size:12px;padding:2px 7px;border-radius:10px;background:var(--chip);color:var(--muted);white-space:nowrap}
-.s2b.good{background:#2f8f46;color:#fff}.s2b.mid{background:#d39a1c;color:#1d1d1d}.s2b.bad{background:#b6402a;color:#fff}.s2b.wait{font-style:italic}
-.s2leg{display:flex;align-items:center;gap:6px;font-size:12px;font-variant-numeric:tabular-nums}
-.s2leg i{flex:1;height:10px;border-radius:2px;background:linear-gradient(90deg,#a50026,#e34a33,#fdae61,#fee08b,#d9ef8b,#91cf60,#1a9850,#006837)}
-.sub{font:600 12px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:4px 0 0}
-.hint{font-size:12.5px;color:var(--muted);line-height:1.45}
-.check{display:flex;gap:8px;align-items:flex-start;font-size:13px}
-.check input{width:auto;margin-top:3px}
-.empty{font-size:13px;color:var(--muted);padding:10px;border:1px dashed var(--line);border-radius:4px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--panel);padding:16px 26px;border-radius:12px;font-size:18px;font-weight:600;line-height:1.4;text-align:center;white-space:pre-line;box-shadow:0 8px 28px rgba(0,0,0,.35);border:2px solid var(--accent);z-index:2000;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:min(720px,90vw)}
-.toast.on{opacity:1}
-/* Kartenelemente */
-.mapbar{position:absolute;top:10px;left:56px;right:60px;z-index:800;display:flex;gap:6px;max-width:440px}
-.mapbar input{background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.25);border:0;padding:8px 10px}
-.results{position:absolute;top:46px;left:56px;z-index:801;background:var(--panel);border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.3);max-width:440px;width:calc(100% - 116px);overflow:hidden}
-.results button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);background:var(--panel)}
-.drawbar{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:800;background:var(--panel);border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.35);padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
-.drawbar span{font-size:13px}
-.legend{background:var(--panel);color:var(--fg);padding:8px 10px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);font-size:12px;font-variant-numeric:tabular-nums;min-width:120px}
-.legend .lg{display:flex;align-items:center;gap:6px;margin-top:3px}
-.legend i{width:14px;height:12px;display:inline-block;border:1px solid rgba(0,0,0,.3)}
-.mapwrap{position:relative;height:100%}
-.zlabel{background:rgba(255,255,255,.85);border:0;box-shadow:none;font:600 12px var(--display);padding:1px 5px;color:#1d2420}
-.zlabel::before{display:none}
-.parzctl{background:var(--panel);color:var(--fg);padding:8px 10px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);font-size:13px;display:flex;flex-direction:column;gap:6px;min-width:170px}
-.parzctl label{display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:600}
-.parzctl input[type=checkbox]{width:auto}
-.parzctl input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--accent)}
-.parzctl .z{display:block;padding:0;border:0;background:none;font-size:11.5px;color:var(--warn)}
-.leaflet-container.picking{cursor:pointer}
-.parztip{font:600 12px var(--body)}
-header.top .fname{flex-basis:100%;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header.top .fname b{color:var(--fg);font-weight:600}
-header.top .fname .chg{color:var(--warn)}
-dialog{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);padding:16px;width:min(460px,calc(100vw - 32px));box-shadow:0 8px 30px rgba(0,0,0,.35)}
-dialog::backdrop{background:rgba(0,0,0,.35)}
-dialog form{display:flex;flex-direction:column;gap:10px}
-dialog h3{font:700 18px var(--display);letter-spacing:.03em;text-transform:uppercase;margin:0}
-.dbtns{justify-content:flex-end}
-.olist{display:flex;flex-direction:column;gap:4px;max-height:min(420px,55vh);overflow-y:auto}
-.oit{display:grid;grid-template-columns:1fr auto;gap:0 6px;align-items:center;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
-.oit.cur{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
-.oit > button.o{border:0;background:transparent;text-align:left;padding:6px 8px;display:flex;flex-direction:column;min-width:0}
-.oit .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.oit .m{font-size:12px;color:var(--muted)}
-.oit .del.ask{color:var(--warn);font-weight:600}
-.combo{position:relative;min-width:0}
-.combo-sug{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:900;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-height:300px;overflow-y:auto;min-width:220px}
-.combo-sug button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-radius:0;background:transparent;padding:7px 10px;font-size:14px}
-.combo-sug button span{color:var(--muted);font-size:12px;white-space:nowrap}
-.combo-sug button.on,.combo-sug button:hover{background:var(--accent-soft)}
-.combo-sug .none{padding:8px 10px;color:var(--muted);font-size:13px}
-.grzl{display:flex;flex-direction:column;gap:4px}
-.grzi{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;border:1px solid var(--line);border-radius:4px;padding:5px 6px;background:var(--panel)}
-.grzi.arch{opacity:.65}
-.grzi .n{flex:1 1 140px;min-width:0;font-size:13px}
-.grzi .n b{font-weight:600}
-.grzi .n span{color:var(--muted);font-size:12px}
-.grzi button{padding:3px 8px;font-size:12px}
-.nfrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px dashed var(--line);border-radius:4px}
-.nfrow .status{flex:1 1 160px}
-.ykit{display:flex;align-items:center;gap:8px;text-align:left;width:100%}
-.ykit input{margin:0}
-.kbl{display:flex;flex-direction:column;gap:4px}
-.kbi{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:5px 6px;background:var(--panel)}
-.kbi .n{flex:1;min-width:0;font-size:13px}
-.kbi .n span{display:block;color:var(--muted);font-size:12px}
-.kbi input{width:64px;text-align:right}
-.m3t{border-collapse:collapse;width:100%;font-size:13px}
-.m3t th{text-align:left;font:600 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 0 2px}
-.m3t td{padding:4px 0;border-top:1px solid var(--line);vertical-align:top}
+
+/* Bedienelemente */
+button,input,select{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:8px 12px;min-height:46px;font-weight:500;line-height:1.2;cursor:pointer;touch-action:manipulation}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+button.big{width:100%;min-height:50px}
+button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,summary:focus-visible,input[type=checkbox]:focus-visible,input[type=range]:focus-visible{outline:3px solid #f2b705;outline-offset:1px}
+input:not([type=checkbox]):not([type=range]),select{width:100%;min-width:0;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg)}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0}
+input[type=number]{font-variant-numeric:tabular-nums;text-align:right}
+input[type=date]{padding:8px 6px;font-size:15px}
+input[type=checkbox]{width:24px;height:24px;flex:none;margin:0;accent-color:var(--accent)}
+input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--accent)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.3;color:var(--muted);min-width:0}
+label.f input,label.f select{font-size:16px}
+.check{display:flex;gap:10px;align-items:center;font-size:15px;cursor:pointer}
+.schalter{display:flex;align-items:center;gap:12px;min-height:52px;padding:4px 10px;cursor:pointer}
+.schalter b,.schalter small{display:block;line-height:1.25}.schalter small{color:var(--muted);font-size:14px}
+.seg{display:grid;grid-template-columns:repeat(var(--n,2),1fr);background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;min-height:42px;padding:4px 3px;border-radius:8px;font-size:15px;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--accent-fg);font-weight:600}
+.zwei,.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.grid2{align-items:end}.zwei button{padding:6px}
+.drei{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px}.drei button{padding:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stapel{display:flex;flex-direction:column;gap:10px}
+.status,.hint{font-size:14px;color:var(--muted)}.hint{line-height:1.45}
+.status:empty{display:none}
+.status b,.hint b{color:var(--fg);font-variant-numeric:tabular-nums}
+.sub{font-size:14px;font-weight:700;color:var(--muted)}
+.warn,.status .warn{color:var(--warn);font-weight:600}
+.empty{font-size:14px;color:var(--muted);padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.kasten{border:1px solid var(--line);border-radius:10px}.kasten>.stapel{padding:2px 10px 10px}
+.wichtig{border-color:var(--accent);background:var(--accent-soft);padding:10px 12px}
+details{border:1px solid var(--line);border-radius:10px;padding:0 12px}
+details>.stapel{padding-bottom:12px}
+summary{cursor:pointer;min-height:46px;display:flex;align-items:center;font-size:15px;font-weight:600;color:var(--accent);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";margin-right:8px}details[open]>summary::before{content:"▾"}
+details.hilfe{border:0;padding:0}details.hilfe>summary{min-height:38px;font-weight:500;color:var(--muted)}
+
+/* Titelleiste */
+.top{flex:none;display:flex;align-items:center;gap:10px;height:59px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-weight:700}
+.brand a{display:inline-flex;flex:none}.brand img{border-radius:7px}
+.brand h1{margin:0;font-size:16px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ver{font-weight:500;color:var(--muted);font-size:12px;white-space:nowrap}
+.top button{min-height:40px;font-size:14px;white-space:nowrap}
+.sync{gap:7px;background:var(--chip);border-radius:999px;padding:0 14px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.dot.ok{background:var(--accent)}.dot.busy{background:var(--info)}.dot.warn{background:var(--warn)}.dot.err{background:var(--danger)}
+
+/* Schritte */
+main{flex:1;min-height:0;display:flex}
+#panel{flex:none;width:min(400px,44vw);display:flex;flex-direction:column;border-right:1px solid var(--line)}
+#schritte{flex:1;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+#schritte>*{flex:none}
+.karte{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.fname{background:var(--accent-soft);border-radius:10px;padding:8px 12px;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.fname .chg{display:block;color:var(--warn);font-size:14px}
+.schritt{padding:0;gap:0}
+.kopf{width:100%;border:0;background:none;border-radius:12px;gap:10px;padding:10px 12px;min-height:54px;text-align:left;justify-content:flex-start;font-weight:400}
+.kopf>span{flex:1;min-width:0}
+.kopf i{display:block;font-style:normal;font-size:14px;font-weight:700;color:var(--muted)}
+.kopf b{display:block;font-size:16px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kopf b.leer{font-weight:400;color:var(--muted)}
+.kopf em{font-style:normal;font-size:18px;font-weight:700;color:var(--accent)}
+.kopf::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin:0 4px 0 2px}
+.leib{display:none;flex-direction:column;gap:10px;padding:0 12px 12px}
+.schritt.auf{border-color:var(--accent)}.schritt.auf .leib{display:flex}
+.schritt.auf .kopf{min-height:42px;padding-bottom:6px}.schritt.auf .kopf::after{transform:rotate(45deg)}
+.schritt.auf .kopf b,.schritt.auf .kopf em{display:none}.schritt.auf .kopf i{color:var(--accent)}
+.feldBtn{flex-direction:column;align-items:flex-start;text-align:left;min-height:56px;padding:8px 14px;border:2px solid var(--accent)}
+.feldBtn b{font-size:18px;line-height:1.25;overflow-wrap:anywhere}.feldBtn small{font-size:14px;font-weight:400;color:var(--muted)}
+body.grenze .rx-only{display:none!important}
+
+/* Listen */
+.grzl,.kbl,.zl,#upList,#orPtList{display:flex;flex-direction:column;gap:8px}
+.grzl:empty,.kbl:empty,.zl:empty,#orPtList:empty{display:none}
+.grzi,.kbi,.upit,.orpt{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:15px}
+.grzi{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.grzi.arch{opacity:.65}
+.grzi .n{flex:1 1 170px;min-width:0}.grzi .n b{font-weight:600}.grzi .n span{color:var(--muted);font-size:14px}
+.grzi button{min-height:40px;font-size:14px;padding:4px 10px}
+.kbi{display:flex;align-items:center;gap:8px}.kbi .n{flex:1;min-width:0}.kbi .n span{display:block;color:var(--muted);font-size:14px}
+.kbi input{width:70px!important;margin-left:4px}.kbi button{min-width:40px;padding:0}
+.upit{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;font-size:14px}.upit .m{grid-column:1 / -1;color:var(--muted)}
+.orpt{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.nfrow{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.s2list{border:1px solid var(--line);border-radius:10px;max-height:252px;overflow-y:auto}
+.s2list:empty{display:none}.s2list .empty{border:0}
+.s2it{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center;width:100%;min-height:54px;padding:8px 12px;text-align:left;justify-content:stretch;border:0;border-top:1px solid var(--line);border-radius:0;background:none;font-weight:400}
+.s2it:first-child{border-top:0}
+.s2it.on{background:var(--accent-soft);box-shadow:inset 4px 0 0 var(--accent)}
+.s2it.ykit{display:flex;gap:12px;font-size:15px;cursor:pointer}.s2it.ykit>span{flex:1}
+.s2d{font-weight:600;font-variant-numeric:tabular-nums}.s2m{grid-column:1;font-size:14px;color:var(--muted)}
+.s2b{font-size:13px;line-height:1.35;padding:3px 9px;border-radius:10px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.s2it .s2b{grid-column:2;grid-row:1 / 3}
+.s2b.good,.grzi .n .s2b.good{background:#2f8f46;color:#fff}.s2b.mid{background:#d39a1c;color:#1d1d1d}.s2b.bad{background:#b6402a;color:#fff}.s2b.wait{font-style:italic}
+.grzi .n .s2b{font-size:12px;padding:1px 8px}
+.s2leg{display:flex;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.s2leg i{flex:1;height:14px;border-radius:7px;background:linear-gradient(90deg,#a50026,#e34a33,#fdae61,#fee08b,#d9ef8b,#91cf60,#1a9850,#006837)}
+#idxSec{border:1px solid var(--accent);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}#idxTitle{font-size:15px}
+
+/* Zonen */
+.z{display:grid;grid-template-columns:16px 1fr 78px auto;gap:4px 6px;align-items:center;padding:8px 8px 8px 10px;border:1px solid var(--line);border-radius:10px}
+.z.base{grid-template-columns:16px 1fr 78px}.z.base .row{display:none}
+.z.sel{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+.z .sw{width:16px;height:40px;border-radius:5px;border:1px solid rgba(0,0,0,.25)}
+.z .row{flex-wrap:nowrap}.z button.ghost{min-width:36px;min-height:44px;padding:0;font-size:18px}
+.z .meta{grid-column:2 / -1;display:flex;justify-content:space-between;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.z input.nm{font-weight:600;border-color:transparent;padding-left:0;background:transparent}
+.pct.up{color:var(--accent)}.pct.dn{color:var(--warn)}
+.zahlen{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;margin:0}
+.zahlen dt{font-size:13px;color:var(--muted)}.zahlen dd{margin:0;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.m3t{border-collapse:collapse;width:100%;font-size:15px}
+.m3t th{text-align:left;font-size:14px;font-weight:700;color:var(--muted);padding:8px 0 2px}
+.m3t td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
 .m3t td+td{text-align:right;padding-left:10px;font-weight:600;font-variant-numeric:tabular-nums}
-.m3t small{display:block;font-weight:400;color:var(--muted);font-size:12px}
-@media (max-width:760px){
-  .app{display:flex;flex-direction:column;height:auto}
-  .mapwrap{height:58vh}
-  aside{border-right:0;overflow:visible}
-  .mapbar{left:52px;right:52px}
+.m3t small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+
+/* Auswahllisten */
+.combo{position:relative;min-width:0}
+.combo-sug{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:900;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-height:300px;overflow-y:auto}
+.combo-sug button{justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-radius:0;background:transparent;font-weight:400}
+.combo-sug button span{color:var(--muted);font-size:13px;white-space:nowrap}
+.combo-sug button.on,.combo-sug button:hover{background:var(--accent-soft)}
+.combo-sug .none{padding:10px;color:var(--muted);font-size:14px}
+
+/* Karte */
+.mapwrap{flex:1;min-width:0;position:relative;isolation:isolate}
+#map{position:absolute;inset:0;z-index:0;background:var(--chip);font:inherit}
+.leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:24px!important}
+.leaflet-container.picking{cursor:pointer}
+.mapbar{position:absolute;top:10px;left:64px;z-index:800;width:min(330px,calc(100% - 330px));min-width:130px}
+.mapbar input{border:0;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.results{position:absolute;top:62px;left:64px;z-index:803;width:min(420px,calc(100% - 74px));background:var(--panel);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.35);overflow:hidden}
+.results button{width:100%;justify-content:flex-start;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+#kartenknoepfe{position:absolute;right:10px;top:10px;z-index:802;display:flex;gap:8px}
+#kartenknoepfe>button{border-color:transparent;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+#kartenknoepfe>button[aria-expanded=true]{background:var(--accent);color:var(--accent-fg)}
+.parzctl{position:absolute;right:0;top:54px;width:256px;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:12px;background:var(--panel);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.parzctl .warn{font-size:13px}
+.drawbar{position:absolute;left:10px;right:10px;bottom:26px;z-index:804;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-end;padding:10px 12px;border-radius:12px;background:var(--panel);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.drawbar>span{flex:1 1 200px;font-weight:600;font-size:15px}
+.legend{background:var(--panel);color:var(--fg);padding:9px 12px;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.3);font-size:14px;font-variant-numeric:tabular-nums}
+.legend .lg{display:flex;align-items:center;gap:7px;margin-top:3px}
+.legend i{width:18px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.3)}
+.zlabel{background:rgba(20,22,20,.8);border:0;box-shadow:none;border-radius:8px;font:700 13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,sans-serif;padding:2px 8px;color:#fff}
+.zlabel::before{display:none}
+
+/* Fenster */
+dialog,.fen{border:0;border-radius:16px;background:var(--panel);color:var(--fg);box-shadow:0 18px 60px rgba(0,0,0,.45)}
+dialog{padding:16px;width:min(520px,calc(100vw - 24px));max-height:calc(100% - 24px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-size:19px}
+.dbtns{justify-content:flex-end}
+.fbg{position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(0,0,0,.45)}
+.fen{display:flex;flex-direction:column;width:100%;max-width:640px;max-height:100%;overflow:hidden}.fen.hoch{max-width:760px;height:100%}
+.dkopf{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.dkopf h2{flex:1;margin:0;font-size:19px}.dkopf input{flex:1}
+.dinhalt{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 14px}#feldListe{padding-top:0}
+.zeile{display:flex;width:100%;gap:12px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:9px 4px;min-height:56px;font-weight:400}
+.zeile:first-child{border-top:0}.zeile.on{background:var(--accent-soft)}
+.zeile span{flex:1;min-width:0}.zeile b{display:block;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.zeile small{color:var(--muted);font-size:14px}
+.zeile em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.olist{max-height:min(420px,50vh);overflow-y:auto;border:1px solid var(--line);border-radius:10px}.olist .empty{border:0}
+.oit{display:grid;grid-template-columns:1fr auto;align-items:center;border-top:1px solid var(--line)}.oit:first-child{border-top:0}
+.oit.cur{background:var(--accent-soft);box-shadow:inset 4px 0 0 var(--accent)}
+.oit>button.o{border:0;border-radius:0;background:transparent;text-align:left;padding:8px 12px;display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:56px}
+.oit .n{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.oit .m{font-size:14px;font-weight:400;color:var(--muted)}
+.oit .del.ask{color:var(--danger);font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d211e;color:#fff;padding:14px 22px;border-radius:12px;font-size:18px;font-weight:600;line-height:1.4;text-align:center;white-space:pre-line;box-shadow:0 8px 28px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:3000;width:max-content;max-width:min(720px,94vw)}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+@media (max-width:1000px){#bKarte{display:none}} /* steht auch unter «Ebenen» */
+@media (max-height:520px) and (orientation:landscape){.top{height:48px}#schritte{padding:8px;gap:8px}}
+@media (orientation:portrait) and (max-width:800px){
+  main{flex-direction:column-reverse}
+  #panel{width:auto;flex:56 1 0;min-height:0;border-right:0;border-top:1px solid var(--line)}
+  .mapwrap{flex:44 1 0;min-height:0}
+  .top{padding:0 10px}.brand .ver,.sync .lang,.legend{display:none!important}
+  .mapbar{width:auto;right:112px}
+  #kartenknoepfe{flex-direction:column-reverse;align-items:flex-end}
+  .drawbar{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom))}
 }
 </style>
 </head>
 <body>
-<div class="app">
-<aside>
-  <header class="top">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><a href="../start/" title="Alle IM-Programme (Startseite)" style="display:inline-flex"><img src="icon-192.png" alt="" width="30" height="30" style="border-radius:7px"></a><h1>IM-Applikationskarten</h1><span class="ver" id="apVer"></span></div>
-    <div class="row">
-      <button id="bInstall" class="pri" hidden title="Als App auf diesem Gerät installieren">App installieren</button>
-      <button id="bNeu" class="ghost" title="Neue Karte beginnen">Neu</button>
-      <button id="bOpen" title="Gespeicherte Karte öffnen">Laden …</button>
-      <button id="bSave" title="Karte speichern (mit Dropbox auf allen Geräten)">Speichern</button>
-    </div>
-    <div class="fname" id="fileName"></div>
-  </header>
-  <div class="seg modeseg" id="segModus" style="grid-template-columns:1fr 1fr">
-    <button data-m="rx">Applikationskarte</button><button data-m="grenze">Nur Feldgrenze</button>
-  </div>
-  <div class="modehint grenze-only" hidden><span>Modus <b>Nur Feldgrenze</b>: Zonen, Raten und Export der Applikationskarte sind ausgeblendet.</span><button id="bToRx" class="pri">Zur Applikationskarte wechseln</button></div>
+<header class="top">
+  <div class="brand"><a href="../start/" title="Alle IM-Programme (Startseite)"><img src="icon-192.png" alt="" width="28" height="28"></a><h1>IM-Applikationskarten</h1><small class="ver" id="apVer"></small></div>
+  <button id="bInstall" class="pri" type="button" hidden title="Als App auf diesem Gerät installieren">Installieren</button>
+  <button id="bStand" class="sync" type="button" title="MyJohnDeere und Dropbox"><span class="dot" id="standDot"></span><span id="standTxt"></span></button>
+</header>
+<main>
+<div id="panel"><div id="schritte">
+<div class="karte">
+<div class="fname" id="fileName"></div>
+<div class="drei"><button id="bOpen" type="button" title="Gespeicherte Karte öffnen">Öffnen</button><button id="bSave" type="button" title="Karte speichern (mit Dropbox auf allen Geräten)">Speichern</button><button id="bNeu" type="button" title="Neue Karte beginnen">Neu</button></div>
+<div class="seg" id="segModus"><button type="button" data-m="rx">Applikationskarte</button><button type="button" data-m="grenze">Nur Feldgrenze</button></div>
+</div>
 
-  <section id="jdSec">
-    <h2>MyJohnDeere <span id="jdHead" class="status"></span></h2>
-    <div class="status" id="jdInfo"></div>
-    <div class="row">
-      <button id="bJdLogin" class="pri" hidden>Mit Dropbox anmelden</button>
-      <button id="bJdLoad" hidden>Neu laden</button>
-      <button id="bJdReq" hidden title="Fordert beim NAS-Dienst einen Abgleich mit MyJohnDeere an">⟳ Abgleich anfordern</button>
-      <button id="bJdLogout" class="ghost" hidden>Abmelden</button>
-    </div>
-    <div id="upBox" hidden style="display:flex;flex-direction:column;gap:4px"><div class="sub">Übertragungen ins Operations Center</div><div id="upList" style="display:flex;flex-direction:column;gap:4px"></div></div>
-    <div class="hint">Kunden, Betriebe, Felder und Feldgrenzen kommen vom NAS-Dienst (Dateien <b>jd-sync.json</b> und <b>jd-feldgrenzen.json</b> im Dropbox-Ordner) und werden auf diesem Gerät gespeichert – auch ohne Netz verfügbar. In MyJohnDeere ändert die App nur auf ausdrücklichen Befehl etwas (Applikationskarte senden, Feldgrenze speichern/aktiv setzen/archivieren, neues Feld anlegen) – über den NAS-Dienst. Mit der Anmeldung werden auch die <b>gespeicherten Karten</b> über Dropbox (<b>applikationskarten.json</b>) zwischen PC, iPhone und Tablet abgeglichen. Einmalig in der Dropbox App Console › Redirect URIs eintragen: <code id="jdRedirect" style="word-break:break-all"></code></div>
-  </section>
+<section class="karte schritt" data-schritt="0">
+<button class="kopf" type="button" aria-expanded="false"><span><i>1 · Feld</i><b></b></span><em aria-hidden="true"></em></button>
+<div class="leib">
+<button id="bFeld" class="feldBtn" type="button"><b id="feldTxt"></b><small id="feldSub"></small></button>
+<div id="nfRow" hidden class="nfrow"><span class="status" id="nfInfo"></span><button id="bNfOpen" type="button">In MyJohnDeere anlegen …</button></div>
+<div class="zwei"><button id="bParzPick" type="button" title="Parzellen auf der Karte anklicken und als Feldgrenze übernehmen">Parzellen anklicken</button><button id="bFieldDraw" type="button">Grenze zeichnen</button></div>
+<div class="status" id="fieldInfo"></div>
+<details id="jdFeldRow" hidden><summary>Feldgrenzen in MyJohnDeere</summary><div class="stapel">
+<div class="status" id="jdFeldInfo"></div>
+<div class="grzl" id="jdGrzList"></div>
+<label class="check" id="jdArchRow" hidden><input type="checkbox" id="cJdArch"><span id="jdArchTxt">Archivierte anzeigen</span></label>
+<div class="status" id="jdGrzNote"></div>
+</div></details>
+<details><summary>Grenze anpassen</summary><div class="stapel">
+<div class="zwei"><button id="bFieldAdd" type="button" title="Weitere Teilfläche zum Feld hinzufügen">+ Teilfläche</button><button id="bFieldHole" type="button" title="Hof, Hecke, Teich usw. aus dem Feld ausschneiden">− Aussparung</button>
+<button id="bFieldEdit" type="button">Bearbeiten</button><button id="bFieldDel" type="button">Entfernen</button></div>
+</div></details>
+<details id="feldHand"><summary>Kunde und Feld eintippen</summary><div class="stapel">
+<label class="f">Kunde<input id="iKunde" placeholder="Kunde wählen oder eingeben" autocomplete="off" spellcheck="false"></label>
+<label class="f">Betrieb<input id="iBetrieb" placeholder="optional" autocomplete="off" spellcheck="false"></label>
+<label class="f">Feld<input id="iFeld" placeholder="Feld wählen oder eingeben" autocomplete="off" spellcheck="false"></label>
+</div></details>
+<details><summary>Grenze aus Datei oder IM-Vermessung</summary><div class="stapel">
+<div class="zwei"><button id="bFieldLoad" type="button" title="Shapefile (ZIP) oder GeoJSON">Datei laden</button><button id="bVmLoad" type="button" title="Mit der Tablet-App IM-Vermessung (RTK) aufgezeichnete Flächen">Aus IM-Vermessung</button></div>
+<input type="file" id="fField" accept=".zip,.geojson,.json" hidden>
+<label class="f" id="featPick" hidden>Mehrere Felder in der Datei – welches?<select id="featSel"></select></label>
+<label class="f" id="vmPick" hidden>Aufgezeichnet mit IM-Vermessung – welche Fläche?<select id="vmSel"></select></label>
+</div></details>
+<div class="kasten"><label class="schalter"><input type="checkbox" id="cVg"><span><b>Vorgewende zeigen</b><small>Arbeitsbreite × Runden</small></span></label>
+<div class="stapel" id="vgBox" hidden><div class="grid2"><label class="f">Arbeitsbreite (m)<input id="iVgBreite" type="number" step="any" min="0"></label><label class="f">Anzahl Runden<input id="iVgRunden" type="number" step="1" min="1"></label></div><div class="status" id="vgHa"></div><div class="hint" id="vgInfo"></div></div></div>
+<button class="pri big" type="button" data-weiter="1">Weiter: Grundlage</button>
+<details class="hilfe"><summary>Hilfe zu diesem Schritt</summary><div class="stapel">
+<div class="hint">«Parzellen anklicken»: eine oder mehrere Parzellen der amtlichen Vermessung wählen und als Feldgrenze übernehmen. Mit «Nur Acker/Wiese/Weide» werden Wege, Gebäude, Wald und Gewässer gemäss Bodenbedeckung automatisch weggeschnitten. Ist schon eine Feldgrenze da, werden sie dazugefügt. Wege oder Waldränder danach mit «− Aussparung» oder «Bearbeiten» anpassen.</div>
+<div class="hint">«Aus IM-Vermessung»: Flächen, die mit der Tablet-App IM-Vermessung (RTK-Empfänger) abgeschritten oder umfahren wurden (Dropbox <b>vermessung.json</b>). Nach dem Übernehmen Kunde und Feld wählen und mit «In MyJohnDeere speichern …» als Feldgrenze ablegen. Bereits übernommene Flächen sind mit ✓ markiert.</div>
+<div class="hint rx-only">Feldgrenze aus dem Operations Center: Feld exportieren als Shapefile (ZIP) und hier laden. Zonen werden automatisch auf die Feldgrenze zugeschnitten.</div>
+</div></details>
+</div></section>
 
-  <section>
-    <h2 id="hAuftrag">Kunde und Feld</h2>
-    <div class="grid2">
-      <label class="f">Kunde<input id="iKunde" placeholder="Kunde wählen oder eingeben" autocomplete="off" spellcheck="false"></label>
-      <label class="f">Betrieb<input id="iBetrieb" placeholder="optional" autocomplete="off" spellcheck="false"></label>
-      <label class="f">Feld<input id="iFeld" placeholder="Feld wählen oder eingeben" autocomplete="off" spellcheck="false"></label>
-    </div>
-    <div id="nfRow" hidden class="nfrow"><span class="status" id="nfInfo"></span><button id="bNfOpen">In MyJohnDeere anlegen …</button></div>
-  </section>
+<section class="karte schritt" data-schritt="1">
+<button class="kopf" type="button" aria-expanded="false"><span><i>2 · Grundlage</i><b></b></span><em aria-hidden="true"></em></button>
+<div class="leib">
+<div class="seg" id="segQuelle" style="--n:4"><button type="button" data-q="sat">Satellit</button><button type="button" data-q="drohne">Drohne</button><button type="button" data-q="ertrag">Ertrag</button><button type="button" data-q="kombi">Kombi</button></div>
+<div class="stapel" data-quelle="sat">
+<div class="grid2">
+<label class="f">Von<input type="date" id="s2Von"></label>
+<label class="f">Bis<input type="date" id="s2Bis"></label>
+<label class="f">Index<select id="s2Idx"><option value="NDVI">NDVI (10 m)</option><option value="NDRE">NDRE (20 m, dichte Bestände)</option></select></label>
+<label class="f">Wolken auf Kachel max.<select id="s2Cc"><option value="20">20 %</option><option value="50" selected>50 %</option><option value="80">80 %</option><option value="101">alle</option></select></label>
+</div>
+<button id="bS2Search" type="button">Aufnahmen über dem Feld suchen</button>
+<div class="status" id="s2Info"></div>
+<div class="s2list" id="s2List"></div>
+</div>
+<div class="stapel" data-quelle="drohne" hidden>
+<button id="bOrLoad" type="button">Orthophoto laden (GeoTIFF)</button>
+<input type="file" id="fOr" accept=".tif,.tiff,image/tiff" hidden>
+<div class="status" id="orInfo"></div>
+<div class="zwei"><button id="bOrZoom" type="button" hidden>Zum Bild</button><button id="bOrDel" type="button" hidden>Entfernen</button></div>
+<label class="f" id="orOpRow" hidden>Deckkraft<input type="range" id="rOr" min="0.1" max="1" step="0.05" value="1"></label>
+<div id="orAlign" hidden class="stapel">
+<div class="sub">Ausrichten und entzerren</div>
+<div class="row">
+<button id="bOrPt" class="pri">+ Passpunkt setzen</button>
+<select id="orMode" style="flex:1;min-width:0" aria-label="Art der Korrektur">
+<option value="auto">Automatisch (nach Anzahl Punkte)</option>
+<option value="shift">Nur verschieben (ab 1 Punkt)</option>
+<option value="helmert">Verschieben + Drehen + Massstab (ab 2)</option>
+<option value="affine">Affin – entzerrt Schräglage (ab 3)</option>
+<option value="tin">Gummiband – lokale Verzerrungen (ab 4)</option>
+</select>
+</div>
+<div class="status" id="orAlignInfo"></div>
+<div id="orPtList"></div>
+<div class="row">
+<button id="bOrUndo" class="ghost">Letzten löschen</button>
+<button id="bOrReset" class="ghost">Alle zurücksetzen</button>
+</div>
+<div id="orResetRow" class="row" hidden><span class="status">Alle Passpunkte löschen?</span><button id="bOrResetYes" class="pri">Ja, löschen</button><button id="bOrResetNo">Nein</button></div>
+<details class="hilfe"><summary>Hilfe zu den Passpunkten</summary><div class="stapel hint">Je Passpunkt zuerst einen gut erkennbaren Punkt im Drohnenbild anklicken, dann denselben Punkt im Luftbild (das Drohnenbild wird dazu ausgeblendet). Punkte möglichst an den Rändern und Ecken verteilen. Für Gummiband 6–10 Punkte über das ganze Bild verteilen. Die Ausrichtung wird pro Bild im Browser gemerkt.</div></details>
+</div>
+<div id="orIdx" hidden class="stapel">
+<div class="grid2">
+<label class="f" id="orIdxSelRow">Grünindex<select id="orIdxSel"><option value="ExG">ExG (robust)</option><option value="VARI">VARI</option><option value="GLI">GLI</option></select></label>
+<label class="f">Rastergrösse<select id="orCell"><option value="1">1 m</option><option value="2">2 m</option><option value="3" selected>3 m</option><option value="5">5 m</option><option value="10">10 m</option></select></label>
+</div>
+<button id="bOrIdx">Grünindex über dem Feld berechnen</button>
+</div>
+<details id="m3Sec"><summary>Flugroute für die Mavic 3M planen</summary>
+<div id="m3Box" class="stapel">
+<div class="seg" id="m3Zweck"><button data-z="duengung">Düngung / Biomasse</button><button data-z="unkraut">Unkraut</button></div>
+<div class="grid2">
+<label class="f">Flughöhe über Boden (m)<input id="m3H" type="number" min="12" max="120" step="1"></label>
+<label class="f">Rand (m)<input id="m3R" type="number" min="0" max="100" step="1"></label>
+<label class="f">Überlappung seitlich (%)<input id="m3Q" type="number" min="10" max="90" step="1"></label>
+<label class="f">Überlappung nach vorne (%)<input id="m3L" type="number" min="10" max="90" step="1"></label>
+<label class="f">Höhenmodus<select id="m3M"><option value="agl">AGL, in Echtzeit folgen</option><option value="rel">Relativ zum Startpunkt</option></select></label>
+<label class="f">Sichere Startflughöhe (m)<input id="m3S" type="number" min="5" max="120" step="1"></label>
+<label class="f">Kurswinkel (°, leer = automatisch)<input id="m3K" type="number" min="0" max="359" step="1"></label>
+</div>
+<table class="m3t"><tbody id="m3Tab"></tbody></table>
+<div class="status" id="m3Feld"></div>
+<div class="status" id="m3Sonne"></div>
+<div class="row"><button id="bM3Kmz" class="pri">Flugroute für DJI Pilot 2 (.kmz)</button><button id="bM3Zeig" aria-pressed="false">Route auf Karte zeigen</button><button id="bM3Std" class="ghost">Vorgaben wiederherstellen</button></div>
+<details class="hilfe"><summary>Hilfe zu Flug und Fernbedienung</summary><div class="stapel">
+<div class="hint"><b>Auf die Fernbedienung:</b> Datei auf eine microSD-Karte kopieren, Karte in die Fernbedienung stecken, in Pilot 2 «Flugroute» › «Route importieren (KMZ/KML)». Vor jedem Flug Route, Höhe, Höhenmodus und Hindernisse in Pilot 2 kontrollieren.</div>
+<div class="hint"><b>Vor dem Flug:</b> höchstens 120 m über Boden. Mit Ausweis A1/A3 (Unterkategorie A3): 150 m Abstand zu Wohn-, Gewerbe-, Industrie- und Erholungsgebieten und zu unbeteiligten Personen mindestens die Flughöhe, nie unter 30 m (BAZL). Flugverbotszonen auf der Drohnenkarte prüfen. Bäume, Masten und Leitungen von Auge kontrollieren.</div>
+<div class="hint">Reihenfolge wie in DJI Pilot 2 (Flugroute › Kartierung). Auflösung nach DJI: Höhe ÷ 21.7 (Multispektral) bzw. ÷ 37.2 (RGB) in cm. In der Datei sind Gebiet, Kamera, Höhe, Überlappung, Rand, Tempo, Startflughöhe und Rückkehr am Ende. Rückkehrhöhe, Weissabgleich und RTK stellst du an der Fernbedienung ein.</div>
+</div></details>
+</div>
+</details>
+</div>
+<div class="stapel" data-quelle="ertrag" hidden>
+<div class="status" id="ykNote"></div><div class="status" id="ykInfo"></div>
+<div class="s2list" id="ykList"></div>
+<div class="stapel" id="ykRow" hidden><span class="status" id="ykSelInfo"></span><button id="bYkShow" class="pri" type="button">Anzeigen</button></div>
+</div>
+<div class="stapel" data-quelle="kombi" hidden>
+<div class="status" id="kbNote">Eine Karte anzeigen (Ertrag, Satellit oder Drohne) und dort «＋ Zur Kombination» wählen.</div><div class="status" id="kbInfo"></div>
+<div class="kbl" id="kbList"></div>
+<div class="zwei" id="kbRow" hidden><button id="bKbClear" type="button">Alle entfernen</button><button id="bKbShow" class="pri" type="button">Kombiniert anzeigen</button></div>
+<div class="status" id="kbAgree"></div>
+</div>
+<div id="idxSec" hidden>
+<b id="idxTitle"></b>
+<div class="s2leg" id="s2Legend"></div>
+<label class="f" style="flex:1">Deckkraft<input type="range" id="rS2" min="0.1" max="1" step="0.05" value="0.75"></label>
+<div class="zwei"><button id="bKbAdd" type="button" title="Diese Karte für die kombinierte Zonenbildung merken">＋ Zur Kombination</button><button id="bS2Hide" type="button">Entfernen</button></div>
+<div class="status" id="s2Stat"></div>
+</div>
+<button class="pri big rx-only" type="button" data-weiter="2">Weiter: Zonen</button>
+<details class="hilfe"><summary>Hilfe zu diesem Schritt</summary><div class="stapel">
+<div class="hint"><b>Satellit:</b> Sentinel-2 L2A (ESA Copernicus, via AWS Open Data). Wolken, Schatten und Schnee über dem Feld werden pro Pixel ausgeblendet (grau).</div>
+<div class="hint"><b>Drohne:</b> GeoTIFF aus WebODM: RGB-Orthophoto («odm_orthophoto.tif») oder ein Index aus der Multispektralkamera (Karte ansehen › NDVI/NDRE › Exportieren › <b>GeoTIFF (Raw)</b>). Ein Index wird farbig angezeigt und seine echten Werte für die Zonen verwendet. Für schnelles Laden in WebODM die Option <b>cog</b> aktivieren. Das Bild wird nicht mitgespeichert, nur angezeigt.</div>
+<div class="hint"><b>Ertrag:</b> Ernten aus MyJohnDeere (NAS-Dienst ab v64, Raster 5 m, Ausreisser entfernt). Eine Ernte zeigt den Ertrag in t/ha. Mehrere Ernten werden je Jahr auf das Feldmittel bezogen (= 100 %) und gemittelt – das ergibt die stabilsten Ertragszonen.</div>
+<div class="hint"><b>Kombi:</b> Jede Karte wird auf ein Raster von 5 m im Feld gebracht und auf ihr Feldmittel bezogen (= 100 %), danach gewichtet gemittelt. Wo eine Quelle fehlt (Wolken, keine Ertragspunkte), zählen nur die übrigen. Vorschlag Grunddüngung: Ertrag 50, Satellit 30, Drohne 20 – für Stickstoff im Bestand das aktuelle Bild stärker gewichten.</div>
+</div></details>
+</div></section>
 
-  <section>
-    <h2>Feldgrenze <span id="fieldHa" class="status"></span></h2>
-    <div id="jdFeldRow" hidden style="display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--bg)">
-      <div class="status" id="jdFeldInfo"></div>
-      <div class="grzl" id="jdGrzList"></div>
-      <label class="check" id="jdArchRow" hidden><input type="checkbox" id="cJdArch"><span id="jdArchTxt">Archivierte anzeigen</span></label>
-      <div class="status" id="jdGrzNote"></div>
-    </div>
-    <div class="row">
-      <button id="bFieldDraw">Zeichnen</button>
-      <button id="bFieldLoad">Laden (Shapefile/GeoJSON)</button>
-      <input type="file" id="fField" accept=".zip,.geojson,.json" hidden>
-      <button id="bVmLoad" title="Mit der Tablet-App IM-Vermessung (RTK) aufgezeichnete Flächen">Aus IM-Vermessung</button>
-      <button id="bFieldZoom" class="ghost">Zum Feld</button>
-      <button id="bFieldEdit" class="ghost">Bearbeiten</button>
-      <button id="bFieldDel" class="ghost">Entfernen</button>
-    </div>
-    <div class="row">
-      <button id="bParzPick" class="pri" title="Parzellen auf der Karte anklicken und als Feldgrenze übernehmen">Parzellen anklicken</button>
-      <button id="bFieldAdd" title="Weitere Teilfläche zum Feld hinzufügen">+ Teilfläche</button>
-      <button id="bFieldHole" title="Hof, Hecke, Teich usw. aus dem Feld ausschneiden">− Aussparung</button>
-    </div>
-    <label class="f" id="featPick" hidden>Mehrere Felder in der Datei – welches?<select id="featSel"></select></label>
-    <label class="f" id="vmPick" hidden>Aufgezeichnet mit IM-Vermessung – welche Fläche?<select id="vmSel"></select></label>
-    <div class="status" id="fieldInfo"></div>
-    <button id="bFieldExport" class="big">Feldgrenze exportieren (.zip)</button>
-    <button id="bGrzSave" class="big" hidden>In MyJohnDeere speichern …</button>
-    <div id="grzSaveRow" hidden style="display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--accent);border-radius:4px;background:var(--accent-soft)">
-      <div class="status" id="grzZiel"></div>
-      <label class="f">Name der Feldgrenze in MyJohnDeere<input id="grzName" maxlength="100"></label>
-      <label class="check"><input type="checkbox" id="cGrzAktiv" checked><span>Als aktive Feldgrenze speichern</span></label>
-      <div class="row"><button id="bGrzSaveYes" class="pri">Speichern</button><button id="bGrzSaveNo">Abbrechen</button></div>
-      <div class="hint">Wird als neue Vermessung beim Feld angelegt (bestehende werden nicht gelöscht). Übertragen über den NAS-Dienst (ab Version 62) – dauert ein bis zwei Minuten.</div>
-    </div>
-    <div class="hint">«Aus IM-Vermessung»: Flächen, die mit der Tablet-App IM-Vermessung (RTK-Empfänger) abgeschritten oder umfahren wurden (Dropbox <b>vermessung.json</b>). Nach dem Übernehmen Kunde und Feld wählen und mit «In MyJohnDeere speichern …» als Feldgrenze ablegen. Bereits übernommene Flächen sind mit ✓ markiert.</div>
-    <div class="hint rx-only">Feldgrenze aus dem Operations Center: Feld exportieren als Shapefile (ZIP) und hier laden. Zonen werden automatisch auf die Feldgrenze zugeschnitten.</div>
-    <div class="hint">«Parzellen anklicken»: eine oder mehrere Parzellen der amtlichen Vermessung wählen und als Feldgrenze übernehmen. Mit «Nur Acker/Wiese/Weide» werden Wege, Gebäude, Wald und Gewässer gemäss Bodenbedeckung automatisch weggeschnitten. Ist schon eine Feldgrenze da, werden sie dazugefügt. Wege oder Waldränder danach mit «− Aussparung» oder «Bearbeiten» anpassen.</div>
-    <div class="hint grenze-only" hidden>Im Operations Center unter <b>Dateien</b> hochladen und als <b>Grenze</b> importieren. Kunde, Betrieb und Feld sind als CLIENT, FARM und FIELD in der Datei – beim Import zuordnen.</div>
-  </section>
+<section class="karte schritt rx-only" data-schritt="2">
+<button class="kopf" type="button" aria-expanded="false"><span><i>3 · Zonen</i><b></b></span><em aria-hidden="true"></em></button>
+<div class="leib">
+<div class="seg" id="segArbeit" style="--n:3">
+<button data-a="Saat">Saat</button><button data-a="Duengung">Düngung</button><button data-a="PS">Pflanzenschutz</button>
+</div>
+<label class="f">Produkt<input id="iProdukt" placeholder="z. B. Ammonsalpeter 27 %"></label>
+<div class="grid2"><label class="f">Grundrate<input id="iGrund" type="number" step="any" min="0"></label><label class="f">Einheit<select id="iEinheit"></select></label></div>
+<div class="stapel" id="s2Zones" hidden>
+<div class="sub">Zonen aus der Grundlage</div>
+<div class="grid2">
+<label class="f">Anzahl Zonen<select id="s2N"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<label class="f">Glättung<select id="s2Smooth"><option value="0">keine</option><option value="1">leicht</option><option value="2" selected>mittel</option><option value="4">stark</option></select></label>
+<label class="f">Rate bei tiefem Index<input type="number" step="any" min="0" id="s2Lo"></label>
+<label class="f">Rate bei hohem Index<input type="number" step="any" min="0" id="s2Hi"></label>
+</div>
+<div class="kasten"><label class="schalter"><input type="checkbox" id="cZr"><span><b>In Fahrtrichtung</b><small>Zonen als Rechtecke entlang der Fahrspur</small></span></label>
+<div id="zrBox" hidden class="stapel">
+<div class="grid2">
+<label class="f">Richtung (° ab Nord)<input type="number" id="iZrAz" min="0" max="180" step="0.5"></label>
+<label class="f">&nbsp;<button id="bZrPick" type="button" title="Zwei Punkte entlang einer Fahrspur anklicken">Auf Karte zeigen</button></label>
+<label class="f">Breite quer (m)<input type="number" id="iZrW" min="1" max="100" step="any"></label>
+<label class="f">Länge längs (m)<input type="number" id="iZrL" min="1" max="200" step="any"></label>
+</div>
+<div class="row"><button id="bZrLong" type="button">Längste Seite der Feldgrenze</button><button id="bZrPrev" type="button">Raster zeigen</button></div>
+</div>
+</div>
+<div class="zwei"><button id="bS2Swap" type="button">Raten tauschen</button><button id="bS2Zones" class="pri" type="button">Zonen erstellen</button></div>
+<div id="s2Repl" class="row" hidden><span class="status">Bestehende Zonen ersetzen?</span><button id="bS2ReplYes" class="pri" type="button">Ja, ersetzen</button><button id="bS2ReplNo" type="button">Nein</button></div>
+</div>
+<div class="sub">Zonen auf der Karte</div>
+<div class="zl" id="zoneList"></div>
+<div class="zwei"><button id="bZonePoly" type="button">Zone zeichnen</button><button id="bZoneRect" type="button">Rechteck</button></div>
+<button id="bZonenVis" type="button" title="Taste Z">Zonen ausblenden</button>
+<button class="pri big" type="button" data-weiter="3">Weiter: Kontrolle und Export</button>
+<details class="hilfe"><summary>Hilfe zu diesem Schritt</summary><div class="stapel">
+<div class="hint"><b>Grundrate:</b> gilt für den Rest des Feldes ausserhalb der Zonen.</div>
+<div class="hint">Zonen mit gleich viel Fläche (Quantile). Zwischenzonen werden linear abgestuft. Vorgabe: schwache Stellen mehr, starke weniger (Ausgleich) – für Ertragspotenzial die Raten tauschen.</div>
+<div class="hint">Die Zonen werden aus Rechtecken in Fahrtrichtung gebildet: Breite quer = Arbeitsbreite (z. B. Streuer oder Spritze), Länge längs = wie fein die Rate entlang der Fahrspur wechseln darf. Die Streifen beginnen an der Feldgrenze. Richtung: 0° = Nord–Süd, 90° = Ost–West.</div>
+<div class="hint">Zonen dürfen über den Feldrand hinaus gezeichnet werden. Überlappen sich Zonen, gilt die später gezeichnete (weiter unten in der Liste).</div>
+</div></details>
+</div></section>
 
-  <section class="rx-only">
-    <h2>Arbeit und Produkt</h2>
-    <div class="seg" id="segArbeit">
-      <button data-a="Saat">Saat</button><button data-a="Duengung">Düngung</button><button data-a="PS">Pflanzenschutz</button>
-    </div>
-    <div class="grid2">
-      <label class="f">Produkt<input id="iProdukt" placeholder="z. B. Ammonsalpeter 27 %"></label>
-      <label class="f">Einheit<select id="iEinheit"></select></label>
-    </div>
-    <div class="grid2">
-      <label class="f">Grundrate (Rest des Feldes)<input id="iGrund" type="number" step="any" min="0"></label>
-      <div></div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Vorgewende <span id="vgHa" class="status"></span></h2>
-    <label class="check"><input type="checkbox" id="cVg"><span>Vorgewende auf der Karte anzeigen</span></label>
-    <div class="grid2">
-      <label class="f">Arbeitsbreite (m)<input id="iVgBreite" type="number" step="any" min="0"></label>
-      <label class="f">Anzahl Runden<input id="iVgRunden" type="number" step="1" min="1"></label>
-    </div>
-    <div class="hint" id="vgInfo">Breite = Arbeitsbreite × Runden, gemessen ab der Feldgrenze nach innen.</div>
-  </section>
-
-  <section>
-    <h2>Satellit · Sentinel-2 <span id="s2Info" class="status"></span></h2>
-    <div class="grid2">
-      <label class="f">Von<input type="date" id="s2Von"></label>
-      <label class="f">Bis<input type="date" id="s2Bis"></label>
-      <label class="f">Index<select id="s2Idx"><option value="NDVI">NDVI (10 m)</option><option value="NDRE">NDRE (20 m, dichte Bestände)</option></select></label>
-      <label class="f">Wolken auf Kachel max.<select id="s2Cc"><option value="20">20 %</option><option value="50" selected>50 %</option><option value="80">80 %</option><option value="101">alle</option></select></label>
-    </div>
-    <button id="bS2Search">Aufnahmen über dem Feld suchen</button>
-    <div class="s2list" id="s2List"></div>
-    <div class="hint">Sentinel-2 L2A (ESA Copernicus, via AWS Open Data). Wolken, Schatten und Schnee über dem Feld werden pro Pixel ausgeblendet (grau).</div>
-  </section>
-
-  <section id="m3Sec">
-    <h2>Drohne · Flugeinstellungen M3M</h2>
-    <div id="m3Box" style="display:flex;flex-direction:column;gap:10px">
-      <div class="seg" id="m3Zweck" style="grid-template-columns:1fr 1fr"><button data-z="duengung">Düngung / Biomasse</button><button data-z="unkraut">Unkraut</button></div>
-      <div class="grid2">
-        <label class="f">Flughöhe über Boden (m)<input id="m3H" type="number" min="12" max="120" step="1"></label>
-        <label class="f">Rand (m)<input id="m3R" type="number" min="0" max="100" step="1"></label>
-        <label class="f">Überlappung seitlich (%)<input id="m3Q" type="number" min="10" max="90" step="1"></label>
-        <label class="f">Überlappung nach vorne (%)<input id="m3L" type="number" min="10" max="90" step="1"></label>
-        <label class="f">Höhenmodus<select id="m3M"><option value="agl">AGL, in Echtzeit folgen</option><option value="rel">Relativ zum Startpunkt</option></select></label>
-        <label class="f">Sichere Startflughöhe (m)<input id="m3S" type="number" min="5" max="120" step="1"></label>
-        <label class="f">Kurswinkel (°, leer = automatisch)<input id="m3K" type="number" min="0" max="359" step="1"></label>
-      </div>
-      <table class="m3t"><tbody id="m3Tab"></tbody></table>
-      <div class="status" id="m3Feld"></div>
-      <div class="status" id="m3Sonne"></div>
-      <div class="row"><button id="bM3Kmz" class="pri">Flugroute für DJI Pilot 2 (.kmz)</button><button id="bM3Zeig" aria-pressed="false">Route auf Karte zeigen</button><button id="bM3Std" class="ghost">Vorgaben wiederherstellen</button></div>
-      <div class="hint"><b>Auf die Fernbedienung:</b> Datei auf eine microSD-Karte kopieren, Karte in die Fernbedienung stecken, in Pilot 2 «Flugroute» › «Route importieren (KMZ/KML)». Vor jedem Flug Route, Höhe, Höhenmodus und Hindernisse in Pilot 2 kontrollieren.</div>
-      <div class="hint"><b>Vor dem Flug:</b> höchstens 120 m über Boden. Mit Ausweis A1/A3 (Unterkategorie A3): 150 m Abstand zu Wohn-, Gewerbe-, Industrie- und Erholungsgebieten und zu unbeteiligten Personen mindestens die Flughöhe, nie unter 30 m (BAZL). Flugverbotszonen auf der Drohnenkarte prüfen. Bäume, Masten und Leitungen von Auge kontrollieren.</div>
-      <div class="hint">Reihenfolge wie in DJI Pilot 2 (Flugroute › Kartierung). Auflösung nach DJI: Höhe ÷ 21.7 (Multispektral) bzw. ÷ 37.2 (RGB) in cm. In der Datei sind Gebiet, Kamera, Höhe, Überlappung, Rand, Tempo, Startflughöhe und Rückkehr am Ende. Rückkehrhöhe, Weissabgleich und RTK stellst du an der Fernbedienung ein.</div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Drohne · Orthophoto <span id="orInfo" class="status"></span></h2>
-    <div class="row">
-      <button id="bOrLoad">Orthophoto laden (GeoTIFF)</button>
-      <input type="file" id="fOr" accept=".tif,.tiff,image/tiff" hidden>
-      <button id="bOrZoom" class="ghost" hidden>Zum Bild</button>
-      <button id="bOrDel" class="ghost" hidden>Entfernen</button>
-    </div>
-    <label class="f" id="orOpRow" hidden>Deckkraft<input type="range" id="rOr" min="0.1" max="1" step="0.05" value="1"></label>
-    <div id="orAlign" hidden style="display:flex;flex-direction:column;gap:8px">
-      <div class="sub">Ausrichten und entzerren</div>
-      <div class="row">
-        <button id="bOrPt" class="pri">+ Passpunkt setzen</button>
-        <select id="orMode" style="flex:1;min-width:0" aria-label="Art der Korrektur">
-          <option value="auto">Automatisch (nach Anzahl Punkte)</option>
-          <option value="shift">Nur verschieben (ab 1 Punkt)</option>
-          <option value="helmert">Verschieben + Drehen + Massstab (ab 2)</option>
-          <option value="affine">Affin – entzerrt Schräglage (ab 3)</option>
-          <option value="tin">Gummiband – lokale Verzerrungen (ab 4)</option>
-        </select>
-      </div>
-      <div class="status" id="orAlignInfo"></div>
-      <div id="orPtList" style="display:flex;flex-direction:column;gap:4px"></div>
-      <div class="row">
-        <button id="bOrUndo" class="ghost">Letzten löschen</button>
-        <button id="bOrReset" class="ghost">Alle zurücksetzen</button>
-      </div>
-      <div id="orResetRow" class="row" hidden><span class="status">Alle Passpunkte löschen?</span><button id="bOrResetYes" class="pri">Ja, löschen</button><button id="bOrResetNo">Nein</button></div>
-      <div class="hint">Je Passpunkt zuerst einen gut erkennbaren Punkt im Drohnenbild anklicken, dann denselben Punkt im Luftbild (das Drohnenbild wird dazu ausgeblendet). Punkte möglichst an den Rändern und Ecken verteilen. Für Gummiband 6–10 Punkte über das ganze Bild verteilen. Die Ausrichtung wird pro Bild im Browser gemerkt.</div>
-    </div>
-    <div id="orIdx" hidden style="display:flex;flex-direction:column;gap:8px">
-      <div class="grid2">
-        <label class="f" id="orIdxSelRow">Grünindex<select id="orIdxSel"><option value="ExG">ExG (robust)</option><option value="VARI">VARI</option><option value="GLI">GLI</option></select></label>
-        <label class="f">Rastergrösse<select id="orCell"><option value="1">1 m</option><option value="2">2 m</option><option value="3" selected>3 m</option><option value="5">5 m</option><option value="10">10 m</option></select></label>
-      </div>
-      <button id="bOrIdx">Grünindex über dem Feld berechnen</button>
-    </div>
-    <div class="hint">GeoTIFF aus WebODM: RGB-Orthophoto («odm_orthophoto.tif») oder ein Index aus der Multispektralkamera (Karte ansehen › NDVI/NDRE › Exportieren › <b>GeoTIFF (Raw)</b>). Ein Index wird farbig angezeigt und seine echten Werte für die Zonen verwendet. Für schnelles Laden in WebODM die Option <b>cog</b> aktivieren. Das Bild wird nicht mitgespeichert, nur angezeigt.</div>
-  </section>
-
-  <section>
-    <h2>Ertragskarte <span id="ykInfo" class="status"></span></h2>
-    <div class="status" id="ykNote"></div>
-    <div class="s2list" id="ykList"></div>
-    <div class="row" id="ykRow" hidden><button id="bYkShow" class="pri">Anzeigen</button><span class="status" id="ykSelInfo"></span></div>
-    <div class="hint">Ernten aus MyJohnDeere (NAS-Dienst ab v64, Raster 5 m, Ausreisser entfernt). Eine Ernte zeigt den Ertrag in t/ha. Mehrere Ernten werden je Jahr auf das Feldmittel bezogen (= 100 %) und gemittelt – das ergibt die stabilsten Ertragszonen.</div>
-  </section>
-
-  <section>
-    <h2>Kombinieren <span id="kbInfo" class="status"></span></h2>
-    <div class="status" id="kbNote">Eine Karte anzeigen (Ertrag, Satellit oder Drohne) und dort «＋ Zur Kombination» wählen.</div>
-    <div class="kbl" id="kbList"></div>
-    <div class="row" id="kbRow" hidden><button id="bKbShow" class="pri">Kombiniert anzeigen</button><button id="bKbClear" class="ghost">Alle entfernen</button></div>
-    <div class="status" id="kbAgree"></div>
-    <div class="hint">Jede Karte wird auf ein Raster von 5 m im Feld gebracht und auf ihr Feldmittel bezogen (= 100 %), danach gewichtet gemittelt. Wo eine Quelle fehlt (Wolken, keine Ertragspunkte), zählen nur die übrigen. Vorschlag Grunddüngung: Ertrag 50, Satellit 30, Drohne 20 – für Stickstoff im Bestand das aktuelle Bild stärker gewichten.</div>
-  </section>
-
-  <section id="idxSec" hidden>
-    <h2 id="idxTitle">Index</h2>
-    <div id="s2Vis" style="display:flex;flex-direction:column;gap:6px">
-      <div class="s2leg" id="s2Legend"></div>
-      <div class="status" id="s2Stat"></div>
-      <div class="row"><label class="f" style="flex:1">Deckkraft<input type="range" id="rS2" min="0.1" max="1" step="0.05" value="0.75"></label><button id="bS2Hide" class="ghost">Ausblenden</button></div>
-      <button id="bKbAdd" title="Diese Karte für die kombinierte Zonenbildung merken">＋ Zur Kombination</button>
-    </div>
-    <div id="s2Zones" class="rx-only" hidden style="display:flex;flex-direction:column;gap:8px">
-      <div class="sub">Zonen aus diesem Index</div>
-      <div class="grid2">
-        <label class="f">Anzahl Zonen<select id="s2N"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-        <label class="f">Glättung<select id="s2Smooth"><option value="0">keine</option><option value="1">leicht</option><option value="2" selected>mittel</option><option value="4">stark</option></select></label>
-        <label class="f">Rate bei tiefem Index<input type="number" step="any" min="0" id="s2Lo"></label>
-        <label class="f">Rate bei hohem Index<input type="number" step="any" min="0" id="s2Hi"></label>
-      </div>
-      <div class="row"><button id="bS2Swap" class="ghost" title="Raten tauschen">⇅ Raten tauschen</button></div>
-      <label class="check"><input type="checkbox" id="cZr"><span>Zonenraster in Bearbeitungsrichtung drehen</span></label>
-      <div id="zrBox" hidden style="display:flex;flex-direction:column;gap:8px">
-        <div class="grid2">
-          <label class="f">Richtung (° ab Nord)<input type="number" id="iZrAz" min="0" max="180" step="0.5"></label>
-          <label class="f">&nbsp;<button id="bZrPick" type="button" title="Zwei Punkte entlang einer Fahrspur anklicken">Auf Karte zeigen</button></label>
-          <label class="f">Breite quer (m)<input type="number" id="iZrW" min="1" max="100" step="any"></label>
-          <label class="f">Länge längs (m)<input type="number" id="iZrL" min="1" max="200" step="any"></label>
-        </div>
-        <div class="row"><button id="bZrLong" type="button" class="ghost">Längste Seite der Feldgrenze</button><button id="bZrPrev" type="button" class="ghost">Raster zeigen</button></div>
-        <div class="hint">Die Zonen werden aus Rechtecken in Fahrtrichtung gebildet: Breite quer = Arbeitsbreite (z. B. Streuer oder Spritze), Länge längs = wie fein die Rate entlang der Fahrspur wechseln darf. Die Streifen beginnen an der Feldgrenze. Richtung: 0° = Nord–Süd, 90° = Ost–West.</div>
-      </div>
-      <div class="hint">Zonen mit gleich viel Fläche (Quantile). Zwischenzonen werden linear abgestuft. Vorgabe: schwache Stellen mehr, starke weniger (Ausgleich) – für Ertragspotenzial die Raten tauschen.</div>
-      <button id="bS2Zones" class="pri">Zonen erstellen</button>
-      <div id="s2Repl" class="row" hidden><span class="status">Bestehende Zonen ersetzen?</span><button id="bS2ReplYes" class="pri">Ja, ersetzen</button><button id="bS2ReplNo">Nein</button></div>
-    </div>
-  </section>
-
-  <section class="rx-only">
-    <h2>Zonen <button id="bZonenVis" class="ghost" title="Taste Z">Zonen ausblenden</button></h2>
-    <div class="row">
-      <button id="bZonePoly" class="pri">+ Zone zeichnen</button>
-      <button id="bZoneRect">+ Rechteck</button>
-    </div>
-    <div class="zl" id="zoneList"></div>
-    <div class="hint">Zonen dürfen über den Feldrand hinaus gezeichnet werden. Überlappen sich Zonen, gilt die später gezeichnete (weiter unten in der Liste).</div>
-  </section>
-
-  <section class="rx-only">
-    <h2>Übersicht</h2>
-    <div class="sum">
-      <div><span>Fläche</span><b id="sHa">–</b></div>
-      <div><span>Ø Rate</span><b id="sAvg">–</b></div>
-      <div><span>Menge total</span><b id="sTot">–</b></div>
-    </div>
-  </section>
-
-  <section class="rx-only">
-    <h2>Export John Deere</h2>
-    <label class="check" id="koeRow" hidden><input type="checkbox" id="cKoe" checked><span>Saatmenge als Kö/ha exportieren (× 10 000) – das Operations Center kennt keine Kö/m².</span></label>
-    <button id="bExport" class="big">Für Operations Center (.zip)</button>
-    <button id="bSendOC" class="pri big" hidden>An Operations Center senden (über NAS)</button>
-    <button id="bExportUsb" class="big">Für USB-Stick / Data Manager</button>
-    <label class="check" id="usbDirectRow" hidden><input type="checkbox" id="cUsbDirect" checked><span>Direkt auf den USB-Stick schreiben (Ordner Rx, ohne ZIP)</span></label>
-    <div class="hint"><b>An Operations Center senden:</b> überträgt die Karte über den NAS-Dienst direkt in die Organisation (Dateien) – auch vom iPhone; Dropbox-Anmeldung im Abschnitt MyJohnDeere nötig.<br><b>Operations Center (Datei):</b> ZIP unter <b>Dateien</b> hochladen, als Applikationskarte (Rx) importieren, Spalte <b>RATE</b> und Einheit wählen, dann per Datensynchronisation aufs Terminal.<br>
+<section class="karte schritt" data-schritt="3">
+<button class="kopf" type="button" aria-expanded="false"><span><i>4 · Kontrolle und Export</i><b></b></span><em aria-hidden="true"></em></button>
+<div class="leib">
+<dl class="zahlen rx-only"><div><dt>Fläche</dt><dd id="sHa">–</dd></div><div><dt>Ø Rate</dt><dd id="sAvg">–</dd></div><div><dt>Menge total</dt><dd id="sTot">–</dd></div></dl>
+<div class="stapel rx-only">
+<label class="check" id="koeRow" hidden><input type="checkbox" id="cKoe" checked><span>Saatmenge als Kö/ha exportieren (× 10 000) – das Operations Center kennt keine Kö/m².</span></label>
+<button id="bSendOC" class="pri big" type="button" hidden>An Operations Center senden</button>
+<div class="status" id="sendHinw">Zum direkten Senden oben rechts bei Dropbox anmelden.</div>
+<div class="zwei"><button id="bExportUsb" type="button">Für USB-Stick</button><button id="bExport" type="button">Als Datei (.zip)</button></div>
+<label class="check" id="usbDirectRow" hidden><input type="checkbox" id="cUsbDirect" checked><span>Direkt auf den USB-Stick schreiben (Ordner Rx, ohne ZIP)</span></label>
+</div>
+<details id="grzAus"><summary>Feldgrenze speichern oder ausgeben</summary><div class="stapel">
+<button id="bGrzSave" type="button" hidden>In MyJohnDeere speichern …</button>
+<div id="grzSaveRow" hidden class="stapel kasten wichtig">
+<div class="status" id="grzZiel"></div>
+<label class="f">Name der Feldgrenze in MyJohnDeere<input id="grzName" maxlength="100"></label>
+<label class="check"><input type="checkbox" id="cGrzAktiv" checked><span>Als aktive Feldgrenze speichern</span></label>
+<div class="row"><button id="bGrzSaveYes" class="pri">Speichern</button><button id="bGrzSaveNo">Abbrechen</button></div>
+<div class="hint">Wird als neue Vermessung beim Feld angelegt (bestehende werden nicht gelöscht). Übertragen über den NAS-Dienst (ab Version 62) – dauert ein bis zwei Minuten.</div>
+</div>
+<button id="bFieldExport" type="button">Als Datei (.zip)</button>
+</div></details>
+<div id="upBox" class="stapel" hidden><div class="sub">Übertragungen ins Operations Center</div><div id="upList"></div></div>
+<details class="hilfe"><summary>Hilfe zu diesem Schritt</summary><div class="stapel">
+<div class="hint rx-only"><b>An Operations Center senden:</b> überträgt die Karte über den NAS-Dienst direkt in die Organisation (Dateien) – auch vom iPhone; Dropbox-Anmeldung oben rechts nötig.<br><b>Operations Center (Datei):</b> ZIP unter <b>Dateien</b> hochladen, als Applikationskarte (Rx) importieren, Spalte <b>RATE</b> und Einheit wählen, dann per Datensynchronisation aufs Terminal.<br>
     <b>USB-Stick:</b> <span id="usbHowZip">ZIP direkt im Hauptverzeichnis des Sticks entpacken (es entsteht der Ordner <b>Rx</b>).</span><span id="usbHowDir" hidden>Im Dialog den USB-Stick wählen – der Ordner <b>Rx</b> wird angelegt. Lässt der Browser das Hauptverzeichnis nicht zu, auf dem Stick einen Ordner «Rx» anlegen und diesen wählen.</span> Am Terminal (Gen4/G5): Menü → System → <b>Data Manager</b> → Import vom USB-Stick → Datentyp «Rx-Verschreibung». Danach in der Arbeitseinrichtung die Spalte <b>RATE</b> und die Einheit wählen.</div>
-  </section>
-</aside>
+<div class="hint"><b>Feldgrenze als Datei:</b> Im Operations Center unter <b>Dateien</b> hochladen und als <b>Grenze</b> importieren. Kunde, Betrieb und Feld sind als CLIENT, FARM und FIELD in der Datei – beim Import zuordnen.</div>
+</div></details>
+</div></section>
+</div></div>
 
 <div class="mapwrap">
   <div id="map"></div>
-  <div class="mapbar"><input id="search" placeholder="Ort, Adresse oder Parzelle suchen …" autocomplete="off"></div>
+  <div class="mapbar"><input id="search" placeholder="Ort oder Parzelle suchen" aria-label="Ort, Adresse oder Parzelle suchen" autocomplete="off"></div>
   <div class="results" id="results" hidden></div>
+  <div id="kartenknoepfe"><button id="bFieldZoom" type="button">Zum Feld</button><button id="bKarte" type="button">Landeskarte</button><button id="bEbenen" type="button" aria-expanded="false">Ebenen</button>
+    <div class="parzctl" id="ebenen" hidden>
+      <label class="check"><input type="checkbox" id="cLk"> Landeskarte</label>
+      <label class="check"><input type="checkbox" id="cParz"> Parzellengrenzen</label>
+      <input type="range" id="rParz" min="0.2" max="1" step="0.05" aria-label="Deckkraft Parzellen">
+      <span class="warn" id="parzZoom" hidden>Erst ab näherem Zoom sichtbar</span>
+      <label class="check"><input type="checkbox" id="cBB"> Bodenbedeckung (AV)</label>
+      <span class="warn" id="bbZoom" hidden>Ab näherem Zoom sichtbar</span>
+      <label class="check" title="Taste Z"><input type="checkbox" id="cZonen"> Zonen</label>
+      <label class="check"><input type="checkbox" id="cIdxL"> Grundlage (Satellit, Drohne, Ertrag)</label>
+    </div>
+  </div>
   <div class="drawbar" id="drawbar" hidden>
     <span id="drawTxt">Punkte setzen, Doppelklick schliesst</span>
-    <label class="check" id="agriRow" hidden style="font-size:13px"><input type="checkbox" id="cAgri"><span>Nur Acker/Wiese/Weide</span></label>
-    <button id="bFinish" class="pri">Fertig</button>
-    <button id="bCancel">Abbrechen</button>
+    <label class="check" id="agriRow" hidden><input type="checkbox" id="cAgri"><span>Nur Acker/Wiese/Weide</span></label>
+    <button id="bCancel" type="button">Abbrechen</button>
+    <button id="bFinish" type="button" class="pri">Fertig</button>
   </div>
 </div>
-</div>
-<div class="toast" id="toast"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div class="fbg" id="wFeld" hidden><div class="fen hoch" role="dialog" aria-modal="true" aria-label="Feld wählen">
+  <div class="dkopf"><input id="feldQ" placeholder="Kunde oder Feld suchen" autocomplete="off" spellcheck="false"><button type="button" data-zu>Schliessen</button></div>
+  <div class="dinhalt" id="feldListe"></div>
+</div></div>
+<div class="fbg" id="wStand" hidden><div class="fen" role="dialog" aria-modal="true" aria-label="MyJohnDeere und Dropbox">
+  <div class="dkopf"><h2>MyJohnDeere und Dropbox</h2><button type="button" data-zu>Schliessen</button></div>
+  <div class="dinhalt stapel">
+    <div class="status" id="jdInfo"></div>
+    <div class="status" id="standKarten"></div>
+    <button id="bJdLogin" type="button" class="pri big" hidden>Mit Dropbox anmelden</button>
+    <div class="zwei"><button id="bJdLoad" type="button" hidden>Neu laden</button><button id="bJdReq" type="button" hidden title="Fordert beim NAS-Dienst einen Abgleich mit MyJohnDeere an">Abgleich anfordern</button></div>
+    <button id="bJdLogout" type="button" class="ghost" hidden>Abmelden</button>
+    <details class="hilfe"><summary>Hilfe</summary><div class="stapel">
+    <div class="hint">Kunden, Betriebe, Felder und Feldgrenzen kommen vom NAS-Dienst (Dateien <b>jd-sync.json</b> und <b>jd-feldgrenzen.json</b> im Dropbox-Ordner) und werden auf diesem Gerät gespeichert – auch ohne Netz verfügbar. In MyJohnDeere ändert die App nur auf ausdrücklichen Befehl etwas (Applikationskarte senden, Feldgrenze speichern/aktiv setzen/archivieren, neues Feld anlegen) – über den NAS-Dienst. Mit der Anmeldung werden auch die <b>gespeicherten Karten</b> über Dropbox (<b>applikationskarten.json</b>) zwischen PC, iPhone und Tablet abgeglichen. Einmalig in der Dropbox App Console › Redirect URIs eintragen: <code id="jdRedirect" style="word-break:break-all"></code></div>
+    </div></details>
+  </div>
+</div></div>
 <dialog id="dlgAsk"><form method="dialog">
   <h3 id="askT"></h3>
   <div class="hint" id="askX"></div>
@@ -469,7 +503,7 @@ dialog h3{font:700 18px var(--display);letter-spacing:.03em;text-transform:upper
   <div class="row dbtns"><button value="ok" class="pri">Anlegen</button><button value="cancel" class="ghost">Abbrechen</button></div>
 </form></dialog>
 <dialog id="dlgOpen"><form method="dialog">
-  <h3>Karte laden</h3>
+  <h3>Gespeicherte Karten</h3>
   <input id="openQ" placeholder="Suchen: Name, Kunde, Feld …" autocomplete="off" spellcheck="false">
   <div class="olist" id="openList"></div>
   <div class="status" id="projCloud"></div>
@@ -512,8 +546,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="../gemeinsam/flugroute.js?v=2"></script>
 <script>
 "use strict";
-const VERSION = "1.45";
-{ const v = document.getElementById("apVer"); if (v) v.textContent = "v" + VERSION + " · by Andreas Indermühle"; } // v1.40: Version in der Titelleiste aus VERSION (stand fest auf v1.35)
+const VERSION = "1.46";
+{ const v = document.getElementById("apVer"); if (v) v.textContent = "v" + VERSION; } // v1.40: Version in der Titelleiste aus VERSION (stand fest auf v1.35)
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
 const RAMP = ["#ffffb2","#a1dab4","#41b6c4","#2c7fb8","#253494"];
@@ -539,24 +573,18 @@ const att = '© <a href="https://www.swisstopo.admin.ch" target="_blank">swissto
 const luft = L.tileLayer(wmts("ch.swisstopo.swissimage"), { maxNativeZoom:19, maxZoom:21, attribution:att }).addTo(map);
 const lk = L.tileLayer(wmts("ch.swisstopo.pixelkarte-farbe"), { maxNativeZoom:18, maxZoom:21, attribution:att });
 const kat = L.tileLayer.wms("https://wms.geo.admin.ch/", { layers:"ch.kantone.cadastralwebmap-farbe", format:"image/png", transparent:true, version:"1.3.0", maxZoom:21, attribution:att, pane:"parz" });
-L.control.layers({ "Luftbild":luft, "Landeskarte":lk }, {}, { position:"topright" }).addTo(map);
+function lkZeigen(an){   // Landeskarte statt Luftbild (Knopf auf der Karte und unter «Ebenen»)
+  map.removeLayer(an ? luft : lk); (an ? lk : luft).addTo(map);
+  $("cLk").checked = an; $("bKarte").textContent = an ? "Luftbild" : "Landeskarte";
+}
+$("bKarte").addEventListener("click", () => lkZeigen(!map.hasLayer(lk)));
+$("cLk").addEventListener("change", e => lkZeigen(e.target.checked));
+$("bEbenen").addEventListener("click", () => { const zu = !$("ebenen").hidden; $("ebenen").hidden = zu; $("bEbenen").setAttribute("aria-expanded", String(!zu)); });
+map.on("click", () => { $("ebenen").hidden = true; $("bEbenen").setAttribute("aria-expanded", "false"); });
 const LS_PZ = "appkarte.parzellen";
 let pzPref = { on:true, op:0.8, bb:false, agri:true, zonen:true, idx:true };
 try { const v = JSON.parse(localStorage.getItem(LS_PZ)); if (v) pzPref = Object.assign(pzPref, v); } catch(e){}
-const parzCtl = L.control({ position:"topright" });
-parzCtl.onAdd = () => {
-  const d = L.DomUtil.create("div","parzctl");
-  d.innerHTML = `<label><input type="checkbox" id="cParz"> Parzellengrenzen</label>
-    <input type="range" id="rParz" min="0.2" max="1" step="0.05" aria-label="Deckkraft Parzellen">
-    <span class="z" id="parzZoom" hidden>Erst ab näherem Zoom sichtbar</span>
-    <label><input type="checkbox" id="cBB"> Bodenbedeckung (AV)</label>
-    <label title="Taste Z"><input type="checkbox" id="cZonen"> Zonen</label>
-    <label><input type="checkbox" id="cIdxL"> Index (Satellit/Drohne)</label>
-    <span class="z" id="bbZoom" hidden>Ab näherem Zoom sichtbar</span>`;
-  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
-  return d;
-};
-parzCtl.addTo(map);
+pzPref.zonen = pzPref.idx = true;   // Zonen und Grundlage schaltet seit v1.46 der offene Schritt (ebenenFuer)
 function applyParz(){
   $("cZonen").checked = pzPref.zonen; $("cIdxL").checked = pzPref.idx;
   $("cParz").checked = pzPref.on; $("cBB").checked = pzPref.bb; $("rParz").value = pzPref.op; $("rParz").hidden = !pzPref.on;
@@ -761,7 +789,6 @@ function render(){
   $("sAvg").textContent = ha ? fmt(rateHa/ha, 1)+" "+unit : "–";
   $("sTot").textContent = ha ? fmtTotal(totalOf(rateHa/ha, ha, unit)) : "–";
   renderVg();
-  $("fieldHa").innerHTML = S.field ? `<b>${fmt(areaHa(feat(S.field)),2)} ha</b>` : "keine";
 
   /* Legende */
   const lg = $("legend");
@@ -774,7 +801,7 @@ function render(){
   fieldInfoUpdate();
 
   $("koeRow").hidden = unit!=="Kö/m²";
-  saveDraft(); fileNameUI();
+  saveDraft(); fileNameUI(); schritteUI();
 }
 
 /* ---------- Auftrag ---------- */
@@ -789,6 +816,7 @@ let vgKey = "", vgCache = null;
 function renderVg(){
   vgLayer.clearLayers();
   const w = vgWidth();
+  $("vgBox").hidden = !S.vgShow;
   $("vgInfo").textContent = `Breite ${fmt(w, w%1?1:0)} m (Arbeitsbreite × Runden), gemessen ab der Feldgrenze nach innen.`;
   if (!S.vgShow || !S.field || w<=0){ $("vgHa").textContent = ""; return; }
   const key = JSON.stringify(S.field.geometry) + "|" + w;
@@ -828,7 +856,7 @@ function applyModus(){
   const g = S.modus==="grenze";
   document.body.classList.toggle("grenze", g);
   document.querySelectorAll("#segModus button").forEach(b => b.classList.toggle("on", b.dataset.m===S.modus));
-  document.querySelectorAll(".grenze-only").forEach(el => el.hidden = !g);
+  $("grzAus").open = g;   // im Modus «Nur Feldgrenze» ist das der einzige Export
   if (fieldLayer) fieldLayer.setStyle(fieldStyle());
   $("bFieldExport").classList.toggle("pri", g);
   zoneVis();
@@ -836,6 +864,7 @@ function applyModus(){
 document.querySelectorAll("#segModus button").forEach(b => b.addEventListener("click", () => {
   if (S.modus===b.dataset.m) return;
   endDraw(); stopEdit(); S.modus = b.dataset.m; selId = null; applyModus(); render();
+  if (S.modus==="grenze" && schrittOffen===2) schrittAuf(0); else if (schrittOffen>=0) ebenenFuer(schrittOffen);
 }));
 $("iProdukt").addEventListener("input", e => { S.produkt = e.target.value; render(); });
 $("iEinheit").addEventListener("change", e => { S.einheit = e.target.value; render(); });
@@ -1050,7 +1079,7 @@ function featName(f,i){
 const VM_PATH = "/vermessung.json";
 let vmItems = [];
 async function vmLoad(){
-  if (!DBX.hasSession()){ toast("Zuerst im Abschnitt MyJohnDeere mit Dropbox anmelden."); return; }
+  if (!DBX.hasSession()){ toast("Zuerst oben rechts mit Dropbox anmelden."); return; }
   if (!navigator.onLine){ toast("Keine Internetverbindung – Flächen aus IM-Vermessung können nicht geladen werden."); return; }
   $("bVmLoad").disabled = true;
   try {
@@ -1094,7 +1123,7 @@ function addZoneLayer(z){
   const lay = L.geoJSON(feat(z.geom)).getLayers()[0];
   lay.setStyle({ fill:true, fillOpacity:0.01 });
   lay.bindTooltip("", { sticky:true, className:"zlabel" });
-  lay.on("click", () => { if (!drawMode) select(z.id, false); });
+  lay.on("click", () => { if (!drawMode){ schrittAuf(2); select(z.id, false); } });
   lay.on("pm:edit", () => { z.geom = lay.toGeoJSON().geometry; render(); });
   if (pzPref.zonen && S.modus!=="grenze") lay.addTo(map);
   zoneLayers.set(z.id, lay);
@@ -1193,8 +1222,8 @@ function isDirty(){ return hasContent() && (!S.id || sigOf(S) !== savedSig); }
 function savedSigInit(){ const p = S.id && projAll().find(p => p.id===S.id && !p.del && p.state); savedSig = p ? sigOf(Object.assign(blank(), p.state)) : null; if (S.id && !p) S.id = null; }
 function fileNameUI(){
   const el = $("fileName"); if (!el) return;
-  el.innerHTML = S.id ? `Karte: <b>${jdEsc(nameOf(S))}</b>${isDirty() ? ' <span class="chg">· nicht gespeicherte Änderungen</span>' : ""}`
-    : `<b>${jdEsc((S.name || "").trim() || "Neue Karte")}</b>${hasContent() ? ' <span class="chg">· noch nicht gespeichert</span>' : ""}`;
+  el.innerHTML = S.id ? `Karte: <b>${jdEsc(nameOf(S))}</b>${isDirty() ? ' <span class="chg">nicht gespeicherte Änderungen</span>' : ""}`
+    : `<b>${jdEsc((S.name || "").trim() || "Neue Karte")}</b>${hasContent() ? ' <span class="chg">noch nicht gespeichert</span>' : ""}`;
   el.title = el.textContent;
 }
 function fillProj(){ fileNameUI(); if ($("dlgOpen").open) openList(); }
@@ -1217,12 +1246,12 @@ function doSave(name, copy){
   const list = projAll().filter(p=>p.id!==S.id);
   list.push({ id:S.id, saved:new Date().toISOString(), state:S });
   if (lsSet(LS_P, list)){ savedSig = sigOf(S); fillProj(); render(); toast("Gespeichert: " + S.name + (DBX.hasSession() ? " – wird in Dropbox abgelegt" : "")); projSync(false); return true; }
-  toast("Speichern im Browser nicht möglich (Speicher voll). Bitte «Laden … › Aktuelle Karte als Datei sichern» verwenden."); return false;
+  toast("Speichern im Browser nicht möglich (Speicher voll). Bitte «Öffnen › Aktuelle Karte als Datei sichern» verwenden."); return false;
 }
 async function saveDialog(){
   stopEdit();
   const r = await ask({ title:"Karte speichern", name:S.name || defaultName(),
-    text:DBX.hasSession() ? "Wird über Dropbox auf allen Geräten abgelegt." : "Wird in diesem Browser gespeichert (für alle Geräte: bei MyJohnDeere mit Dropbox anmelden).",
+    text:DBX.hasSession() ? "Wird über Dropbox auf allen Geräten abgelegt." : "Wird in diesem Browser gespeichert (für alle Geräte: oben rechts mit Dropbox anmelden).",
     buttons:[{ v:"save", l:"Speichern", pri:1 }, ...(S.id ? [{ v:"copy", l:"Als neue Karte" }] : []), { v:"cancel", l:"Abbrechen", ghost:1 }] });
   if (r.v==="save" || r.v==="copy") doSave(r.name, r.v==="copy");
 }
@@ -1371,7 +1400,7 @@ function fieldInfoUpdate(){
 $("bFieldExport").addEventListener("click", async () => {
   stopEdit();
   if (!S.field){ toast("Zuerst eine Feldgrenze zeichnen oder laden."); return; }
-  if (!S.feld.trim()){ toast("Bitte einen Feldnamen eintragen."); $("iFeld").focus(); return; }
+  if (!S.feld.trim()){ toast("Bitte einen Feldnamen eintragen."); feldEintippen(); return; }
   const f = clean(feat(S.field)); if (!f){ toast("Die Feldgrenze ist ungültig."); return; }
   const ha = areaHa(f);
   const fields = [ {name:"CLIENT",type:"C",len:40}, {name:"FARM",type:"C",len:40}, {name:"FIELD",type:"C",len:40}, {name:"AREA_HA",type:"N",len:12,dec:4} ];
@@ -1651,7 +1680,7 @@ function s2Draw(){
 }
 function s2Reset(){
   s2Items = []; s2Sel = null; s2Data = null; s2CheckRun++; s2Layer.clearLayers();
-  if ($("s2List")) { $("s2List").innerHTML = ""; $("idxSec").hidden = true; $("s2Info").textContent = ""; }
+  if ($("s2List")) { $("s2List").innerHTML = ""; $("idxSec").hidden = true; $("s2Info").textContent = ""; schritteUI(); }
 }
 function s2Day(dt){ return new Date(dt).toLocaleDateString("de-CH", { weekday:"short", day:"2-digit", month:"2-digit", year:"numeric" }); }
 function s2RenderList(){
@@ -1733,6 +1762,8 @@ function idxShow(title){
   $("bKbAdd").hidden = s2Data.src==="komb" || !s2Data.nOk;
   $("bKbAdd").textContent = "＋ Zur Kombination"; $("bKbAdd").disabled = false;
   KB.lastTitle = title;
+  ebenenFuer(1); schritteUI();
+  $("idxSec").scrollIntoView({ block:"nearest" });
 }
 function s2FillEdge(grid, cls, n, passes){
   const { w, h } = grid;
@@ -1919,7 +1950,7 @@ function s2Init(){
   $("bS2Search").addEventListener("click", s2Search);
   $("s2Idx").addEventListener("change", () => { const it = s2Items.find(x=>x.id===s2Sel); if (it) s2Open(it); });
   $("rS2").addEventListener("input", e => { s2Op = +e.target.value; s2Draw(); });
-  $("bS2Hide").addEventListener("click", () => { s2Sel = null; s2Data = null; s2Layer.clearLayers(); $("idxSec").hidden = true; $("s2Info").textContent = s2Items.length ? `${s2Items.length} Aufnahmen` : ""; s2RenderList(); });
+  $("bS2Hide").addEventListener("click", () => { s2Sel = null; s2Data = null; s2Layer.clearLayers(); $("idxSec").hidden = true; $("s2Info").textContent = s2Items.length ? `${s2Items.length} Aufnahmen` : ""; if (s2Items.length) s2RenderList(); ebenenFuer(0); schritteUI(); });
   $("bS2Swap").addEventListener("click", () => { const a = $("s2Lo").value; $("s2Lo").value = $("s2Hi").value; $("s2Hi").value = a; });
   $("bS2Zones").addEventListener("click", () => { if (S.zones.length) $("s2Repl").hidden = false; else s2MakeZones(); });
   $("bS2ReplYes").addEventListener("click", s2MakeZones);
@@ -2302,7 +2333,7 @@ function orAlignUI(){
 async function orApply(){
   orFit(); orStoreSet();
   await orRender(); orDrawPts(); orAlignUI();
-  if (s2Data && s2Data.src==="drone"){ s2Data = null; s2Layer.clearLayers(); $("idxSec").hidden = true; toast("Bild neu ausgerichtet – Grünindex bitte neu berechnen."); }
+  if (s2Data && s2Data.src==="drone"){ s2Data = null; s2Layer.clearLayers(); $("idxSec").hidden = true; schritteUI(); toast("Bild neu ausgerichtet – Grünindex bitte neu berechnen."); }
 }
 function orPickStart(){
   if (!ortho) return;
@@ -2425,21 +2456,88 @@ async function orIndex(field, idx, cell){
 orInit();
 
 idxVis();
-/* ---------- Abschnitte ein-/ausklappen ---------- */
-const LS_COL = "appkarte.eingeklappt";
-let colState = {};
-try { colState = JSON.parse(localStorage.getItem(LS_COL)) || {}; } catch(e){}
-document.querySelectorAll("aside section").forEach(sec => {
-  const h = sec.querySelector(":scope > h2"); if (!h) return;
-  const key = sec.id || (h.childNodes[0] ? h.childNodes[0].textContent.trim() : "");
-  if (!key) return;
-  h.setAttribute("role","button"); h.tabIndex = 0;
-  const set = c => { sec.classList.toggle("collapsed", c); h.setAttribute("aria-expanded", String(!c)); };
-  set(key in colState ? !!colState[key] : key==="m3Sec");   // Flugeinstellungen (lang) zuerst eingeklappt
-  const flip = () => { const c = !sec.classList.contains("collapsed"); set(c); colState[key] = c; try { localStorage.setItem(LS_COL, JSON.stringify(colState)); } catch(e){} };
-  h.addEventListener("click", e => { if (e.target.closest("button,input,select,a,label")) return; flip(); });
-  h.addEventListener("keydown", e => { if ((e.key==="Enter" || e.key===" ") && e.target===h){ e.preventDefault(); flip(); } });
+/* ---------- Schritte (v1.46, Aussehen wie IM-Flugplan): einer offen, die anderen zeigen ihren Stand in einer Zeile ---------- */
+const schritte = [...document.querySelectorAll(".schritt")];
+let schrittOffen = -1;
+function schrittAuf(i){
+  schrittOffen = i;
+  schritte.forEach((el, k) => { el.classList.toggle("auf", k===i); el.querySelector(".kopf").setAttribute("aria-expanded", String(k===i)); });
+  if (i>=0){ ebenenFuer(i); $("schritte").scrollTop += schritte[i].getBoundingClientRect().top - $("schritte").getBoundingClientRect().top - 10; }
+}
+// Schritt «Grundlage» zeigt das Bild ohne Zonen, alle anderen die Zonen ohne Bild; von Hand jederzeit über «Ebenen»
+function ebenenFuer(i){
+  const bild = i===1 && !!s2Data;
+  pzPref.zonen = !bild; pzPref.idx = bild; if (bild) stopEdit();
+  zoneVis(); idxVis(); $("legend").hidden = bild;
+}
+schritte.forEach((el, i) => el.querySelector(".kopf").addEventListener("click", () => schrittAuf(schrittOffen===i ? -1 : i)));
+document.querySelectorAll("[data-weiter]").forEach(b => b.addEventListener("click", () => schrittAuf(+b.dataset.weiter)));
+function quelleZeigen(q){
+  document.querySelectorAll("#segQuelle button").forEach(b => b.classList.toggle("on", b.dataset.q===q));
+  document.querySelectorAll("[data-quelle]").forEach(d => { d.hidden = d.dataset.quelle!==q; });
+}
+document.querySelectorAll("#segQuelle button").forEach(b => b.addEventListener("click", () => quelleZeigen(b.dataset.q)));
+quelleZeigen("sat");
+function schritteUI(){
+  const ha = S.field ? fmt(areaHa(feat(S.field)),2) + " ha" : "", grenze = S.modus==="grenze", n = S.zones.length;
+  $("feldTxt").textContent = S.feld || (S.field ? "Feld ohne Namen" : "Feld wählen");
+  $("feldSub").textContent = [S.kunde, ha].filter(Boolean).join(" · ") || "aus MyJohnDeere";
+  const stand = [
+    [S.field ? [S.feld || "ohne Namen", ha].join(" · ") : "", S.feld ? S.feld + " · noch keine Grenze" : "Feld wählen"],
+    [s2Data ? $("idxTitle").textContent : "", grenze ? "Bild zur Kontrolle, Flugroute" : "Satellit, Drohne oder Ertrag"],
+    [n ? `${n} Zone${n>1 ? "n" : ""}${S.produkt ? " · " + S.produkt : ""}` : "", "Noch keine Zonen"],
+    ["", grenze ? "Feldgrenze speichern oder ausgeben" : n ? `${$("sTot").textContent} · senden, USB-Stick oder Datei` : "Senden, USB-Stick oder Datei"]
+  ];
+  schritte.forEach((el, i) => {
+    const b = el.querySelector(".kopf b"), fertig = stand[i][0];
+    b.textContent = fertig || stand[i][1]; b.classList.toggle("leer", !fertig); el.querySelector(".kopf em").textContent = fertig ? "✓" : "";
+  });
+  schritte[3].querySelector(".kopf i").textContent = grenze ? "3 · Export" : "4 · Kontrolle und Export";
+  const w = document.querySelector('[data-weiter="1"], [data-weiter="3"]');   // ohne Zonen geht es vom Feld direkt zum Export
+  w.dataset.weiter = grenze ? "3" : "1"; w.textContent = grenze ? "Weiter: Export" : "Weiter: Grundlage";
+  $("s2Zones").hidden = !(s2Data && s2Data.nOk);
+}
+/* ---------- Fenster «Feld wählen» und «MyJohnDeere und Dropbox» (ohne <dialog>, das auf der RC Pro nicht aufgeht) ---------- */
+function fensterZu(){ document.querySelectorAll(".fbg").forEach(w => { w.hidden = true; }); }
+document.querySelectorAll(".fbg").forEach(w => w.addEventListener("click", e => { if (e.target===w || e.target.closest("[data-zu]")) fensterZu(); }));
+document.addEventListener("keydown", e => { if (e.key==="Escape") fensterZu(); });
+function feldEintippen(){ schrittAuf(0); $("feldHand").open = true; $("iFeld").focus(); }
+function feldListe(){
+  const kunden = new Map(jdClients().map(c => [c.id, c.name])), toks = jdFold($("feldQ").value).split(" ").filter(Boolean);
+  const l = jdFields().map(f => ({ f, k:kunden.get(f.client) || "" }))
+    .filter(o => { const t = jdFold(o.f.name + " " + o.k); return toks.every(q => t.includes(q)); })
+    .sort((a, b) => a.k.localeCompare(b.k, "de") || a.f.name.localeCompare(b.f.name, "de"));
+  $("feldListe").innerHTML = l.slice(0, 400).map(o => `<button type="button" class="zeile${JD.field && JD.field.id===o.f.id ? " on" : ""}" data-fid="${jdEsc(o.f.id)}"><span><b>${jdEsc(o.f.name)}</b><small>${jdEsc(o.k)}</small></span><em>${o.f.flaeche!=null ? fmt(o.f.flaeche,2) + " ha" : ""}</em></button>`).join("")
+    + (l.length>400 ? `<p class="hint">${l.length - 400} weitere Felder – Suche eingrenzen.</p>` : "")
+    || `<p class="hint">${JD.stamm ? "Kein passendes Feld. Neue Felder unter «Kunde und Feld eintippen» erfassen." : "Noch keine Felder geladen. Zuerst oben rechts mit Dropbox anmelden."}</p>`;
+}
+function feldFenster(){ $("feldQ").value = ""; feldListe(); $("wFeld").hidden = false; $("feldQ").focus(); const on = $("feldListe").querySelector(".on"); if (on) on.scrollIntoView({ block:"center" }); }
+$("bFeld").addEventListener("click", feldFenster);
+$("feldQ").addEventListener("input", feldListe);
+$("feldQ").addEventListener("keydown", e => { if (e.key==="Enter"){ const b = $("feldListe").querySelector("[data-fid]"); if (b) b.click(); } });
+$("feldListe").addEventListener("click", async e => {
+  const b = e.target.closest("[data-fid]"); if (!b) return;
+  const f = jdFields().find(x => x.id===b.dataset.fid); if (!f) return;
+  fensterZu();
+  const kunde = (jdClients().find(c => c.id===f.client) || {}).name || "", feld = f.name, betrieb = jdFarmName(f.farm) || S.betrieb;
+  // gleiche Regel wie beim Eintippen (kfCommit): eine Grenze ohne Kunde/Feld bleibt, sonst Rückfrage und neue Karte
+  const wechsel = (S.kunde && jdNorm(S.kunde)!==jdNorm(kunde)) || (S.feld && jdNorm(S.feld)!==jdNorm(feld));
+  if (wechsel && hasContent()){
+    if (!(await askKeep(`Es wird das Feld «${feld}» von «${kunde || "–"}» gewählt.`))) return;
+    resetKeep({ kunde, feld, betrieb });
+  } else Object.assign(S, { kunde, feld, betrieb });
+  syncForm(); cbKunde.revert(kunde); cbFeld.revert(feld);
+  jdFieldCheck(true); render();
 });
+$("bStand").addEventListener("click", () => { $("wStand").hidden = false; });
+// Knopf oben rechts: Anmeldung, laufender Abgleich, Übertragungen, Fehler
+function standUI(){
+  const wartet = upAll().filter(x => x.status==="wartet").length, zeit = PS.last ? PS.last.toLocaleTimeString("de-CH", { hour:"2-digit", minute:"2-digit" }) : "";
+  const [art, txt] = !DBX.configured() ? ["warn", "Nur lokal"] : !DBX.hasSession() ? ["warn", "Anmelden"] : PS.err ? ["err", "Nicht abgeglichen"]
+    : wartet ? ["busy", "Wird übertragen …"] : PS.busy || JD.busy ? ["busy", "Abgleich …"] : !navigator.onLine ? ["warn", "Offline"] : ["ok", zeit];
+  $("standDot").className = "dot " + art;
+  $("standTxt").innerHTML = art==="ok" ? `<span class="lang">Dropbox </span>${zeit || "verbunden"}` : txt;
+}
 /* ---------- Stammdaten aus MyJohnDeere (über den NAS-Dienst jd-sync, Dateien in Dropbox) ---------- */
 // jd-sync.json      : { format:'jd-sync', stand, kundenEbene, clients:[{id,name,archived,mandant?}], farms:[{id,name,client}], fields:[{id,name,client,farm,flaeche,archived,grenzen:[…ohne Geometrie]}] }
 // jd-feldgrenzen.json (NAS-Dienst ab v59): { format:'jd-feldgrenzen', stand, fields:{ [feldId]: [{ name, aktiv, archiviert, ha, geaendert, geo:[MultiPolygon-Koordinaten] }] } }
@@ -2750,7 +2848,7 @@ function ykUI(){
   const f = JD.field, l = ykErnten();
   [...YK.sel].forEach(id => { if (!l.some(e => e.id===id)) YK.sel.delete(id); });
   $("ykInfo").textContent = l.length ? `${l.length} Ernte${l.length>1 ? "n" : ""}` : "";
-  $("ykNote").textContent = !DBX.hasSession() ? "Mit Dropbox anmelden (Abschnitt MyJohnDeere)." : !YK.index ? "Noch keine Ertragskarten – sie kommen mit dem NAS-Dienst ab v64 nach dem nächsten Abgleich der Arbeitsdaten." : !f ? "Feld aus der MyJohnDeere-Liste wählen." : !l.length ? "Zu diesem Feld gibt es keine Ernte mit Ertragsdaten." : "";
+  $("ykNote").textContent = !DBX.hasSession() ? "Zuerst oben rechts mit Dropbox anmelden." : !YK.index ? "Noch keine Ertragskarten – sie kommen mit dem NAS-Dienst ab v64 nach dem nächsten Abgleich der Arbeitsdaten." : !f ? "Feld aus der MyJohnDeere-Liste wählen." : !l.length ? "Zu diesem Feld gibt es keine Ernte mit Ertragsdaten." : "";
   $("ykList").innerHTML = l.map(e => `<label class="s2it ykit"><input type="checkbox" data-yk="${e.id}" ${YK.sel.has(e.id) ? "checked" : ""}>
     <span><b>${e.start ? new Date(e.start).toLocaleDateString("de-CH") : "?"}</b> ${jdEsc(e.crop || "")}${e.ha ? " · " + fmt(e.ha,2) + " ha" : ""}<br><span class="status">Ø ${fmt(e.mittel,2)} ${jdEsc(e.einheit)}${e.feuchte!=null ? " · Feuchte " + fmt(e.feuchte,1) + " %" : ""}</span></span></label>`).join("");
   $("ykRow").hidden = !YK.sel.size;
@@ -2902,8 +3000,8 @@ function jdUI(){
     + (JD.geo ? ` · Grenzen zu <b>${Object.keys(JD.geo.fields || {}).length}</b> Feldern` : ` · <span class="warn">ohne Grenzen (NAS-Dienst ab v59)</span>`) + (on ? "" : " · nicht angemeldet");
   else info = on ? "Noch nichts geladen." : "Mit Dropbox anmelden, um Kunden, Felder und Feldgrenzen aus MyJohnDeere zu übernehmen.";
   $("jdInfo").innerHTML = info;
-  $("jdHead").textContent = st ? `${jdClients().length} Kunden` : "";
   if (typeof upUI === "function") upUI();
+  standUI();
 }
 async function jdFromCache(){
   const s = await IDB.get("jd.stamm"), g = await IDB.get("jd.geo");
@@ -2914,7 +3012,7 @@ async function jdFromCache(){
 async function jdLoad(manual){
   if (JD.busy || !DBX.hasSession()) return;
   if (!navigator.onLine){ if (manual) toast("Keine Internetverbindung – es werden die zuletzt geladenen Stammdaten verwendet."); return; }
-  JD.busy = true; $("bJdLoad").disabled = true; $("jdInfo").textContent = "Stammdaten werden geladen …";
+  JD.busy = true; $("bJdLoad").disabled = true; $("jdInfo").textContent = "Stammdaten werden geladen …"; standUI();
   let neu = false;
   try {
     const rev = await DBX.rev("/jd-sync.json");
@@ -2961,9 +3059,12 @@ function projMerge(a, b){   // je Karte gewinnt der neuere Stand (auch Löschver
 }
 const projSig = l => l.map(p => p.id + "@" + p.saved + (p.del ? "x" : "")).sort().join("|");
 function projCloudUI(){
+  projCloudTxt(); $("standKarten").innerHTML = "Gespeicherte Karten: " + $("projCloud").innerHTML; standUI();
+}
+function projCloudTxt(){
   const el = $("projCloud");
   if (!DBX.configured()) { el.textContent = "Nur auf diesem Gerät gespeichert."; return; }
-  if (!DBX.hasSession()) { el.innerHTML = "Nur auf diesem Gerät gespeichert – für den Abgleich über Dropbox oben bei <b>MyJohnDeere</b> anmelden."; return; }
+  if (!DBX.hasSession()) { el.innerHTML = "Nur auf diesem Gerät gespeichert – für den Abgleich über Dropbox <b>oben rechts</b> anmelden."; return; }
   if (PS.busy) { el.textContent = "Dropbox: wird abgeglichen …"; return; }
   if (PS.err) { el.innerHTML = `<span class="warn">Dropbox: ${jdEsc(PS.err)}</span>`; return; }
   el.textContent = PS.last ? "Dropbox: abgeglichen " + PS.last.toLocaleTimeString("de-CH", { hour:"2-digit", minute:"2-digit" }) + " · auf allen Geräten verfügbar" : "Dropbox: verbunden";
@@ -3008,10 +3109,11 @@ function upUI(){
     return `<div class="upit"><span><b>${{ grenze:"Feldgrenze", "grenze-status":"Feldgrenze ändern", feld:"Neues Feld" }[x.art] || "Applikationskarte"}</b> ${jdEsc(x.name || "")} · ${new Date(x.at).toLocaleString("de-CH", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" })}</span>${chip}${x.meldung ? `<span class="m">${jdEsc(x.meldung)}</span>` : ""}</div>`;
   }).join("");
   const on = DBX.hasSession();
-  $("bSendOC").hidden = !on; $("bGrzSave").hidden = !on;
+  $("bSendOC").hidden = !on; $("bGrzSave").hidden = !on; $("sendHinw").hidden = on;
+  standUI();
 }
 async function upSend(job, zipBlob){
-  if (!DBX.hasSession()){ toast("Zuerst im Abschnitt MyJohnDeere mit Dropbox anmelden."); return false; }
+  if (!DBX.hasSession()){ toast("Zuerst oben rechts mit Dropbox anmelden."); return false; }
   if (!navigator.onLine){ toast("Keine Internetverbindung – bitte später nochmals senden."); return false; }
   const id = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   try {
@@ -3060,7 +3162,7 @@ function grzSaveOpen(){
   stopEdit();
   if (!S.field){ toast("Zuerst eine Feldgrenze zeichnen oder laden."); return; }
   jdFieldCheck(false);
-  if (!JD.field){ toast("Zuerst im Abschnitt «Kunde und Feld» ein Feld aus der MyJohnDeere-Liste wählen – dort wird die Grenze gespeichert."); $("iFeld").focus(); return; }
+  if (!JD.field){ toast("Zuerst ein Feld aus MyJohnDeere wählen – dort wird die Grenze gespeichert."); feldFenster(); return; }
   const c = jdClients().find(x => x.id===JD.field.client);
   $("grzZiel").innerHTML = `Ziel in MyJohnDeere: <b>${jdEsc(c ? c.name : S.kunde)} › ${jdEsc(JD.field.name)}</b> · neue Grenze ${fmt(areaHa(feat(S.field)),2)} ha`;
   $("grzName").value = grzFreeName("IM-Applikationskarten " + new Date().toLocaleDateString("de-CH"));
@@ -3114,7 +3216,7 @@ $("jdRedirect").textContent = DBX.redirectUri();
 (async () => {
   await DBX.handleRedirect();
   await jdFromCache();
-  jdUI(); jdFill(); jdFieldCheck(false);
+  jdUI(); jdFill(); jdFieldCheck(false); schritteUI();
   await urlPrefill();
   projCloudUI(); upUI();
   if (DBX.hasSession()) { jdLoad(false); projSync(false); upPollStart(3000); }
@@ -3125,11 +3227,12 @@ fillProj();
 let draft = lsGet(LS_D);
 // einmalig: alten gemeinsamen Entwurf übernehmen, aber im Modus Applikationskarte
 if (!draft){ const alt = lsGet("appkarte.entwurf"); if (alt){ draft = Object.assign({}, alt, { modus:"rx" }); } }
-$("bToRx").addEventListener("click", () => { endDraw(); stopEdit(); S.modus = "rx"; selId = null; applyModus(); render(); });
 if (draft && (draft.field || (draft.zones && draft.zones.length) || draft.feld)) loadState(draft, false);
 else { syncForm(); applyModus(); render(); }
 savedSigInit(); fileNameUI();
 m3Init();
+schrittAuf(0);
+new ResizeObserver(() => map.invalidateSize()).observe($("map"));
 </script>
 </body>
 </html>
