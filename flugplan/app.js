@@ -4,7 +4,7 @@
    Liest /jd-sync.json und /jd-feldgrenzen.json aus der Dropbox (schreibt der NAS-Dienst jd-sync); geplante Routen in /flugplan.json (siehe ablage.js).
    Eigene Angaben (Werte, zuletzt benutzte Gebiete) bleiben auf dem Gerät: localStorage fp_*, Felder in IndexedDB im-flugplan.
    Berechnung der Route: gemeinsam/flugroute.js (gleich wie IM-Applikationskarten). */
-const APP_VERSION = '1.7', APP_STAND = '29.12.2026';
+const APP_VERSION = '1.8', APP_STAND = '29.12.2026';
 const CFG = window.APP_CONFIG || {};
 const lsJson = k => { try { return JSON.parse(ls(k) || 'null'); } catch { return null; } };
 const fmtN = (n, d = 0) => Number(n).toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -83,9 +83,9 @@ const Karte = {
     this.luft = kachel('ch.swisstopo.swissimage', 19).addTo(this.map); this.lk = kachel('ch.swisstopo.pixelkarte-farbe', 18);
     this.map.createPane('alle').style.zIndex = 390; this.leinwand = L.canvas({ pane: 'alle', padding: 0.3 }); // alle Felder unter dem gewählten
     this.alle = L.layerGroup().addTo(this.map); this.namen = L.layerGroup().addTo(this.map); this.F = [];
-    this.feld = L.layerGroup().addTo(this.map); this.route = L.layerGroup().addTo(this.map); this.ort = L.layerGroup().addTo(this.map); this.zeichnung = L.layerGroup().addTo(this.map); this.startpunkt = L.layerGroup().addTo(this.map);
+    this.feld = L.layerGroup().addTo(this.map); this.route = L.layerGroup().addTo(this.map); this.wpNamen = L.layerGroup().addTo(this.map); this.WP = []; this.ort = L.layerGroup().addTo(this.map); this.zeichnung = L.layerGroup().addTo(this.map); this.startpunkt = L.layerGroup().addTo(this.map);
     this.map.on('click', e => { if (Zeichnen.aktiv) Zeichnen.ecke(e.latlng); else if (App.startWahl) App.startSetzen([e.latlng.lng, e.latlng.lat]); else this.antippen([e.latlng.lng, e.latlng.lat]); });
-    this.map.on('moveend', () => this.beschriften());
+    this.map.on('moveend', () => { this.beschriften(); this.wegpunkte(); });
     new ResizeObserver(() => this.map.invalidateSize()).observe($('#map'));
   },
   wechseln() { const lk = this.map.hasLayer(this.lk); this.map.removeLayer(lk ? this.lk : this.luft); (lk ? this.luft : this.lk).addTo(this.map); $('#bKarte').textContent = lk ? 'Landeskarte' : 'Luftbild'; },
@@ -115,11 +115,21 @@ const Karte = {
     L.marker([pos[1], pos[0]], { draggable: true, icon: L.divIcon({ className: 'startM', iconSize: [34, 34], html: 'S' }), title: 'Startpunkt' }).on('dragend', e => { const p = e.target.getLatLng(); App.startSetzen([p.lng, p.lat]); }).addTo(this.startpunkt);
   },
   routen(rs) {
-    this.route.clearLayers();
+    this.route.clearLayers(); this.WP = rs.flatMap(r => r.linien.map((p, i) => ({ ll: [p[1], p[0]], text: String(i + 1) + (r.H ? ` · ${Math.round(r.H[i])} m` : '') })));
     for (const r of rs) {
       const ll = r.linien.map(p => [p[1], p[0]]); if (!ll.length) continue;
       L.polyline(ll, { color: '#c026d3', weight: 3, interactive: false }).addTo(this.route);
+      ll.forEach(p => L.circleMarker(p, { radius: 4, color: '#c026d3', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(this.route));
       L.circleMarker(ll[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(this.route);
+    }
+    this.wegpunkte();
+  },
+  wegpunkte() { // Nummern (bei Geländefolge mit Höhe ab Startpunkt) nur, wo sie Platz haben; beim Hineinzoomen erscheinen alle
+    this.wpNamen.clearLayers(); const b = this.map.getBounds(), da = [];
+    for (const w of this.WP) {
+      if (!b.contains(w.ll)) continue;
+      const p = this.map.latLngToContainerPoint(w.ll), breit = w.text.length * 7.5 + 12; if (da.some(q => Math.abs(q.x - p.x) < (q.breit + breit) / 2 && Math.abs(q.y - p.y) < 21)) continue;
+      da.push({ x: p.x, y: p.y, breit }); L.marker(w.ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'wpNr', iconSize: [0, 0], html: `<span>${w.text}</span>` }) }).addTo(this.wpNamen);
     }
   }
 };
@@ -139,7 +149,7 @@ const Ort = {
 /* ---------- Gebiet zeichnen ---------- */
 const Zeichnen = {
   aktiv: false, P: [],
-  start() { this.aktiv = true; this.P = []; $('#zeichnen').hidden = false; App.startWahl = false; Karte.startZeigen(null); Karte.feld.clearLayers(); Karte.route.clearLayers(); this.anzeigen(); },
+  start() { this.aktiv = true; this.P = []; $('#zeichnen').hidden = false; App.startWahl = false; Karte.startZeigen(null); Karte.feld.clearLayers(); Karte.routen([]); this.anzeigen(); },
   ende() { this.aktiv = false; this.P = []; $('#zeichnen').hidden = true; Karte.zeichnung.clearLayers(); App.neu(); },
   ecke(ll) { if (!this.aktiv) return; this.P.push([ll.lng, ll.lat]); this.anzeigen(); },
   zurueck() { this.P.pop(); this.anzeigen(); },

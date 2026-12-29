@@ -154,6 +154,7 @@ async def flugplan(b, base, fehler):
         await pg.click('#bStart'); box = await pg.locator('#map').bounding_box(); await pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); await pg.wait_for_selector('#bSpeichern:enabled'); n, x, l = await speichern()
         import re
         soll(n == 'Hinter_Hof_25m_innen_gelaende.kmz' and len(set(re.findall('<wpml:height>([^<]+)', x))) > 5 and 'Gelände unter der Route' in await pg.inner_text('#kontrolle'), 'Geländefolge: ' + n)
+        soll(any(' m' in t for t in await pg.locator('.wpNr').all_inner_texts()), 'Wegpunkte ohne Nummer und Höhe'); soll(await pg.evaluate("document.querySelector('#schritte').contains(document.querySelector('#bSpeichern'))"), 'Knöpfe scrollen nicht mit')
         await pg.click('#cGel'); await pg.click('#cInnen')
         await pg.click('#bFeld'); await pg.click('#fNah'); await pg.wait_for_selector('text=Nächstgelegene Felder')
         soll((await pg.locator('.zeile').first.inner_text()).startswith('Längmatt'), 'nächstes Feld'); await pg.click('#dlg [data-zu]')
