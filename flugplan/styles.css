@@ -61,6 +61,8 @@ main { flex: 1; min-height: 0; display: flex; }
 .feldBtn b { font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; } .feldBtn small { color: var(--muted); font-size: 14px; }
 #planBox { display: flex; align-items: center; gap: 10px; background: var(--accent-soft); border-radius: 10px; padding: 7px 8px 7px 12px; } #planTxt { flex: 1; min-width: 0; }
 #planTxt b, #planTxt small { display: block; line-height: 1.25; overflow-wrap: anywhere; } #planTxt small { font-size: 14px; }
+#gelBox, #gelTeil { display: flex; flex-direction: column; gap: 8px; }
+.startM { border-radius: 50%; background: #f2b705; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.6); color: #1d211e; font-size: 17px; font-weight: 700; line-height: 28px; text-align: center; }
 #planHinw .btn { display: flex; margin-top: 6px; }
 .planzeile { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); } .planzeile .zeile { flex: 1; min-width: 0; border-top: 0; }
 .planzeile i, .planzeile small { display: block; font-style: normal; } .planzeile strong { color: var(--warn); }

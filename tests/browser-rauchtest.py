@@ -117,7 +117,9 @@ async def flugplan(b, base, fehler):
 
     async def geraet(cx):
         await cx.route('https://*.dropboxapi.com/**', dropbox)
-        await cx.route('https://wmts.geo.admin.ch/**', lambda r: r.abort())
+        async def hoehen(r):  # swisstopo-Höhen: erfundener Hang, 1 m je 20 m nach Norden
+            L = json.loads(r.request.post_data)['coordinates']; await r.fulfill(json=[{'easting': e, 'northing': n, 'dist': 0, 'alts': {'COMB': 500 + (n - L[0][1]) / 20}} for e, n in L])
+        await cx.route('https://api3.geo.admin.ch/**', hoehen); await cx.route('https://wmts.geo.admin.ch/**', lambda r: r.abort())
         await cx.add_init_script("if (!localStorage.getItem('fp_tok')) localStorage.setItem('fp_tok', JSON.stringify({access:'A0',refresh:'R',exp:Date.now()+3600e3}))")
         await cx.add_init_script('HTMLDialogElement.prototype.showModal = undefined')  # wie ein Firefox ohne <dialog> (RC Pro)
         s = await cx.new_page(); s.set_default_timeout(8000)
@@ -145,8 +147,14 @@ async def flugplan(b, base, fehler):
         await pg.click('[data-k=h][data-d="1"]'); soll(await pg.input_value('#w_h') == '30' and await pg.is_enabled('#bSpeichern'), 'Höhe + auf 30 m'); await pg.click('#bStd')
         await pg.click('#zweck [data-z=duengung]'); soll('Tempo 80' in await pg.inner_text('#kurz') and '5.7' in await pg.inner_text('#kurz'), 'Tempo 80 %: ' + await pg.inner_text('#kurz'))
         n, x, l = await speichern(); soll('autoFlightSpeed>5.73' in x, 'Tempo 80 % fehlt in der Datei'); await pg.click('[data-k=p][data-d="1"]'); soll('Tempo 90' in await pg.inner_text('#kurz'), 'Tempo +'); await pg.click('#bStd'); soll('Tempo 80' in await pg.inner_text('#kurz'), 'Vorgabe Tempo'); await pg.click('#zweck [data-z=unkraut]')
-        await pg.click('#cInnen'); soll('5\u00a0m Abstand' in await pg.inner_text('#kurz') and await pg.is_disabled('#sModus'), 'Im Feld bleiben: Anzeige'); n, x, l = await speichern()
-        soll(n == 'Hinter_Hof_25m_innen.kmz' and '<wpml:templateType>waypoint<' in x and 'realTimeFollowSurface' not in x, 'Im Feld bleiben: ' + n); await pg.click('#cInnen')
+        await pg.click('#cInnen'); soll('5\u00a0m Abstand' in await pg.inner_text('#kurz') and await pg.is_hidden('#sModus'), 'Im Feld bleiben: Anzeige'); n, x, l = await speichern()
+        soll(n == 'Hinter_Hof_25m_innen.kmz' and '<wpml:templateType>waypoint<' in x and 'realTimeFollowSurface' not in x, 'Im Feld bleiben: ' + n)
+        await pg.click('#cGel'); await pg.wait_for_function("document.querySelector('#gelTxt').textContent.startsWith('Startpunkt setzen')"); soll(await pg.is_disabled('#bSpeichern'), 'Geländefolge ohne Startpunkt')
+        await pg.click('#bStartOrt'); await pg.wait_for_function("document.querySelector('#gelTxt').textContent.includes('zu weit')")
+        await pg.click('#bStart'); box = await pg.locator('#map').bounding_box(); await pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); await pg.wait_for_selector('#bSpeichern:enabled'); n, x, l = await speichern()
+        import re
+        soll(n == 'Hinter_Hof_25m_innen_gelaende.kmz' and len(set(re.findall('<wpml:height>([^<]+)', x))) > 5 and 'Gelände unter der Route' in await pg.inner_text('#kontrolle'), 'Geländefolge: ' + n)
+        await pg.click('#cGel'); await pg.click('#cInnen')
         await pg.click('#bFeld'); await pg.click('#fNah'); await pg.wait_for_selector('text=Nächstgelegene Felder')
         soll((await pg.locator('.zeile').first.inner_text()).startswith('Längmatt'), 'nächstes Feld'); await pg.click('#dlg [data-zu]')
         await pg.evaluate('Karte.map.setView([47.0109, 7.4207], 17)'); await pg.wait_for_timeout(500)
@@ -160,12 +168,12 @@ async def flugplan(b, base, fehler):
         pcx = await b.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True); pc = await geraet(pcx)
         bereit = "document.querySelector('#syncText').textContent.startsWith('Felder vom')"
         await pc.goto(base + 'flugplan/'); await pc.wait_for_function(bereit)
-        await pc.click('#bFeld'); await pc.fill('#fSuche', 'hinter'); await pc.click('.zeile'); await pc.click('#einst summary'); await pc.click('[data-k=h][data-d="-1"]'); await pc.click('#cInnen')
+        await pc.click('#bFeld'); await pc.fill('#fSuche', 'hinter'); await pc.click('.zeile'); await pc.click('#einst summary'); await pc.click('[data-k=h][data-d="-1"]'); await pc.click('#cInnen'); await pc.click('#cGel'); await pc.wait_for_function("App.feld.gel"); await pc.evaluate('App.startSetzen([7.402, 47.0006])')
         await pc.click('#bAblegen'); await pc.fill('#pName', 'Hinter Hof 2. Gabe'); await pc.fill('#pBem', 'vor <b>2.</b> Gabe'); await pc.click('#pOk'); await pc.wait_for_function("!localStorage.getItem('fp_dirty')")
         soll(len(ablage['d']['routen']) == 1 and ablage['d']['routen'][0]['w']['h'] == 75, 'Route nicht in der Dropbox')
-        linien = 'JSON.stringify(App.rs.map(r => r.linien))'; am_pc = await pc.evaluate(linien)
+        linien = 'JSON.stringify(App.rs.map(r => [r.linien, r.H]))'; am_pc = await pc.evaluate(linien)
         await pg.click('#bPlaene'); await pg.wait_for_selector('.planzeile'); soll('vor <b>2.</b> Gabe' in await pg.inner_text('.planzeile'), 'Bemerkung: ' + await pg.inner_text('.planzeile'))
-        await pg.click('.planzeile .zeile'); soll(await pg.evaluate(linien) == am_pc and len(am_pc) > 100, 'Fluglinien auf beiden Geräten verschieden'); n, x, l = await speichern(); soll(n == 'Hinter_Hof_2_Gabe_75m_innen.kmz', 'KMZ der geplanten Route: ' + n)
+        await pg.click('.planzeile .zeile'); soll(await pg.evaluate(linien) == am_pc and len(am_pc) > 100, 'Fluglinien auf beiden Geräten verschieden'); n, x, l = await speichern(); soll(n == 'Hinter_Hof_2_Gabe_75m_innen_gelaende.kmz', 'KMZ der geplanten Route: ' + n)
         soll(json.loads(await pg.evaluate("localStorage.getItem('fp_werte')"))['duengung'].get('h') is None, 'geöffnete Route ändert die Vorgaben des Geräts')
         await pg.reload(); await pg.wait_for_function(bereit); soll('2. Gabe' in await pg.inner_text('#planTxt') and await pg.input_value('#w_h') == '75', 'geöffnete Route nach Neustart weg')
         await pg.click('#einst summary'); await pg.click('[data-k=h][data-d="1"]'); soll('noch nicht abgelegt' in await pg.inner_text('#planTxt'), 'Änderung nicht angezeigt')

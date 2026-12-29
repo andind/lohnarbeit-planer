@@ -30,7 +30,7 @@ const SEITEN = {
   'applikationskarte/index.html': { connect: [...DROPBOX, ...GEO_ADMIN, 'https://wfs.geodienste.ch',
     'https://earth-search.aws.element84.com', 'https://*.amazonaws.com'],                         // Sentinel-2 (Suche + Bilddaten)
     img: GEO_ADMIN, eval: true },                                                                 // turf erzeugt intern Funktionen (new Function)
-  'flugplan/index.html': { connect: DROPBOX, img: ['https://wmts.geo.admin.ch'], eval: true },        // IM-Flugplan (turf wie oben)
+  'flugplan/index.html': { connect: [...DROPBOX, 'https://api3.geo.admin.ch'], img: ['https://wmts.geo.admin.ch'], eval: true }, // IM-Flugplan (Geländehöhen; turf wie oben)
   'feldbereinigung/index.html': { connect: DROPBOX },
   'info/index.html': { connect: [] }                                                             // öffentliche Info-Seite
 };

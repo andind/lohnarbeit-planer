@@ -3,7 +3,8 @@
    unveränderte Feldgrenze nachgemessen (inFeldAbstand). Aufbau: Gebiet um den Abstand verkleinern, vereinfachen, Bahnen darin, Wege
    zwischen den Bahnen als kürzester Weg im verkleinerten Gebiet.
    Als Wegpunktroute (templateType waypoint), nicht als Kartierung (mapping2d): aus einer Kartierung rechnet Pilot 2 die Bahnen neu, Runde und
-   Begrenzung gingen verloren. Wegpunktrouten kennen laut DJI kein «In Echtzeit folgen», darum immer relativ zum Startpunkt.
+   Begrenzung gingen verloren. Wegpunktrouten kennen laut DJI kein «In Echtzeit folgen», darum immer relativ zum Startpunkt;
+   Geländefolge über eigene Höhen je Wegpunkt (gelaende.js).
    Setzt gemeinsam/flugroute.js und turf voraus, alle Namen beginnen mit inFeld. */
 'use strict';
 const INFELD_HALT = 4; // angenommene Sekunden je Wegpunkt für Bremsen, Drehen, Beschleunigen (Schätzung)
@@ -107,7 +108,7 @@ function inFeldStrecke(ringe, abstand) {
   return { P, runde };
 }
 // Routen eines Gebiets (GeoJSON-Geometrie), w = Werte (w.a = Abstand zur Grenze in m): { routen, fehlt } – fehlt = Teil zu schmal für den Abstand
-function inFeldRouten(g, w, zeit) {
+function inFeldRouten(g, w, zeit, gel) { // gel = { G, start } für Geländefolge (gelaende.js), sonst alles auf Flughöhe ab Startpunkt
   const c = m3Rechnen(w.h, w.q, w.l, w.p), routen = []; let fehlt = false;
   for (const poly of g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]) {
     const [lon, lat] = poly[0][0], N0 = m3Netz(lon, lat, 0), offen = r => r.slice(0, -1).map(p => p.slice(0, 2));
@@ -124,14 +125,15 @@ function inFeldRouten(g, w, zeit) {
       const ringLL = s[0].map(N0.zurueck), az = w.k !== '' ? +w.k : m3Kurs(ringLL), N = m3Netz(lon, lat, az);
       const S = inFeldStrecke(s.map(r => r.map(p => N.hin(N0.zurueck(p)))), c.abstand), grenze = inFeldKanten(poly.map(r => offen(r).map(N.hin))), nah = inFeldAbstand(S.P, grenze);
       if (!(nah >= w.a - 0.1)) throw new Error('Abstand zur Grenze nicht eingehalten: ' + nah);
-      routen.push(inFeldWpml(Object.assign({}, w, { az, zeit, P: S.P, linien: S.P.map(N.zurueck), runde: S.runde, nah })));
+      const T = gel ? gelStrecke(S.P, N.zurueck, gel.G, gel.start, w.h) : { P: S.P, H: null, ueber: null }; // Zwischenpunkte liegen auf den geraden Strecken, der Abstand bleibt
+      routen.push(inFeldWpml(Object.assign({}, w, { az, zeit, P: T.P, H: T.H, ueber: T.ueber, linien: T.P.map(N.zurueck), runde: gel ? null : S.runde, nah })));
     }
   }
   return { routen, fehlt };
 }
 // Routendatei als Wegpunktroute (DJI WPML 1.0.6): an jedem Punkt anhalten = gerade Strecken ohne abgeschnittene Ecken; Auslösung nach Weg
 function inFeldWpml(o) {
-  const t = (k, v) => `<wpml:${k}>${v}</wpml:${k}>`, c = m3Rechnen(o.h, o.q, o.l, o.p), v = c.vGenau, n = o.P.length, nr = t('payloadPositionIndex', 0);
+  const t = (k, v) => `<wpml:${k}>${v}</wpml:${k}>`, c = m3Rechnen(o.h, o.q, o.l, o.p), v = c.vGenau, n = o.P.length, hoehe = i => o.H ? o.H[i] : o.h, nr = t('payloadPositionIndex', 0);
   const weg = o.P.reduce((x, p, i) => x + (i ? inFeldLaenge(p, o.P[i - 1]) : 0), 0);
   const winkel = (a, b) => { let g = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI + o.az; while (g > 180) g -= 360; while (g <= -180) g += 360; return g; };
   const kopf = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/1.0.6">\n<Document>\n';
@@ -146,11 +148,11 @@ function inFeldWpml(o) {
   const richtung = g => t('waypointHeadingMode', 'followWayline') + t('waypointHeadingAngle', g) + t('waypointPoiPoint', '0.000000,0.000000,0.000000') + t('waypointHeadingPathMode', 'followBadArc') + t('waypointHeadingPoiIndex', 0), halt = 'toPointAndStopWithDiscontinuityCurvature';
   const vorlage = kopf + t('createTime', o.zeit) + t('updateTime', o.zeit) + mission + '<Folder>\n' + t('templateType', 'waypoint') + t('templateId', 0) + t('waylineCoordinateSysParam', t('coordinateMode', 'WGS84') + t('heightMode', 'relativeToStartPoint'))
     + t('autoFlightSpeed', v) + t('globalHeight', o.h) + t('caliFlightEnable', 0) + t('gimbalPitchMode', 'usePointSetting') + t('globalWaypointHeadingParam', richtung(0)) + t('globalWaypointTurnMode', halt) + t('globalUseStraightLine', 1) + '\n'
-    + o.P.map((_, i) => punkt(i) + t('ellipsoidHeight', o.h) + t('height', o.h) + ['useGlobalHeight', 'useGlobalSpeed', 'useGlobalHeadingParam', 'useGlobalTurnParam'].map(k => t(k, 1)).join('') + t('gimbalPitchAngle', -90) + t('useStraightLine', 1) + (i ? '' : aktionen) + t('isRisky', 0) + '</Placemark>\n').join('')
+    + o.P.map((_, i) => punkt(i) + t('ellipsoidHeight', hoehe(i)) + t('height', hoehe(i)) + t('useGlobalHeight', o.H ? 0 : 1) + ['useGlobalSpeed', 'useGlobalHeadingParam', 'useGlobalTurnParam'].map(k => t(k, 1)).join('') + t('gimbalPitchAngle', -90) + t('useStraightLine', 1) + (i ? '' : aktionen) + t('isRisky', 0) + '</Placemark>\n').join('')
     + t('payloadParam', nr + t('dewarpingEnable', 0) + t('returnMode', 'singleReturnFirst') + t('samplingRate', 240000) + t('scanningMode', 'nonRepetitive') + t('modelColoringEnable', 0) + t('imageFormat', 'visable,narrow_band')) + '</Folder>\n</Document>\n</kml>\n';
   const ablauf = kopf + mission + '<Folder>\n' + t('templateId', 0) + t('executeHeightMode', 'relativeToStartPoint') + t('waylineId', 0) + t('distance', weg) + t('duration', weg / v + n * INFELD_HALT) + t('autoFlightSpeed', v) + '\n'
-    + o.P.map((p, i) => punkt(i) + t('executeHeight', o.h) + t('waypointSpeed', v) + t('waypointHeadingParam', richtung(i < n - 1 ? winkel(p, o.P[i + 1]) : winkel(o.P[i - 1], p)) + t('waypointHeadingAngleEnable', 0))
+    + o.P.map((p, i) => punkt(i) + t('executeHeight', hoehe(i)) + t('waypointSpeed', v) + t('waypointHeadingParam', richtung(i < n - 1 ? winkel(p, o.P[i + 1]) : winkel(o.P[i - 1], p)) + t('waypointHeadingAngleEnable', 0))
       + t('waypointTurnParam', t('waypointTurnMode', halt) + t('waypointTurnDampingDist', 0)) + t('useStraightLine', 1) + (i ? '' : aktionen) + t('waypointGimbalHeadingParam', t('waypointGimbalPitchAngle', -90) + t('waypointGimbalYawAngle', 0)) + t('isRisky', 0) + t('waypointWorkType', 0) + '</Placemark>\n').join('')
     + '</Folder>\n</Document>\n</kml>\n';
-  return { vorlage: m3Einruecken(vorlage), ablauf: m3Einruecken(ablauf), linien: o.linien, weg, halte: n, runde: o.runde, nah: o.nah };
+  return { vorlage: m3Einruecken(vorlage), ablauf: m3Einruecken(ablauf), linien: o.linien, weg, halte: n, runde: o.runde, nah: o.nah, H: o.H, ueber: o.ueber };
 }

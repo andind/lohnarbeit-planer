@@ -14,8 +14,8 @@ function sameData(a, b) {
 }
 // alles, was die Route bestimmt, in fester Reihenfolge – zum Vergleichen und Ablegen
 function planKern(zweck, w, feld) {
-  const o = {}; ['h', 'q', 'l', 'p', 'r', 'a', 's', 'k', 'm', 'i'].forEach(k => { o[k] = w[k]; });
-  return { zweck, w: o, feld: { id: feld.id, fid: feld.fid, gid: feld.gid, aktiv: !!feld.aktiv, name: feld.name, kunde: feld.kunde || '', ha: feld.ha, geo: feld.geo } };
+  const o = {}; ['h', 'q', 'l', 'p', 'r', 'a', 's', 'k', 'm', 'i'].forEach(k => { o[k] = w[k]; }); o.g = !!w.g; const gel = o.i && o.g; // Geländefolge: Startpunkt und Höhengitter mitgeben, geht so auch ohne Internet
+  return { zweck, w: o, feld: { id: feld.id, fid: feld.fid, gid: feld.gid, aktiv: !!feld.aktiv, name: feld.name, kunde: feld.kunde || '', ha: feld.ha, geo: feld.geo, start: gel ? feld.start : undefined, gel: gel ? feld.gel : undefined } };
 }
 // Hat sich die Feldgrenze seit dem Ablegen geändert? G = heutige Grenzen des Feldes, beste zuerst. → null oder { text, g } (g = Grenze zum Übernehmen)
 function grenzeGeaendert(feld, G) {
@@ -68,7 +68,7 @@ const PlanDlg = {
   liste() {
     if (!this.offen) return;
     $('#pListe').innerHTML = Plaene.liste().map(p => {
-      const x = Daten.geo && grenzeGeaendert(p.feld, Daten.grenzen(p.feld.fid)), was = [p.name !== p.feld.name ? p.feld.name : '', p.feld.kunde, `${p.zweck === 'unkraut' ? 'Unkraut' : 'Düngung'} ${p.w.h}\u00a0m${p.w.i ? ', im Feld bleiben' : ''}`, fmtN(p.feld.ha, 2) + '\u00a0ha'].filter(Boolean).join(' · ');
+      const x = Daten.geo && grenzeGeaendert(p.feld, Daten.grenzen(p.feld.fid)), was = [p.name !== p.feld.name ? p.feld.name : '', p.feld.kunde, `${p.zweck === 'unkraut' ? 'Unkraut' : 'Düngung'} ${p.w.h}\u00a0m${p.w.i ? ', im Feld bleiben' : ''}${p.w.i && p.w.g ? ', Gelände folgen' : ''}`, fmtN(p.feld.ha, 2) + '\u00a0ha'].filter(Boolean).join(' · ');
       return `<div class="planzeile"><button type="button" class="zeile" data-id="${esc(p.id)}"><span><b>${esc(p.name)}</b>${p.bem ? `<i>${esc(p.bem)}</i>` : ''}<small>${esc(was)}</small><small>${datumZeit(p.upd)}${x ? ' · <strong>Feldgrenze geändert</strong>' : ''}</small></span></button><button type="button" class="btn" data-weg="${esc(p.id)}" aria-label="${esc(p.name)} löschen">Löschen</button></div>`;
     }).join('') || '<p>Noch keine Routen abgelegt. Am PC oder hier eine Route planen und «Route ablegen» drücken, dann erscheint sie auf allen Geräten.</p>';
   },

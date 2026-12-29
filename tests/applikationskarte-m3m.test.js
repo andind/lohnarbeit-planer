@@ -110,7 +110,7 @@ pruefe('Abgleich: neuere Änderung gilt, Löschen bleibt gelöscht, neue Routen 
 
 pruefe('Abgelegte Route gibt nach dem Speichern als JSON genau die gleichen Fluglinien', () => {
   const geo = { type: 'Polygon', coordinates: [zu(rechteck)] }, w = Object.assign({}, F.M3_STD.duengung, { h: 60, p: 70, i: false, a: 5 }), k = J(P.planKern('duengung', w, { id: 'f1', fid: 'f1', gid: 'g1', name: 'Hinter Hof', ha: 4.5, geo }));
-  gleich(k.w, { h: 60, q: 70, l: 80, p: 70, r: 10, a: 5, s: 50, k: '', m: 'agl', i: false });
+  gleich(k.w, { h: 60, q: 70, l: 80, p: 70, r: 10, a: 5, s: 50, k: '', m: 'agl', i: false, g: false });
   gleich(J(F.m3GebietRouten(k.feld.geo, k.w, 1)), J(F.m3GebietRouten(geo, w, 1)));
 });
 
@@ -122,7 +122,7 @@ pruefe('Hinweis bei geänderter, gelöschter oder nicht mehr aktiver Feldgrenze'
 });
 
 gruppe('IM-Flugplan (v1.4) · Im Feld bleiben');
-vm.runInContext(lies('flugplan/infeld.js'), c);
+vm.runInContext(lies('flugplan/infeld.js'), c); vm.runInContext(lies('flugplan/gelaende.js'), c);
 const I = vm.runInContext('({ inFeldRouten, inFeldAbstand, inFeldKanten, inFeldSicht, inFeldWege, inFeldBahnen })', c);
 const W = o => Object.assign({}, F.M3_STD.unkraut, { p: 80, a: 5, i: true, k: 90 }, o);
 const poly = (...ringe) => ({ type: 'Polygon', coordinates: ringe.map(r => zu(r.map(N.zurueck))) });
@@ -186,4 +186,35 @@ pruefe('Routendatei: Wegpunktroute, relativ zum Startpunkt, überall anhalten, A
     const st = []; for (const m of x.matchAll(/<(\/?)([A-Za-z:0-9]+)[^>]*>/g)) { if (m[1]) gleich(st.pop(), m[2]); else st.push(m[2]); } gleich(st, []); wahr(!/NaN|undefined|Infinity/.test(x), 'ungültiger Wert');
   }
   gleich([...new Set(wert(r.ablauf, 'waypointTurnMode'))], ['toPointAndStopWithDiscontinuityCurvature']); gleich([...new Set(wert(r.ablauf, 'executeHeight'))], ['25']);
+});
+
+gruppe('IM-Flugplan (v1.6) · Geländefolge');
+const Ge = vm.runInContext('({ gelLv95, gelGitter, gelHoehe, gelEinordnen, gelPasst, gelStrecke })', c);
+// erfundenes Gelände: Höhe aus LV95-Koordinaten, Antwort im Format des Dienstes «profile» (mit fremden Zwischenpunkten)
+const gitter = (geo, z) => { const G = Ge.gelGitter(geo), A = []; for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) for (const d of [0, 0.4]) { const e = G.e + (i + d) * G.s, n = G.n + j * G.s; A.push({ easting: e, northing: n, alts: { COMB: d ? 9999 : z(e, n) } }); } return Ge.gelEinordnen(G, A.reverse()); };
+const feldG = () => poly([[0, 0], [300, 0], [300, 150], [0, 150]]);
+
+pruefe('LV95: Beispiel aus der swisstopo-Anleitung (8°43′49.79″ / 46°02′38.87″ = 2 699 999.76 / 1 099 999.97)', () => {
+  const [e, n] = Ge.gelLv95([8 + 43 / 60 + 49.79 / 3600, 46 + 2 / 60 + 38.87 / 3600]); wahr(Math.abs(e - 2699999.76) < 0.05 && Math.abs(n - 1099999.97) < 0.05, e + ' / ' + n);
+});
+
+pruefe('Gleichmässiger Hang 10 % nach Osten: 100 m östlich des Starts 10 m höher, keine Zwischenpunkte', () => {
+  const geo = feldG(), [e0] = Ge.gelLv95(geo.coordinates[0][0]), G = gitter(geo, e => 500 + (e - e0) / 10), start = geo.coordinates[0][0];
+  wahr(G.nx * G.ny <= 2000 && G.z.length === G.nx * G.ny && Ge.gelPasst(G, geo));
+  const ohne = I.inFeldRouten(geo, W(), 1).routen[0], r = I.inFeldRouten(geo, W(), 1, { G, start }).routen[0]; gleich(r.linien.length, ohne.linien.length);
+  r.linien.forEach((p, i) => { const soll = 25 + (Ge.gelLv95(p)[0] - e0) / 10; wahr(Math.abs(r.H[i] - soll) < 0.15, `Punkt ${i}: ${r.H[i]} statt ${soll}`); });
+  const x = [...r.ablauf.matchAll(/<wpml:executeHeight>([-\d.]+)</g)].map(m => +m[1]), y = [...r.vorlage.matchAll(/<wpml:height>([-\d.]+)</g)].map(m => +m[1]); gleich(x, r.H); gleich(y, r.H);
+  wahr(r.vorlage.includes('<wpml:useGlobalHeight>0<') && !r.vorlage.includes('<wpml:useGlobalHeight>1<') && ohne.vorlage.includes('<wpml:useGlobalHeight>1<'), 'useGlobalHeight');
+});
+
+pruefe('Kuppe 15 m im Feld: überall auf der Route höchstens 1.5 m Abweichung von 25 m, Route bleibt im Feld', () => {
+  const ring = [[0, 0], [300, 0], [300, 150], [0, 150]], geo = feldG(), [em, nm] = Ge.gelLv95(N.zurueck([150, 75])), z = (e, n) => 600 + 15 * Math.exp(-((e - em) ** 2 + (n - nm) ** 2) / 2 / 50 ** 2), G = gitter(geo, z), start = geo.coordinates[0][0];
+  const r = I.inFeldRouten(geo, W(), 1, { G, start }).routen[0], z0 = Ge.gelHoehe(G, start), m = messen(r, [ring]); wahr(m.aussen === 0 && m.min >= 4.95, 'Abstand ' + m.min);
+  let lo = 99, hi = 0; for (let i = 1; i < r.linien.length; i++) for (let k = 0; k <= 20; k++) { const t = k / 20, p = [0, 1].map(d => r.linien[i - 1][d] + (r.linien[i][d] - r.linien[i - 1][d]) * t), u = r.H[i - 1] + (r.H[i] - r.H[i - 1]) * t + z0 - z(...Ge.gelLv95(p)); lo = Math.min(lo, u); hi = Math.max(hi, u); }
+  wahr(lo > 23.2 && hi < 26.8, `über Boden ${lo} bis ${hi}`); wahr(hi - lo > 1, 'Kuppe nicht wirksam');
+});
+
+pruefe('Fehlende Höhen oder Startpunkt ausserhalb geben einen Fehler statt einer falschen Route', () => {
+  const geo = feldG(), G = Ge.gelGitter(geo); wirft(() => Ge.gelEinordnen(G, [{ easting: G.e, northing: G.n, alts: { COMB: 500 } }]));
+  wirft(() => I.inFeldRouten(geo, W(), 1, { G: gitter(geo, () => 500), start: N.zurueck([900, 75]) }));
 });
