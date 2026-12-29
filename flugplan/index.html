@@ -36,6 +36,7 @@
       <div class="karte">
         <h2>2 · Zweck</h2>
         <div class="seg" id="zweck"><button type="button" data-z="duengung">Düngung / Biomasse</button><button type="button" data-z="unkraut">Unkraut</button></div>
+        <label class="schalter"><input type="checkbox" id="cInnen"><span><b>Im Feld bleiben</b><small>zuerst der Grenze entlang, dann die Bahnen</small></span></label>
         <p class="kurz" id="kurz"></p>
         <details id="einst">
           <summary>Einstellungen ändern</summary>
@@ -68,6 +69,7 @@
 <script src="../applikationskarte/lib/turf.min.js"></script>
 <script src="../applikationskarte/lib/jszip.min.js"></script>
 <script src="../gemeinsam/flugroute.js?v=2"></script>
+<script src="infeld.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

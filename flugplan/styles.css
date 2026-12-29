@@ -60,6 +60,8 @@ main { flex: 1; min-height: 0; display: flex; }
 .seg { display: grid; grid-template-columns: 3fr 2fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .seg button { border: 0; background: none; min-height: 44px; padding: 4px 6px; border-radius: 8px; cursor: pointer; color: var(--muted); }
 .seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.schalter { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.schalter input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--accent); } .schalter b, .schalter small { display: block; line-height: 1.25; } .schalter small { color: var(--muted); font-size: 14px; }
 .kurz { margin: 0; font-size: 15px; }
 .hinw { margin: 0; font-size: 14px; background: var(--warn-soft); border-radius: 8px; padding: 7px 10px; }
 summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--accent); }

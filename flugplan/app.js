@@ -4,7 +4,7 @@
    Liest nur: /jd-sync.json und /jd-feldgrenzen.json aus der Dropbox (schreibt der NAS-Dienst jd-sync).
    Eigene Angaben (Werte, zuletzt benutzte Gebiete) bleiben auf dem Gerät: localStorage fp_*, Felder in IndexedDB im-flugplan.
    Berechnung der Route: gemeinsam/flugroute.js (gleich wie IM-Applikationskarten). */
-const APP_VERSION = '1.3', APP_STAND = '28.12.2026';
+const APP_VERSION = '1.4', APP_STAND = '29.12.2026';
 const CFG = window.APP_CONFIG || {};
 const lsJson = k => { try { return JSON.parse(ls(k) || 'null'); } catch { return null; } };
 const fmtN = (n, d = 0) => Number(n).toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -199,11 +199,13 @@ const FeldDlg = {
 };
 
 /* ---------- Programm ---------- */
-const WERTE = [['h', 'Flughöhe (m)', 12, 120, 5], ['q', 'Überlappung seitlich (%)', 10, 90, 5], ['l', 'Überlappung nach vorne (%)', 10, 90, 5], ['p', 'Geschwindigkeit (% der höchsten)', 30, 100, 10], ['r', 'Rand (m)', 0, 100, 5], ['s', 'Sichere Startflughöhe (m)', 5, 120, 5], ['k', 'Kurswinkel (°)', 0, 359, 5]];
+const WERTE = [['h', 'Flughöhe (m)', 12, 120, 5], ['q', 'Überlappung seitlich (%)', 10, 90, 5], ['l', 'Überlappung nach vorne (%)', 10, 90, 5], ['p', 'Geschwindigkeit (% der höchsten)', 30, 100, 10], ['r', 'Rand (m)', 0, 100, 5], ['a', 'Abstand zur Grenze (m)', 2, 50, 1], ['s', 'Sichere Startflughöhe (m)', 5, 120, 5], ['k', 'Kurswinkel (°)', 0, 359, 5]];
 const TEMPO_STD = 80; // Geschwindigkeit in % der höchsten, Entscheid 28.12.2026 (M3_STD bleibt bei 100, IM-Applikationskarten unverändert)
 const App = {
-  feld: null, letzte: [], rs: [], E: { zweck: 'duengung', duengung: {}, unkraut: {} },
-  w() { return Object.assign({}, M3_STD[this.E.zweck], { p: TEMPO_STD }, this.E[this.E.zweck]); },
+  feld: null, letzte: [], rs: [], fehlt: false, E: { zweck: 'duengung', duengung: {}, unkraut: {} },
+  w() { // i = im Feld bleiben, a = Abstand zur Grenze; geht in Pilot 2 nur relativ zum Startpunkt (siehe infeld.js)
+    const w = Object.assign({}, M3_STD[this.E.zweck], { p: TEMPO_STD, i: false, a: 5 }, this.E[this.E.zweck]); return w.i ? Object.assign(w, { m: 'rel' }) : w;
+  },
   setWert(k, v) { this.E[this.E.zweck] = Object.assign({}, this.E[this.E.zweck], { [k]: v }); this.merken(); },
   merken() { ls('fp_werte', JSON.stringify(this.E)); this.neu(); },
   ausGrenze(f, g) { return { id: f.fid, fid: f.fid, name: f.name, kunde: f.kunde, ha: g.ha ?? f.ha, gid: g.id || g.name || '', geo: geometrie(g.geo) }; },
@@ -220,38 +222,39 @@ const App = {
   },
   neu(einpassen) {
     const f = this.feld, w = this.w(), c = m3Rechnen(w.h, w.q, w.l, w.p), fehler = m3Fehler(w);
-    try { this.rs = f ? m3GebietRouten(f.geo, w, Date.now()) : []; } catch (e) { console.warn(e); this.rs = []; }
+    this.fehlt = false;
+    try { if (f && w.i) { const x = inFeldRouten(f.geo, w, Date.now()); this.rs = x.routen; this.fehlt = x.fehlt; } else this.rs = f ? m3GebietRouten(f.geo, w, Date.now()) : []; } catch (e) { console.warn(e); this.rs = []; }
     const ok = this.rs.length > 0 && this.rs.every(r => r.linien.length >= 2);
     if (!Zeichnen.aktiv) { Karte.zeigen(f && f.geo, einpassen); Karte.routen(ok ? this.rs : []); }
     $('#bFeld').innerHTML = f ? `<b>${esc(f.name)}</b><small>${esc([f.kunde, fmtN(f.ha, 2) + ' ha'].filter(Boolean).join(' · '))}</small>` : '<b>Feld wählen</b><small>suchen oder auf der Karte antippen</small>';
     const G = f && f.fid ? Daten.grenzen(f.fid) : []; $('#grzRow').hidden = G.length < 2;
     $('#sGrz').innerHTML = G.map((g, i) => `<option value="${i}"${(g.id || g.name || '') === f.gid ? ' selected' : ''}>${esc(g.name || 'Grenze')}${g.ha != null ? ' · ' + fmtN(g.ha, 2) + ' ha' : ''}${g.aktiv ? ' · aktiv' : ''}</option>`).join('');
     $$('#zweck button').forEach(b => { b.classList.toggle('on', b.dataset.z === this.E.zweck); b.setAttribute('aria-pressed', String(b.dataset.z === this.E.zweck)); });
-    $('#kurz').innerHTML = `<b>${w.h} m</b> ${w.m === 'agl' ? 'über Boden (AGL)' : 'über Startpunkt'}, Überlappung ${w.q}/${w.l}\u00a0%, Rand ${w.r}\u00a0m, Tempo ${w.p}\u00a0% = ${fmtN(c.v, 1)}\u00a0m/s`;
-    WERTE.forEach(([k]) => { $('#w_' + k).value = w[k]; }); $('#sModus').value = w.m;
-    $('#hinwModus').hidden = !fehler && w.m === 'agl'; $('#hinwModus').textContent = fehler || 'Nur auf ebenem Feld, Start auf gleicher Höhe wie das Feld. Der Drohne fehlt so die Geländefolge.';
-    this.kontrolle(f, c, ok); $('#bSpeichern').disabled = !ok || !!fehler;
+    $('#kurz').innerHTML = `<b>${w.h} m</b> ${w.m === 'agl' ? 'über Boden (AGL)' : 'über Startpunkt'}, Überlappung ${w.q}/${w.l}\u00a0%, ${w.i ? `${w.a}\u00a0m Abstand zur Grenze` : `Rand ${w.r}\u00a0m`}, Tempo ${w.p}\u00a0% = ${fmtN(c.v, 1)}\u00a0m/s`;
+    WERTE.forEach(([k]) => { $('#w_' + k).value = w[k]; }); $('#sModus').value = w.m; $('#sModus').disabled = w.i; $('#cInnen').checked = w.i; $('#w_r').parentNode.hidden = w.i; $('#w_a').parentNode.hidden = !w.i;
+    $('#hinwModus').hidden = !fehler && w.m === 'agl'; $('#hinwModus').textContent = fehler || (w.i ? 'Höhe gilt ab Startpunkt, ohne Geländefolge. Im Feld an der höchsten Stelle starten. An- und Rückflug gehören nicht zur Route: Rückkehrhöhe über alle Hindernisse stellen.' : 'Nur auf ebenem Feld, Start auf gleicher Höhe wie das Feld. Der Drohne fehlt so die Geländefolge.');
+    this.kontrolle(f, c, ok, w); $('#bSpeichern').disabled = !ok || !!fehler;
   },
-  kontrolle(f, c, ok) {
+  kontrolle(f, c, ok, w) {
     let h = '<p class="klein" style="margin:0">Zuerst ein Feld wählen, auf der Karte antippen oder ein Gebiet zeichnen.</p>', lat = 47.04, lon = 7.38; $('#fussTxt').textContent = '';
-    if (f && !ok) h = '<p class="hinw">Für dieses Gebiet liessen sich keine Fluglinien berechnen. Gebiet prüfen oder tiefer fliegen.</p>';
+    if (f && !ok) h = `<p class="hinw">Für dieses Gebiet liessen sich keine Fluglinien berechnen. ${w.i ? 'Das Feld ist wohl zu schmal für den Abstand zur Grenze.' : 'Gebiet prüfen oder tiefer fliegen.'}</p>`;
     if (f && ok) {
-      const weg = this.rs.reduce((x, r) => x + r.weg, 0), min = Math.max(1, Math.ceil(weg / c.v / 60)); [lon, lat] = turf.centroid(f.geo).geometry.coordinates;
+      const weg = this.rs.reduce((x, r) => x + r.weg, 0), min = Math.max(1, Math.ceil((weg / c.v + this.rs.reduce((x, r) => x + (r.halte || 0), 0) * INFELD_HALT) / 60)); [lon, lat] = turf.centroid(f.geo).geometry.coordinates;
       $('#fussTxt').textContent = `Rund ${fmtN(min)} min Flugzeit · ${fmtN(Math.ceil(weg / c.bild))} Auslösungen`;
       h = `<dl class="zahlen"><div><dt>Flugzeit</dt><dd>${fmtN(min)} min</dd></div><div><dt>Auslösungen</dt><dd>${fmtN(Math.ceil(weg / c.bild))}</dd></div><div><dt>Tempo</dt><dd>${fmtN(c.v, 1)} m/s</dd></div></dl>
         <p class="klein">Geschätzt, ohne Start und Rückflug. Auflösung <b>${fmtN(c.ms, 1)} cm</b> Multispektral, <b>${fmtN(c.rgb, 1)} cm</b> RGB. Linienabstand ${fmtN(c.abstand)} m. Höchste Geschwindigkeit bei dieser Höhe und Überlappung: ${fmtN(c.vmax, 1)} m/s.</p>
-        ${min > 30 ? '<p class="hinw" style="margin-top:8px">Über 30 Minuten: Akkuwechsel einplanen.</p>' : ''}${this.rs.length > 1 ? `<p class="hinw" style="margin-top:8px">${this.rs.length} Teilflächen geben ${this.rs.length} Dateien.</p>` : ''}`;
+        ${min > 30 ? '<p class="hinw" style="margin-top:8px">Über 30 Minuten: Akkuwechsel einplanen.</p>' : ''}${this.rs.length > 1 ? `<p class="hinw" style="margin-top:8px">${this.rs.length} Teilflächen geben ${this.rs.length} Dateien.</p>` : ''}${this.fehlt ? '<p class="hinw" style="margin-top:8px">Schmale Teile des Feldes sind für den Abstand zur Grenze zu eng und fehlen in der Route.</p>' : ''}`;
     }
     const d = new Date(), s = m3Fenster(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), lat, lon), uhr = t => new Date(t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
     $('#kontrolle').innerHTML = h + `<p class="klein">${s.von === null ? `Sonne heute höchstens ${fmtN(s.max)}°. DJI empfiehlt für Multispektral mindestens 30°.` : `Sonne heute über 30°: <b>${uhr(s.von)} bis ${uhr(s.bis)}</b>`}</p>`;
   },
   async speichern() {
     const f = this.feld, w = this.w(); if (!f || m3Fehler(w) || !this.rs.length) return;
-    const b = $('#bSpeichern'), name = m3Dateiname(f.name, w.h), rs = this.rs, namen = rs.map((_, i) => name + (rs.length > 1 ? '_' + (i + 1) : '') + '.kmz'); b.disabled = true;
+    const b = $('#bSpeichern'), name = m3Dateiname(f.name, w.h) + (w.i ? '_innen' : ''), rs = this.rs, namen = rs.map((_, i) => name + (rs.length > 1 ? '_' + (i + 1) : '') + '.kmz'); b.disabled = true;
     try {
       for (let i = 0; i < rs.length; i++) { if (i) await new Promise(r => setTimeout(r, 800)); download(namen[i], await m3Kmz(rs[i])); }
       Dlg.auf(`<div class="dkopf"><h2>Flugroute gespeichert</h2></div><div class="dinhalt"><p><b>${namen.map(esc).join('<br>')}</b><br>im Ordner «Download»</p>
-        <h3>In DJI Pilot 2</h3><ol><li>«Flugroute» öffnen, dann «Route importieren (KMZ/KML)».</li><li>Im internen Speicher den Ordner «Download» öffnen und die Datei wählen.</li><li>Lage, Flughöhe und Hindernisse auf der Karte prüfen.</li></ol>
+        <h3>In DJI Pilot 2</h3><ol><li>«Flugroute» öffnen, dann «Route importieren (KMZ/KML)».</li><li>Im internen Speicher den Ordner «Download» öffnen und die Datei wählen.</li><li>Lage, Flughöhe und Hindernisse auf der Karte prüfen.${w.i ? ' Die Runde der Grenze entlang muss zu sehen sein.' : ''}</li></ol>
         <h3>Vor dem Start von Hand einstellen</h3><ul><li>RTK auf FIX</li><li>Rückkehrhöhe über alle Hindernisse</li><li>Weissabgleich RGB fest auf «sonnig»</li></ul></div>
         <div class="dfuss"><button class="btn primary" data-zu type="button">Fertig</button></div>`);
     } catch (e) { console.warn(e); toast('Die Flugroute konnte nicht gespeichert werden: ' + e.message); }
@@ -270,6 +273,7 @@ const App = {
     });
     $('#werte').addEventListener('change', ev => { const k = ev.target.id.slice(2), v = parseFloat(ev.target.value); if (isNaN(v)) { if (k === 'k') this.setWert('k', ''); else this.neu(); } else setzen(k, v); });
     $$('#zweck button').forEach(b => b.addEventListener('click', () => { this.E.zweck = b.dataset.z; this.merken(); }));
+    $('#cInnen').addEventListener('change', ev => this.setWert('i', ev.target.checked));
     $('#sModus').addEventListener('change', ev => this.setWert('m', ev.target.value));
     $('#bStd').addEventListener('click', () => { this.E[this.E.zweck] = {}; this.merken(); });
     $('#sGrz').addEventListener('change', ev => this.setFeld(this.ausGrenze(this.feld, Daten.grenzen(this.feld.fid)[+ev.target.value])));

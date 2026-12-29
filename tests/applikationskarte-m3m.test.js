@@ -93,3 +93,70 @@ pruefe('Entfernung zum Feld: im Feld 0 m, 40 m neben der langen Seite 40 m, übe
   const mp = [[zu(rechteck)]], ab = (u, w) => F.abstandZu(N.zurueck([u, w]), mp);
   gleich(ab(150, 75), 0); wahr(Math.abs(ab(150, 190) - 40) < 0.1, 'Seite ' + ab(150, 190)); wahr(Math.abs(ab(330, 190) - 50) < 0.1, 'Ecke ' + ab(330, 190));
 });
+
+gruppe('IM-Flugplan (v1.4) · Im Feld bleiben');
+vm.runInContext(lies('flugplan/infeld.js'), c);
+const I = vm.runInContext('({ inFeldRouten, inFeldAbstand, inFeldKanten, inFeldSicht, inFeldWege, inFeldBahnen })', c);
+const W = o => Object.assign({}, F.M3_STD.unkraut, { p: 80, a: 5, i: true, k: 90 }, o);
+const poly = (...ringe) => ({ type: 'Polygon', coordinates: ringe.map(r => zu(r.map(N.zurueck))) });
+// unabhängig nachgemessen: Punkte alle 0.5 m auf der Route, Abstand zu den Kanten in Metern, innen/aussen nach Strahlverfahren
+const messen = (r, ringe) => {
+  const P = r.linien.map(N.hin), E = ringe.flatMap(x => x.map((a, i) => [a, x[(i + 1) % x.length]])); let min = Infinity, aussen = 0;
+  for (let i = 1; i < P.length; i++) {
+    const [a, b] = [P[i - 1], P[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5) || 1;
+    for (let k = 0; k <= n; k++) {
+      const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; let drin = false;
+      for (const [[ax, ay], [bx, by]] of E) {
+        const l2 = (bx - ax) ** 2 + (by - ay) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l2));
+        min = Math.min(min, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)));
+        if ((ay > y) !== (by > y) && x < ax + (y - ay) / (by - ay) * (bx - ax)) drin = !drin;
+      }
+      if (!drin) aussen++;
+    }
+  }
+  return { min, aussen };
+};
+
+pruefe('Rechteck 300 × 150 m, 25 m Höhe: Runde rund 5.5 m innen (Umfang 856 m), dann 15 Bahnen zu 289 m', () => {
+  // von Hand: 25/21.7 = 1.152 cm × 2592 × 30 % = 8.96 m; innen 289 × 139 m (5 m + 0.55 Reserve), 139 / 8.96 = 15 Bahnen
+  const ring = [[0, 0], [300, 0], [300, 150], [0, 150]], { routen: [r], fehlt } = I.inFeldRouten(poly(ring), W(), 1), m = messen(r, [ring]);
+  gleich([fehlt, m.aussen], [false, 0]); wahr(m.min >= 4.95 && m.min < 6, 'Abstand ' + m.min);
+  const L = r.linien.map(N.hin), len = (a, b) => L.slice(a, b).reduce((x, p, i) => x + (i ? Math.hypot(p[0] - L[a + i - 1][0], p[1] - L[a + i - 1][1]) : 0), 0);
+  wahr(Math.abs(len(0, r.runde) - 2 * (288.9 + 138.9)) < 3, 'Runde ' + len(0, r.runde)); wahr(Math.hypot(L[0][0] - L[r.runde - 1][0], L[0][1] - L[r.runde - 1][1]) < 0.01, 'Runde nicht geschlossen');
+  let bahnen = 0; for (let i = r.runde; i < L.length; i++) if (Math.abs(Math.abs(L[i][0] - L[i - 1][0]) - 288.9) < 1) bahnen++; gleich(bahnen, 15);
+});
+
+pruefe('Einbuchtung (Waldecke) und Aussparung werden umflogen, alle Bahnen erreicht; ohne den Schalter fliegt die Route hinaus', () => {
+  const ring = [[0, 0], [300, 0], [300, 150], [180, 150], [180, 50], [120, 50], [120, 150], [0, 150]], loch = [[40, 60], [40, 90], [70, 90], [70, 60]];
+  for (const k of ['', 0, 45, 90, 137]) for (const a of [2, 5, 12]) {
+    const { routen, fehlt } = I.inFeldRouten(poly(ring, loch), W({ k, a }), 1); gleich([routen.length, fehlt], [1, false]);
+    const m = messen(routen[0], [ring, loch]); wahr(m.aussen === 0 && m.min >= a - 0.05, `Kurs ${k}, Abstand ${a}: ${m.aussen} Punkte aussen, min ${m.min}`);
+  }
+  wahr(messen(F.m3GebietRouten(poly(ring, loch), W({ r: 0 }), 1)[0], [ring, loch]).aussen > 0, 'Messung erkennt die alte Route nicht als ausserhalb');
+});
+
+pruefe('200 zufällige Felder (Sternform, bis 40 Ecken): nie ausserhalb, nie näher als der Abstand', () => {
+  let s = 7; const z = () => (s = s * 16807 % 2147483647) / 2147483647; let gerechnet = 0;
+  for (let n = 0; n < 200; n++) {
+    const e = 5 + Math.floor(z() * 36), ring = Array.from({ length: e }, (_, i) => { const r = 40 + z() * 110, w = 2 * Math.PI * i / e; return [200 + r * Math.cos(w), 200 + r * Math.sin(w)]; }), a = 2 + Math.floor(z() * 9);
+    for (const r of I.inFeldRouten(poly(ring), W({ a, k: '', h: z() < 0.5 ? 25 : 60 }), 1).routen) { gerechnet++; const m = messen(r, [ring]); wahr(m.aussen === 0 && m.min >= a - 0.05, `Feld ${n}: ${m.aussen} aussen, min ${m.min} statt ${a}`); }
+  }
+  wahr(gerechnet >= 180, 'nur ' + gerechnet + ' Routen');
+});
+
+pruefe('Zu schmal für den Abstand: keine Route bzw. Hinweis; Engstelle gibt zwei Dateien', () => {
+  const s = I.inFeldRouten(poly([[0, 0], [300, 0], [300, 8], [0, 8]]), W(), 1); gleich([s.routen.length, s.fehlt], [0, true]);
+  const eng = I.inFeldRouten(poly([[0, 0], [100, 0], [100, 46], [200, 46], [200, 0], [300, 0], [300, 100], [200, 100], [200, 54], [100, 54], [100, 100], [0, 100]]), W(), 1); gleich([eng.routen.length, eng.fehlt], [2, false]);
+});
+
+pruefe('Routendatei: Wegpunktroute, relativ zum Startpunkt, überall anhalten, Auslösung alle 4.48 m, wohlgeformt', () => {
+  // von Hand: 1.152 cm × 1944 × 20 % = 4.479 m; Tempo 4.479 / 2 × 80 % = 1.792 m/s
+  const r = I.inFeldRouten(poly([[0, 0], [300, 0], [300, 150], [0, 150]]), W(), 1).routen[0], n = r.linien.length;
+  gleich([wert(r.vorlage, 'templateType'), wert(r.vorlage, 'heightMode'), wert(r.ablauf, 'executeHeightMode'), wert(r.vorlage, 'globalHeight')], [['waypoint'], ['relativeToStartPoint'], ['relativeToStartPoint'], ['25']]);
+  for (const x of [r.vorlage, r.ablauf]) {
+    gleich(wert(x, 'index').map(Number), Array.from({ length: n }, (_, i) => i)); gleich(wert(x, 'actionGroupEndIndex').map(Number), [0, n - 1]); gleich(wert(x, 'actionTriggerType'), ['reachPoint', 'multipleDistance']);
+    wahr(Math.abs(+wert(x, 'actionTriggerParam')[0] - 4.479) < 0.001 && Math.abs(+wert(x, 'autoFlightSpeed')[0] - 1.792) < 0.001, 'Takt oder Tempo'); gleich(wert(x, 'payloadLensIndex'), ['visable,narrow_band']);
+    const st = []; for (const m of x.matchAll(/<(\/?)([A-Za-z:0-9]+)[^>]*>/g)) { if (m[1]) gleich(st.pop(), m[2]); else st.push(m[2]); } gleich(st, []); wahr(!/NaN|undefined|Infinity/.test(x), 'ungültiger Wert');
+  }
+  gleich([...new Set(wert(r.ablauf, 'waypointTurnMode'))], ['toPointAndStopWithDiscontinuityCurvature']); gleich([...new Set(wert(r.ablauf, 'executeHeight'))], ['25']);
+});
