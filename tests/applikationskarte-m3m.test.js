@@ -94,6 +94,33 @@ pruefe('Entfernung zum Feld: im Feld 0 m, 40 m neben der langen Seite 40 m, übe
   gleich(ab(150, 75), 0); wahr(Math.abs(ab(150, 190) - 40) < 0.1, 'Seite ' + ab(150, 190)); wahr(Math.abs(ab(330, 190) - 50) < 0.1, 'Ecke ' + ab(330, 190));
 });
 
+gruppe('IM-Flugplan (v1.5) · Geplante Routen');
+vm.runInContext(app.slice(app.indexOf('const geometrie'), app.indexOf('// Abstand in m von')), c);
+const abl = lies('flugplan/ablage.js'); vm.runInContext(abl.slice(0, abl.indexOf('const Plaene')), c);
+const P = vm.runInContext('({ mergeData, sameData, planKern, grenzeGeaendert })', c), J = x => JSON.parse(JSON.stringify(x));
+
+pruefe('Abgleich: neuere Änderung gilt, Löschen bleibt gelöscht, neue Routen beider Geräte bleiben', () => {
+  const pc = { routen: [{ id: 'a', upd: 10, name: 'alt' }, { id: 'b', upd: 5, name: 'b' }, { id: 'c', upd: 7 }] }, rc = { routen: [{ id: 'a', upd: 12, name: 'neu' }, { id: 'b', upd: 6, del: true }, { id: 'd', upd: 1 }] };
+  for (const [x, y] of [[pc, rc], [rc, pc]]) {
+    const m = J(P.mergeData(x, y)); gleich(m.format, 'im-flugplan');
+    gleich(m.routen.sort((p, q) => p.id.localeCompare(q.id)), [{ id: 'a', upd: 12, name: 'neu' }, { id: 'b', upd: 6, del: true }, { id: 'c', upd: 7 }, { id: 'd', upd: 1 }]);
+  }
+  gleich([P.sameData(pc, pc), P.sameData(pc, rc), P.sameData(P.mergeData(null, null), { routen: [] })], [true, false, true]);
+});
+
+pruefe('Abgelegte Route gibt nach dem Speichern als JSON genau die gleichen Fluglinien', () => {
+  const geo = { type: 'Polygon', coordinates: [zu(rechteck)] }, w = Object.assign({}, F.M3_STD.duengung, { h: 60, p: 70, i: false, a: 5 }), k = J(P.planKern('duengung', w, { id: 'f1', fid: 'f1', gid: 'g1', name: 'Hinter Hof', ha: 4.5, geo }));
+  gleich(k.w, { h: 60, q: 70, l: 80, p: 70, r: 10, a: 5, s: 50, k: '', m: 'agl', i: false });
+  gleich(J(F.m3GebietRouten(k.feld.geo, k.w, 1)), J(F.m3GebietRouten(geo, w, 1)));
+});
+
+pruefe('Hinweis bei geänderter, gelöschter oder nicht mehr aktiver Feldgrenze', () => {
+  const g = (id, r, aktiv) => ({ id, aktiv, geo: [[zu(r)]] }), eng = rechteck.map(([x, y], i) => (i ? [x, y] : [x + 0.0001, y])), feld = { fid: 'f1', gid: 'g1', aktiv: true, geo: { type: 'Polygon', coordinates: [zu(rechteck)] } };
+  const an = (f, G) => { const x = P.grenzeGeaendert(f, G); return x && (x.g ? x.g.id : 'keine'); };
+  gleich([an(feld, [g('g1', rechteck, true)]), an(feld, [g('g1', eng, true)]), an(feld, [g('g2', eng, true)]), an(feld, [g('g2', eng, true), g('g1', rechteck, false)]), an(feld, []), an({ geo: feld.geo }, [])], [null, 'g1', 'g2', 'g2', 'keine', null]);
+  gleich(an({ ...feld, aktiv: false }, [g('g2', eng, true), g('g1', rechteck, false)]), null); // bewusst eine nicht aktive gewählt
+});
+
 gruppe('IM-Flugplan (v1.4) · Im Feld bleiben');
 vm.runInContext(lies('flugplan/infeld.js'), c);
 const I = vm.runInContext('({ inFeldRouten, inFeldAbstand, inFeldKanten, inFeldSicht, inFeldWege, inFeldBahnen })', c);

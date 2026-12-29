@@ -90,7 +90,7 @@ async def programm(b, base, url, pre, fehler):
 
 
 async def flugplan(b, base, fehler):
-    """IM-Flugplan (v1.0): Feld wählen, Werte ändern, Route speichern, Gebiet zeichnen – Format der Fernbedienung RC Pro, erfundene Felder."""
+    """IM-Flugplan (v1.5): Feld wählen, Werte ändern, Route speichern, Gebiet zeichnen – Format der Fernbedienung RC Pro, erfundene Felder."""
     import io, zipfile
     ring = lambda x, y, dx, dy: [[[[x, y], [x + dx, y], [x + dx, y + dy], [x, y + dy], [x, y]]]]
     daten = {
@@ -100,18 +100,31 @@ async def flugplan(b, base, fehler):
             'f1': [{'id': 'g2', 'name': 'Alt', 'aktiv': False, 'ha': 4.0, 'geo': ring(7.40, 47.0, .0038, .0013)}, {'id': 'g1', 'name': 'Neu', 'aktiv': True, 'ha': 4.2, 'geo': ring(7.40, 47.0, .0040, .0013)}],
             'f2': [{'id': 'g3', 'name': 'Grenze', 'aktiv': True, 'ha': 2.1, 'geo': ring(7.42, 47.01, .0014, .0018)}]}}}
     ctx = await b.new_context(viewport={'width': 960, 'height': 480}, accept_downloads=True, has_touch=True, permissions=['geolocation'], geolocation={'latitude': 47.011, 'longitude': 7.4205})
+    ablage = {'d': None, 'n': 0}  # /flugplan.json, für beide Geräte
 
     async def dropbox(r):
+        u = r.request.url
+        if 'files/upload' in u:
+            a = json.loads(r.request.headers['dropbox-api-arg']); m = a['mode']; rev = f"rf{ablage['n']}"
+            if a['path'] != '/flugplan.json' or (m == 'add' and ablage['d'] is not None) or (m != 'add' and m['update'] != rev): return await r.fulfill(status=409, json={'error_summary': 'path/conflict/file/'})
+            ablage['d'] = json.loads(r.request.post_data); ablage['n'] += 1; return await r.fulfill(json={'rev': f"rf{ablage['n']}"})
+        a = json.loads(r.request.headers.get('dropbox-api-arg') or r.request.post_data or '{}'); p = a.get('path', '')
+        if ablage['d'] is not None and p in ('/flugplan.json', f"rev:rf{ablage['n']}"): return await r.fulfill(json={'rev': f"rf{ablage['n']}"} if 'get_metadata' in u else ablage['d'])
         a = json.loads(r.request.headers.get('dropbox-api-arg') or r.request.post_data or '{}'); p = a.get('path', '').replace('rev:', '')
         if p not in daten: return await r.fulfill(status=409, json={'error_summary': 'path/not_found/'})
         return await r.fulfill(json={'rev': p} if 'get_metadata' in r.request.url else daten[p])
-    await ctx.route('https://*.dropboxapi.com/**', dropbox)
-    await ctx.route('https://wmts.geo.admin.ch/**', lambda r: r.abort())
-    await ctx.add_init_script("if (!localStorage.getItem('fp_tok')) localStorage.setItem('fp_tok', JSON.stringify({access:'A0',refresh:'R',exp:Date.now()+3600e3}))")
-    await ctx.add_init_script('HTMLDialogElement.prototype.showModal = undefined')  # wie ein Firefox ohne <dialog> (RC Pro)
-    pg = await ctx.new_page(); err = []; pg.set_default_timeout(8000)
-    pg.on('pageerror', lambda e: err.append(str(e)))
-    pg.on('console', lambda m: err.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+    err = []
+
+    async def geraet(cx):
+        await cx.route('https://*.dropboxapi.com/**', dropbox)
+        await cx.route('https://wmts.geo.admin.ch/**', lambda r: r.abort())
+        await cx.add_init_script("if (!localStorage.getItem('fp_tok')) localStorage.setItem('fp_tok', JSON.stringify({access:'A0',refresh:'R',exp:Date.now()+3600e3}))")
+        await cx.add_init_script('HTMLDialogElement.prototype.showModal = undefined')  # wie ein Firefox ohne <dialog> (RC Pro)
+        s = await cx.new_page(); s.set_default_timeout(8000)
+        s.on('pageerror', lambda e: err.append(str(e)))
+        s.on('console', lambda m: err.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+        return s
+    pg = await geraet(ctx)
 
     def soll(ok, text):
         if not ok: err.append(text)
@@ -143,13 +156,40 @@ async def flugplan(b, base, fehler):
         await pg.click('#bZeichnen')
         for x0, y0 in [(80, 60), (300, 60), (300, 200), (80, 200)]: await pg.click('#map', position={'x': x0, 'y': y0})
         await pg.click('#bFertig'); await pg.fill('#gName', 'Müller Süd/West'); await pg.click('#gOk'); n, x, l = await speichern(); soll(n == 'Mueller_Sued_West_25m.kmz', 'gezeichnetes Gebiet: ' + n)
+        # Geplante Routen: am PC ablegen, auf der Fernbedienung öffnen, speichern, ändern, löschen
+        pcx = await b.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True); pc = await geraet(pcx)
+        bereit = "document.querySelector('#syncText').textContent.startsWith('Felder vom')"
+        await pc.goto(base + 'flugplan/'); await pc.wait_for_function(bereit)
+        await pc.click('#bFeld'); await pc.fill('#fSuche', 'hinter'); await pc.click('.zeile'); await pc.click('#einst summary'); await pc.click('[data-k=h][data-d="-1"]'); await pc.click('#cInnen')
+        await pc.click('#bAblegen'); await pc.fill('#pName', 'Hinter Hof 2. Gabe'); await pc.fill('#pBem', 'vor <b>2.</b> Gabe'); await pc.click('#pOk'); await pc.wait_for_function("!localStorage.getItem('fp_dirty')")
+        soll(len(ablage['d']['routen']) == 1 and ablage['d']['routen'][0]['w']['h'] == 75, 'Route nicht in der Dropbox')
+        linien = 'JSON.stringify(App.rs.map(r => r.linien))'; am_pc = await pc.evaluate(linien)
+        await pg.click('#bPlaene'); await pg.wait_for_selector('.planzeile'); soll('vor <b>2.</b> Gabe' in await pg.inner_text('.planzeile'), 'Bemerkung: ' + await pg.inner_text('.planzeile'))
+        await pg.click('.planzeile .zeile'); soll(await pg.evaluate(linien) == am_pc and len(am_pc) > 100, 'Fluglinien auf beiden Geräten verschieden'); n, x, l = await speichern(); soll(n == 'Hinter_Hof_2_Gabe_75m_innen.kmz', 'KMZ der geplanten Route: ' + n)
+        soll(json.loads(await pg.evaluate("localStorage.getItem('fp_werte')"))['duengung'].get('h') is None, 'geöffnete Route ändert die Vorgaben des Geräts')
+        await pg.reload(); await pg.wait_for_function(bereit); soll('2. Gabe' in await pg.inner_text('#planTxt') and await pg.input_value('#w_h') == '75', 'geöffnete Route nach Neustart weg')
+        await pg.click('#einst summary'); await pg.click('[data-k=h][data-d="1"]'); soll('noch nicht abgelegt' in await pg.inner_text('#planTxt'), 'Änderung nicht angezeigt')
+        await pg.click('#bAblegen'); await pg.click('#pOk'); await pg.wait_for_function("!localStorage.getItem('fp_dirty')")
+        await pc.click('#syncBtn'); await pc.wait_for_function("document.querySelector('#w_h').value === '80'")  # PC übernimmt die Änderung
+        daten['/jd-feldgrenzen.json']['fields']['f1'][1]['geo'] = ring(7.40, 47.0, .0042, .0013)
+        await pc.evaluate("Daten.geo.rev = 'alt'"); await pc.click('#syncBtn'); await pc.wait_for_selector('#bGrzNeu'); soll('seither geändert' in await pc.inner_text('#planHinw'), 'Hinweis Feldgrenze')
+        await pc.click('#bGrzNeu'); soll(await pc.is_hidden('#planHinw') and await pc.inner_text('#bAblegen') == 'Änderung ablegen', 'neue Grenze nicht übernommen')
+        # ohne Internet ablegen, danach abgleichen
+        await ctx.set_offline(True); await pg.click('#bAblegen'); await pg.fill('#pName', 'Offline'); await pg.click('#pNeu'); await pg.wait_for_function("document.querySelector('#syncText').textContent.includes('noch nicht in der Dropbox')")
+        await ctx.set_offline(False); await pg.wait_for_function("!localStorage.getItem('fp_dirty')"); soll(len(ablage['d']['routen']) == 2, 'offline abgelegte Route fehlt')
+        await pc.click('#bPlaene'); await pc.wait_for_function("document.querySelectorAll('.planzeile').length === 2"); soll('Offline' in await pc.locator('.planzeile').first.inner_text(), 'neuste nicht zuoberst')
+        await pc.locator('[data-weg]').first.click(); await pc.click('#pNein'); soll(await pc.locator('.planzeile').count() == 2, 'Abbrechen löscht'); await pc.locator('[data-weg]').first.click(); await pc.click('#pJa')
+        await pc.wait_for_function("!localStorage.getItem('fp_dirty')"); soll(await pc.locator('.planzeile').count() == 1, 'Löschen')
+        await pg.click('#syncBtn'); await pg.wait_for_function("document.querySelector('#planBox').hidden"); soll('(1)' in await pg.inner_text('#bPlaene'), 'Löschen kommt nicht an')
+        soll(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), 'Seite grösser als der Bildschirm'); await pcx.close()
+        await pg.evaluate("ls('fp_werte', JSON.stringify({ zweck: 'unkraut', duengung: {}, unkraut: {} })); App.werteLaden(); App.setFeld(App.letzte.find(f => f.name.startsWith('Müller')))")
         await ctx.unroute('https://*.dropboxapi.com/**'); await ctx.route('https://*.dropboxapi.com/**', lambda r: r.abort())
         await pg.reload(); await pg.wait_for_timeout(800); soll('Müller' in await pg.inner_text('#bFeld') and await pg.is_enabled('#bSpeichern'), 'letztes Gebiet nach Neustart weg')
         await pg.click('#bFeld'); soll(await pg.locator('.zeile').count() == 6, 'Felder ohne Dropbox nicht auf dem Gerät'); await pg.click('#dlg [data-zu]')
         soll(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), 'Seite grösser als der Bildschirm')
     except Exception as e: err.append(str(e).split('\n')[0])
     fehler += [f'IM-Flugplan: {e}' for e in err]
-    print(f"  {'✓' if not err else '✗'} IM-Flugplan: Feld wählen, Werte, Speichern, Standort, Antippen, Zeichnen, ohne Dropbox")
+    print(f"  {'✓' if not err else '✗'} IM-Flugplan: Feld wählen, Werte, Speichern, Standort, Antippen, Zeichnen, geplante Routen mit zwei Geräten, ohne Dropbox")
     await ctx.close()
 
 

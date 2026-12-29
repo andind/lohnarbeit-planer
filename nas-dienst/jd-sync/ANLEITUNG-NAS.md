@@ -1,6 +1,6 @@
 # jd-sync auf dem Synology-NAS einrichten
 
-**jd-sync** (Version 77, Stand 12.12.2026) ist der Hintergrunddienst aller IM-Programme. Er läuft als Container auf dem
+**jd-sync** (Version 82, Stand 29.12.2026) ist der Hintergrunddienst aller IM-Programme. Er läuft als Container auf dem
 Synology-NAS und erledigt, was kein Browser-Programm selbst kann:
 
 | Aufgabe | Ergebnis in der Dropbox | genutzt von |
@@ -121,6 +121,7 @@ die Programme selbst brauchen dafür nichts zu tun.
 | IM-Teile (seit v79) | `/teile.json` | `teile/` | `Sicherungen/Teile/` | täglich | wie IM-Faktura |
 | IM-Rindermast (seit v80) | `/mast.json` | `mast/` | `Sicherungen/Rindermast/` | täglich | wie IM-Verwaltung |
 | IM-Wetter (seit v81) | `/wetter.json` (Korrekturen) und `/wetter-daten.json` (Tageswerte Meteoplug + WeatherLink) | `wetter/` | `Sicherungen/Wetter/` | täglich | wie IM-Verwaltung · Minutenwerte der Station zusätzlich dauerhaft in `data/wetter/min/` |
+| IM-Flugplan (seit v82) | `/flugplan.json` (geplante Routen) | `flugplan/` | `Sicherungen/Flugplan/` | täglich | 30 Tage · je Monat 24 Monate |
 | MyJohnDeere-Daten | `jd-sync.json`, `jd-arbeiten.json`, `jd-grenzen.json`, `jd-feldgrenzen.json` + Zwischenspeicher `data/arbeiten.json`, `bedeckung-grenzen.json`, `grenzen.json`, `ertrag.json` (ohne Zugangsdaten) | `myjohndeere/jd-daten_….zip` | `Sicherungen/MyJohnDeere/` | wöchentlich (Excel-Tag) | 8 Wochen |
 | Excel zum Lesen | – | `excel/` | `Sicherungen/Excel/` | wöchentlich | 26 Wochen (IM-Faktura zusätzlich je Jahr 10 Jahre) |
 

@@ -29,9 +29,11 @@
     <div id="schritte">
       <div class="karte">
         <h2>1 · Feld</h2>
+        <div id="planBox" hidden><span id="planTxt"></span><button class="btn" id="bPlanZu" type="button">Schliessen</button></div>
         <button class="btn feldBtn" id="bFeld" type="button"></button>
         <label class="fld" id="grzRow" hidden><span>Feldgrenze</span><select class="input" id="sGrz"></select></label>
-        <button class="btn" id="bZeichnen" type="button">Gebiet auf der Karte zeichnen</button>
+        <div class="hinw" id="planHinw" hidden><span id="planHinwTxt"></span><button class="btn" id="bGrzNeu" type="button">Neue Grenze übernehmen</button></div>
+        <div class="zwei"><button class="btn" id="bPlaene" type="button">Geplante Routen</button><button class="btn" id="bZeichnen" type="button">Gebiet zeichnen</button></div>
       </div>
       <div class="karte">
         <h2>2 · Zweck</h2>
@@ -51,7 +53,7 @@
         <div id="kontrolle"></div>
       </div>
     </div>
-    <div id="fuss"><p id="fussTxt"></p><button class="btn primary" id="bSpeichern" type="button">Flugroute speichern (.kmz)</button></div>
+    <div id="fuss"><p id="fussTxt"></p><div class="zwei"><button class="btn" id="bAblegen" type="button">Route ablegen</button><button class="btn primary" id="bSpeichern" type="button">KMZ speichern</button></div></div>
   </section>
   <section id="kartenteil" aria-label="Karte">
     <div id="map"></div>
@@ -70,6 +72,7 @@
 <script src="../applikationskarte/lib/jszip.min.js"></script>
 <script src="../gemeinsam/flugroute.js?v=2"></script>
 <script src="infeld.js"></script>
+<script src="ablage.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 // Service Worker IM-Flugplan. Programm: Netz zuerst (höchstens 4 s warten), sonst Zwischenspeicher – auf dem Feld ist das Netz oft schwach.
 // Luftbild und Landeskarte (swisstopo): zuerst Zwischenspeicher, damit angesehene Felder auch ohne Internet ein Bild haben.
-const CACHE = 'flugplan-v1.4', KARTE = 'flugplankarte', KARTE_MAX = 1500;
+const CACHE = 'flugplan-v1.5', KARTE = 'flugplankarte', KARTE_MAX = 1500;
 const LIB = ['../applikationskarte/lib/leaflet.css', '../applikationskarte/lib/leaflet.js', '../applikationskarte/lib/turf.min.js', '../applikationskarte/lib/jszip.min.js'];
-const FILES = ['./', 'index.html', '../gemeinsam/im-basis.js?v=4', '../gemeinsam/flugroute.js?v=2', 'styles.css', 'infeld.js', 'app.js', 'config.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', '../gemeinsam/im-basis.js?v=4', '../gemeinsam/flugroute.js?v=2', 'styles.css', 'infeld.js', 'ablage.js', 'app.js', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', ...LIB];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => null))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

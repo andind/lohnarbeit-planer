@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nrgF5PgvZ8ePJ0XfA0LRjgwUVSZPhpsxqk2par/jQDk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cEM5Le8O+qlWlZ7lrga9v0vG/GtuAy01ArvJ1mp8Lnw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IM-Programme</title>
 <meta name="theme-color" content="#2f6b3a">
@@ -87,7 +87,7 @@ input[type=text] { font:inherit; font-size:15px; padding:8px 10px; border:1px so
 'use strict';
 /* IM-Programme – Startseite. Zeigt alle Programme mit Version und Kennzahlen, Hinweise und den Sicherungsstand.
    Nur lesen: ändert keine Daten. Jedes Programm bleibt auch direkt über seine eigene Adresse erreichbar. */
-const VERSION = '1.10', STAND = '28.12.2026';
+const VERSION = '1.11', STAND = '29.12.2026';
 const CFG = window.APP_CONFIG || {}, TOK = 'imstart_tok', PKCE = 'imstart_pkce', CACHE_KEY = 'imstart_cache', NAS_KEY = 'imstart_nas';
 const API = 'https://api.dropboxapi.com/2/', CONTENT = 'https://content.dropboxapi.com/2/';
 const PROG = [
@@ -98,7 +98,7 @@ const PROG = [
   { key: 'rm', ico: '../mast/icon-192.png', name: 'IM-Rindermast', url: '../mast/', was: 'Zukauf, Wägungen und Schlachtungen auswerten', datei: '/mast.json', ver: ['../mast/sw.js', /mast-v([\d.]+)/] },
   { key: 'wx', ico: '../wetter/icon-192.png', name: 'IM-Wetter', url: '../wetter/', was: 'Wetterstation: Auswertung, Spritzwetter, Korrekturen', datei: '/wetter-daten.json', ver: ['../wetter/sw.js', /wetter-v([\d.]+)/] },
   { key: 'ak', ico: '../applikationskarte/icon-192.png', name: 'IM-Applikationskarten', url: '../applikationskarte/', was: 'Applikationskarten, Feldgrenzen, Ertragskarten', datei: '/applikationskarten.json', ver: ['../applikationskarte/sw.js', /appkarte-v([\d.]+)/] },
-  { key: 'fp', ico: '../flugplan/icon-192.png', name: 'IM-Flugplan', url: '../flugplan/', was: 'Flugrouten für die Mavic 3M, für die Fernbedienung', datei: null, ver: ['../flugplan/sw.js', /flugplan-v([\d.]+)/] },
+  { key: 'fp', ico: '../flugplan/icon-192.png', name: 'IM-Flugplan', url: '../flugplan/', was: 'Flugrouten für die Mavic 3M, für die Fernbedienung', datei: '/flugplan.json', ver: ['../flugplan/sw.js', /flugplan-v([\d.]+)/] },
   { key: 'fb', ico: '../feldbereinigung/icon-192.png', name: 'IM-Feldbereinigung', url: '../feldbereinigung/', was: 'Felder und Feldgrenzen aufräumen', datei: '/feldbereinigung.json', ver: ['../feldbereinigung/index.html', /VERSION = "([\d.]+)"/], pc: true }
 ];
 const dt = x => x ? new Date(x).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -209,6 +209,7 @@ const KZ = {
     const B = alle(d, 'bestellungen').filter(b => !b.fertig && (b.pos || []).some(p => !p.abr)), P = alle(d, 'posten').filter(p => !p.abr);
     return { chips: [[anz(B.length, 'Bestellung offen', 'Bestellungen offen')], [anz(P.length, 'Verrechnung offen', 'Verrechnungen offen')]], hinw: [] };
   },
+  fp(d) { return { chips: [[anz(alle(d, 'routen').length, 'geplante Route', 'geplante Routen')]], hinw: [] }; },
   rm(d) {
     const B = alle(d, 'belege'), W = alle(d, 'waegungen').sort((a, b) => a.datum.localeCompare(b.datum)), w = W[W.length - 1];
     return { chips: [[anz(B.filter(b => b.art === 'schlacht').reduce((s, b) => s + b.tiere.length, 0), 'Tier geschlachtet', 'Tiere geschlachtet')], [w ? `${w.tiere.length} gewogen am ${w.datum.slice(8)}.${w.datum.slice(5, 7)}.` : 'keine Wägung']], hinw: [] };
