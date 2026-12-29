@@ -8,6 +8,12 @@
    Setzt gemeinsam/flugroute.js und turf voraus, alle Namen beginnen mit inFeld. */
 'use strict';
 const INFELD_HALT = 4; // angenommene Sekunden je Wegpunkt für Bremsen, Drehen, Beschleunigen (Schätzung)
+// Werte wie m3Rechnen, aber Auslöseabstand in ganzen Metern: Pilot 2 rundet ihn bei Wegpunktrouten ab (4.48 → 4 m, abgelesen am 29.12.2026).
+// Das Tempo richtet sich danach, sonst käme bei 100 % öfter als alle 2 s ein Bild (zu schnell für RGB und Multispektral zusammen).
+function inFeldRechnen(w) {
+  const c = m3Rechnen(w.h, w.q, w.l, w.p), bild = Math.max(1, Math.floor(c.bild + 1e-6)), hoechst = Math.min(15, bild / 2), v = hoechst * w.p / 100, ab = x => Math.floor(x * 10 + 1e-6) / 10;
+  return Object.assign(c, { bild, vmax: ab(hoechst), v: ab(v), vGenau: v });
+}
 const inFeldLaenge = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function inFeldPunktAbstand(p, a, b) {
   const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
@@ -109,7 +115,7 @@ function inFeldStrecke(ringe, abstand) {
 }
 // Routen eines Gebiets (GeoJSON-Geometrie), w = Werte (w.a = Abstand zur Grenze in m): { routen, fehlt } – fehlt = Teil zu schmal für den Abstand
 function inFeldRouten(g, w, zeit, gel) { // gel = { G, start } für Geländefolge (gelaende.js), sonst alles auf Flughöhe ab Startpunkt
-  const c = m3Rechnen(w.h, w.q, w.l, w.p), routen = []; let fehlt = false;
+  const c = inFeldRechnen(w), routen = []; let fehlt = false;
   for (const poly of g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]) {
     const [lon, lat] = poly[0][0], N0 = m3Netz(lon, lat, 0), offen = r => r.slice(0, -1).map(p => p.slice(0, 2));
     let stuecke = [];
@@ -133,7 +139,7 @@ function inFeldRouten(g, w, zeit, gel) { // gel = { G, start } für Geländefolg
 }
 // Routendatei als Wegpunktroute (DJI WPML 1.0.6): an jedem Punkt anhalten = gerade Strecken ohne abgeschnittene Ecken; Auslösung nach Weg
 function inFeldWpml(o) {
-  const t = (k, v) => `<wpml:${k}>${v}</wpml:${k}>`, c = m3Rechnen(o.h, o.q, o.l, o.p), v = c.vGenau, n = o.P.length, hoehe = i => o.H ? o.H[i] : o.h, nr = t('payloadPositionIndex', 0);
+  const t = (k, v) => `<wpml:${k}>${v}</wpml:${k}>`, c = inFeldRechnen(o), v = c.vGenau, n = o.P.length, hoehe = i => o.H ? o.H[i] : o.h, nr = t('payloadPositionIndex', 0);
   const weg = o.P.reduce((x, p, i) => x + (i ? inFeldLaenge(p, o.P[i - 1]) : 0), 0);
   const winkel = (a, b) => { let g = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI + o.az; while (g > 180) g -= 360; while (g <= -180) g += 360; return g; };
   const kopf = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/1.0.6">\n<Document>\n';

@@ -73,7 +73,7 @@ const c = vm.createContext({ console }); c.window = c.self = c;
 for (const f of ['applikationskarte/lib/turf.min.js', 'gemeinsam/flugroute.js']) vm.runInContext(lies(f), c);
 const app = lies('flugplan/app.js');
 vm.runInContext(app.slice(app.indexOf('function abstandZu'), app.indexOf('/* ---------- Karte ---------- */')), c);
-const F = vm.runInContext('({ m3GebietRouten, m3Dateiname, m3Fehler, abstandZu, M3_STD })', c), zu = r => [...r, r[0]];
+const F = vm.runInContext('({ m3Rechnen, m3GebietRouten, m3Dateiname, m3Fehler, abstandZu, M3_STD })', c), zu = r => [...r, r[0]];
 
 pruefe('Zwei Teilflächen = zwei Routen; Rand 10 m verlängert das Gebiet von 150 auf 170 m = 5 Linien zu 28.7 m', () => {
   const w = Object.assign({}, F.M3_STD.duengung, { k: 90 });
@@ -123,7 +123,7 @@ pruefe('Hinweis bei geänderter, gelöschter oder nicht mehr aktiver Feldgrenze'
 
 gruppe('IM-Flugplan (v1.4) · Im Feld bleiben');
 vm.runInContext(lies('flugplan/infeld.js'), c); vm.runInContext(lies('flugplan/gelaende.js'), c);
-const I = vm.runInContext('({ inFeldRouten, inFeldAbstand, inFeldKanten, inFeldSicht, inFeldWege, inFeldBahnen })', c);
+const I = vm.runInContext('({ inFeldRechnen, inFeldRouten, inFeldAbstand, inFeldKanten, inFeldSicht, inFeldWege, inFeldBahnen })', c);
 const W = o => Object.assign({}, F.M3_STD.unkraut, { p: 80, a: 5, i: true, k: 90 }, o);
 const poly = (...ringe) => ({ type: 'Polygon', coordinates: ringe.map(r => zu(r.map(N.zurueck))) });
 // unabhängig nachgemessen: Punkte alle 0.5 m auf der Route, Abstand zu den Kanten in Metern, innen/aussen nach Strahlverfahren
@@ -143,6 +143,12 @@ const messen = (r, ringe) => {
   }
   return { min, aussen };
 };
+
+pruefe('Auslösung in ganzen Metern, höchstens ein Bild alle 2 s (25 m, 80 %: 4.48 → 4 m, 100 % = 2 m/s, 80 % = 1.6 m/s)', () => {
+  const r = I.inFeldRechnen(W()), voll = I.inFeldRechnen(W({ p: 100 })); gleich([r.bild, r.v, r.vmax, voll.v], [4, 1.6, 2, 2]);
+  for (const h of [12, 25, 30, 60, 80, 120]) for (const l of [50, 80, 90]) { const x = I.inFeldRechnen(W({ h, l, p: 100 })), g = F.m3Rechnen(h, 70, l, 100); wahr(Number.isInteger(x.bild) && x.bild >= 1 && x.bild <= g.bild && x.vGenau <= 15 && x.bild / x.vGenau >= 2 - 1e-9, `${h} m, ${l} %: ${x.bild}`); }
+  const k = I.inFeldRouten(poly([[0, 0], [300, 0], [300, 150], [0, 150]]), W(), 1).routen[0]; for (const t of [k.vorlage, k.ablauf]) wahr(t.includes('<wpml:actionTriggerParam>4<') && /<wpml:autoFlightSpeed>1\.6</.test(t), 'Datei');
+});
 
 pruefe('Rechteck 300 × 150 m, 25 m Höhe: Runde rund 5.5 m innen (Umfang 856 m), dann 15 Bahnen zu 289 m', () => {
   // von Hand: 25/21.7 = 1.152 cm × 2592 × 30 % = 8.96 m; innen 289 × 139 m (5 m + 0.55 Reserve), 139 / 8.96 = 15 Bahnen
@@ -176,13 +182,13 @@ pruefe('Zu schmal für den Abstand: keine Route bzw. Hinweis; Engstelle gibt zwe
   const eng = I.inFeldRouten(poly([[0, 0], [100, 0], [100, 46], [200, 46], [200, 0], [300, 0], [300, 100], [200, 100], [200, 54], [100, 54], [100, 100], [0, 100]]), W(), 1); gleich([eng.routen.length, eng.fehlt], [2, false]);
 });
 
-pruefe('Routendatei: Wegpunktroute, relativ zum Startpunkt, überall anhalten, Auslösung alle 4.48 m, wohlgeformt', () => {
-  // von Hand: 1.152 cm × 1944 × 20 % = 4.479 m; Tempo 4.479 / 2 × 80 % = 1.792 m/s
+pruefe('Routendatei: Wegpunktroute, relativ zum Startpunkt, überall anhalten, Auslösung alle 4 m, wohlgeformt', () => {
+  // von Hand: 1.152 cm × 1944 × 20 % = 4.479 m, ganze Meter 4; Tempo 4 / 2 × 80 % = 1.6 m/s
   const r = I.inFeldRouten(poly([[0, 0], [300, 0], [300, 150], [0, 150]]), W(), 1).routen[0], n = r.linien.length;
   gleich([wert(r.vorlage, 'templateType'), wert(r.vorlage, 'heightMode'), wert(r.ablauf, 'executeHeightMode'), wert(r.vorlage, 'globalHeight')], [['waypoint'], ['relativeToStartPoint'], ['relativeToStartPoint'], ['25']]);
   for (const x of [r.vorlage, r.ablauf]) {
     gleich(wert(x, 'index').map(Number), Array.from({ length: n }, (_, i) => i)); gleich(wert(x, 'actionGroupEndIndex').map(Number), [0, n - 1]); gleich(wert(x, 'actionTriggerType'), ['reachPoint', 'multipleDistance']);
-    wahr(Math.abs(+wert(x, 'actionTriggerParam')[0] - 4.479) < 0.001 && Math.abs(+wert(x, 'autoFlightSpeed')[0] - 1.792) < 0.001, 'Takt oder Tempo'); gleich(wert(x, 'payloadLensIndex'), ['visable,narrow_band']);
+    wahr(Math.abs(+wert(x, 'actionTriggerParam')[0] - 4) < 0.001 && Math.abs(+wert(x, 'autoFlightSpeed')[0] - 1.6) < 0.001, 'Takt oder Tempo'); gleich(wert(x, 'payloadLensIndex'), ['visable,narrow_band']);
     const st = []; for (const m of x.matchAll(/<(\/?)([A-Za-z:0-9]+)[^>]*>/g)) { if (m[1]) gleich(st.pop(), m[2]); else st.push(m[2]); } gleich(st, []); wahr(!/NaN|undefined|Infinity/.test(x), 'ungültiger Wert');
   }
   gleich([...new Set(wert(r.ablauf, 'waypointTurnMode'))], ['toPointAndStopWithDiscontinuityCurvature']); gleich([...new Set(wert(r.ablauf, 'executeHeight'))], ['25']);

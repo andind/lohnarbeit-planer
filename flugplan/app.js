@@ -4,7 +4,7 @@
    Liest /jd-sync.json und /jd-feldgrenzen.json aus der Dropbox (schreibt der NAS-Dienst jd-sync); geplante Routen in /flugplan.json (siehe ablage.js).
    Eigene Angaben (Werte, zuletzt benutzte Gebiete) bleiben auf dem Gerät: localStorage fp_*, Felder in IndexedDB im-flugplan.
    Berechnung der Route: gemeinsam/flugroute.js (gleich wie IM-Applikationskarten). */
-const APP_VERSION = '1.6', APP_STAND = '29.12.2026';
+const APP_VERSION = '1.7', APP_STAND = '29.12.2026';
 const CFG = window.APP_CONFIG || {};
 const lsJson = k => { try { return JSON.parse(ls(k) || 'null'); } catch { return null; } };
 const fmtN = (n, d = 0) => Number(n).toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -254,7 +254,7 @@ const App = {
     if (g && JSON.stringify(geometrie(g.geo)) !== JSON.stringify(f.geo)) { this.setFeld(this.ausGrenze(f, g)); toast('Die Feldgrenze wurde in MyJohnDeere geändert und ist hier nachgeführt.'); } else this.neu();
   },
   neu(einpassen) {
-    const f = this.feld, w = this.w(), c = m3Rechnen(w.h, w.q, w.l, w.p), fehler = m3Fehler(w);
+    const f = this.feld, w = this.w(), c = w.i ? inFeldRechnen(w) : m3Rechnen(w.h, w.q, w.l, w.p), fehler = m3Fehler(w);
     this.fehlt = false; const gel = w.i && w.g; if (gel && f && !f.gel && !this.gelErr) this.gelHolen(); const gelFehlt = gel ? this.gelStand() : '';
     try { if (gelFehlt) this.rs = []; else if (f && w.i) { const x = inFeldRouten(f.geo, w, Date.now(), gel ? { G: f.gel, start: f.start } : null); this.rs = x.routen; this.fehlt = x.fehlt; } else this.rs = f ? m3GebietRouten(f.geo, w, Date.now()) : []; } catch (e) { console.warn(e); this.rs = []; }
     const ok = this.rs.length > 0 && this.rs.every(r => r.linien.length >= 2);
@@ -279,7 +279,7 @@ const App = {
       $('#fussTxt').textContent = `Rund ${fmtN(min)} min Flugzeit · ${fmtN(Math.ceil(weg / c.bild))} Auslösungen`;
       h = `<dl class="zahlen"><div><dt>Flugzeit</dt><dd>${fmtN(min)} min</dd></div><div><dt>Auslösungen</dt><dd>${fmtN(Math.ceil(weg / c.bild))}</dd></div><div><dt>Tempo</dt><dd>${fmtN(c.v, 1)} m/s</dd></div></dl>
         <p class="klein">Geschätzt, ohne Start und Rückflug. Auflösung <b>${fmtN(c.ms, 1)} cm</b> Multispektral, <b>${fmtN(c.rgb, 1)} cm</b> RGB. Linienabstand ${fmtN(c.abstand)} m. Höchste Geschwindigkeit bei dieser Höhe und Überlappung: ${fmtN(c.vmax, 1)} m/s.</p>
-        ${min > 30 ? '<p class="hinw" style="margin-top:8px">Über 30 Minuten: Akkuwechsel einplanen.</p>' : ''}${this.rs.length > 1 ? `<p class="hinw" style="margin-top:8px">${this.rs.length} Teilflächen geben ${this.rs.length} Dateien.</p>` : ''}${this.fehlt ? '<p class="hinw" style="margin-top:8px">Schmale Teile des Feldes sind für den Abstand zur Grenze zu eng und fehlen in der Route.</p>' : ''}`;
+        ${min > 30 ? '<p class="hinw" style="margin-top:8px">Über 30 Minuten: Akkuwechsel einplanen oder höher fliegen.</p>' : ''}${this.rs.length > 1 ? `<p class="hinw" style="margin-top:8px">${this.rs.length} Teilflächen geben ${this.rs.length} Dateien.</p>` : ''}${this.fehlt ? '<p class="hinw" style="margin-top:8px">Schmale Teile des Feldes sind für den Abstand zur Grenze zu eng und fehlen in der Route.</p>' : ''}`;
       if (w.i && w.g) {
         const H = this.rs.flatMap(r => r.H), z0 = gelHoehe(f.gel, f.start), lo = Math.min(...H), hi = Math.max(...H), G = gelBereich(f.gel, this.rs.flatMap(r => r.linien));
         h += `<p class="klein">Gelände unter der Route <b>${fmtN(G[0])} bis ${fmtN(G[1])} m ü. M.</b>, Startpunkt ${fmtN(z0)} m. Die Drohne fliegt <b>${fmtN(lo)} bis ${fmtN(hi)} m</b> über dem Startpunkt und bleibt damit ${fmtN(Math.min(...this.rs.map(r => r.ueber[0])))} bis ${fmtN(Math.max(...this.rs.map(r => r.ueber[1])))} m über dem Gelände.</p>`;
