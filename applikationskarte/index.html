@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-iTGgKz6qUns3y35DLvGv6YS5qAsgiLXAiQMjb4U88Zc=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-BZum83DEiDtcPEoT+SJKGC8BH1/dw05GOwTG6NqjMRI=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -165,8 +165,13 @@ body.grenze .rx-only{display:none!important}
 #kartenknoepfe{position:absolute;right:10px;top:10px;z-index:802;display:flex;gap:8px}
 #kartenknoepfe>button{border-color:transparent;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 #kartenknoepfe>button[aria-expanded=true]{background:var(--accent);color:var(--accent-fg)}
-.parzctl{position:absolute;right:0;top:54px;width:256px;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:12px;background:var(--panel);box-shadow:0 4px 18px rgba(0,0,0,.35)}
-.parzctl .warn{font-size:13px}
+.parzctl{position:absolute;right:0;top:54px;width:330px;max-width:calc(100vw - 20px);max-height:calc(100vh - 150px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--panel);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.parzctl>*{flex:none}.parzctl .warn{display:block;font-size:13px;padding:0 0 6px 34px}
+.eb{border-top:1px solid var(--line)}.ebz{display:flex;align-items:center;gap:6px;min-height:52px}
+.ebz .check{flex:1;min-width:0;min-height:48px}.ebz .check span{min-width:0}.ebz b,.ebz small{display:block;line-height:1.25}
+.ebz small{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ebz small:empty{display:none}
+.ebz button{flex:none;width:44px;min-height:44px;padding:0}
+.eb.aus .check{opacity:.55;cursor:default}
 .drawbar{position:absolute;left:10px;right:10px;bottom:26px;z-index:804;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-end;padding:10px 12px;border-radius:12px;background:var(--panel);box-shadow:0 4px 18px rgba(0,0,0,.35)}
 .drawbar>span{flex:1 1 200px;font-weight:600;font-size:15px}
 .legend{background:var(--panel);color:var(--fg);padding:9px 12px;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.3);font-size:14px;font-variant-numeric:tabular-nums}
@@ -201,15 +206,16 @@ dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 
-@media (max-width:1000px){#bKarte{display:none}} /* steht auch unter «Ebenen» */
+@media (max-width:1000px){
+  .mapbar{width:auto;right:132px}
+  #kartenknoepfe{flex-direction:column-reverse;align-items:flex-end}
+}
 @media (max-height:520px) and (orientation:landscape){.top{height:48px}#schritte{padding:8px;gap:8px}}
 @media (orientation:portrait) and (max-width:800px){
   main{flex-direction:column-reverse}
   #panel{width:auto;flex:56 1 0;min-height:0;border-right:0;border-top:1px solid var(--line)}
   .mapwrap{flex:44 1 0;min-height:0}
   .top{padding:0 10px}.brand .ver,.sync .lang,.legend{display:none!important}
-  .mapbar{width:auto;right:112px}
-  #kartenknoepfe{flex-direction:column-reverse;align-items:flex-end}
   .drawbar{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom))}
 }
 </style>
@@ -423,14 +429,16 @@ dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-
   <div class="results" id="results" hidden></div>
   <div id="kartenknoepfe"><button id="bFieldZoom" type="button">Zum Feld</button><button id="bKarte" type="button">Landeskarte</button><button id="bEbenen" type="button" aria-expanded="false">Ebenen</button>
     <div class="parzctl" id="ebenen" hidden>
-      <label class="check"><input type="checkbox" id="cLk"> Landeskarte</label>
-      <label class="check"><input type="checkbox" id="cParz"> Parzellengrenzen</label>
-      <input type="range" id="rParz" min="0.2" max="1" step="0.05" aria-label="Deckkraft Parzellen">
-      <span class="warn" id="parzZoom" hidden>Erst ab näherem Zoom sichtbar</span>
-      <label class="check"><input type="checkbox" id="cBB"> Bodenbedeckung (AV)</label>
-      <span class="warn" id="bbZoom" hidden>Ab näherem Zoom sichtbar</span>
-      <label class="check" title="Taste Z"><input type="checkbox" id="cZonen"> Zonen</label>
-      <label class="check"><input type="checkbox" id="cIdxL"> Grundlage (Satellit, Drohne, Ertrag)</label>
+      <div class="status">Oben in der Liste liegt auf der Karte zuoberst.</div>
+      <div id="ebListe">
+        <div class="eb" data-eb="grz"><div class="ebz"><label class="check"><input type="checkbox" id="cGrz"><span><b>Feldgrenze</b><small id="eb_grz"></small></span></label><button type="button" data-r="-1" aria-label="Feldgrenze nach oben">▲</button><button type="button" data-r="1" aria-label="Feldgrenze nach unten">▼</button></div></div>
+        <div class="eb" data-eb="zonen"><div class="ebz"><label class="check" title="Taste Z"><input type="checkbox" id="cZonen"><span><b>Zonen</b><small id="eb_zonen"></small></span></label><button type="button" data-r="-1" aria-label="Zonen nach oben">▲</button><button type="button" data-r="1" aria-label="Zonen nach unten">▼</button></div></div>
+        <div class="eb" data-eb="idx"><div class="ebz"><label class="check"><input type="checkbox" id="cIdxL"><span><b>Grundlage für Zonen</b><small id="eb_idx"></small></span></label><button type="button" data-r="-1" aria-label="Grundlage für Zonen nach oben">▲</button><button type="button" data-r="1" aria-label="Grundlage für Zonen nach unten">▼</button></div></div>
+        <div class="eb" data-eb="bb"><div class="ebz"><label class="check"><input type="checkbox" id="cBB"><span><b>Bodenbedeckung</b><small id="eb_bb">amtliche Vermessung</small></span></label><button type="button" data-r="-1" aria-label="Bodenbedeckung nach oben">▲</button><button type="button" data-r="1" aria-label="Bodenbedeckung nach unten">▼</button></div><span class="warn" id="bbZoom" hidden>Ab näherem Zoom sichtbar</span></div>
+        <div class="eb" data-eb="parz"><div class="ebz"><label class="check"><input type="checkbox" id="cParz"><span><b>Parzellengrenzen</b><small id="eb_parz"></small></span></label><button type="button" data-r="-1" aria-label="Parzellengrenzen nach oben">▲</button><button type="button" data-r="1" aria-label="Parzellengrenzen nach unten">▼</button></div><input type="range" id="rParz" min="0.2" max="1" step="0.05" aria-label="Deckkraft Parzellen"><span class="warn" id="parzZoom" hidden>Erst ab näherem Zoom sichtbar</span></div>
+        <div class="eb" data-eb="ortho"><div class="ebz"><label class="check"><input type="checkbox" id="cOrtho"><span><b>Drohnenbild (GeoTIFF)</b><small id="eb_ortho"></small></span></label><button type="button" data-r="-1" aria-label="Drohnenbild (GeoTIFF) nach oben">▲</button><button type="button" data-r="1" aria-label="Drohnenbild (GeoTIFF) nach unten">▼</button></div></div>
+      </div>
+      <button type="button" id="bEbStd">Standard wiederherstellen</button>
     </div>
   </div>
   <div class="drawbar" id="drawbar" hidden>
@@ -519,7 +527,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="lib/proj4.js"></script>
 <script>
 "use strict";
-const VERSION = "1.47";
+const VERSION = "1.48";
 { const v = document.getElementById("apVer"); if (v) v.textContent = "v" + VERSION; } // v1.40: Version in der Titelleiste aus VERSION (stand fest auf v1.35)
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
@@ -538,26 +546,48 @@ let editing = null;    // 'field' | zone id
 const START_BOUNDS = [[47.012, 7.335], [47.062, 7.420]];   // Gemeinde Schüpfen
 const map = L.map("map", { zoomControl:true });
 map.fitBounds(START_BOUNDS);
-map.createPane("ortho"); map.getPane("ortho").style.zIndex = 250;
-map.createPane("parz"); map.getPane("parz").style.zIndex = 260; map.getPane("parz").style.pointerEvents = "none";
+// v1.48: jede Ebene hat ihren eigenen Kartenbereich, die Reihenfolge ist wählbar (EB_STD: zuoberst zuerst). Luftbild/Landeskarte liegen immer zuunterst.
+const EB_STD = ["grz", "zonen", "idx", "bb", "parz", "ortho"], LS_EB = "appkarte.ebenen";
+let ebFolge = EB_STD.slice();
+try { const v = JSON.parse(localStorage.getItem(LS_EB)); if (Array.isArray(v)) ebFolge = [...new Set(v.filter(k => EB_STD.includes(k)).concat(EB_STD))]; } catch(e){}
+EB_STD.concat("vorschau").forEach(k => map.createPane(k));
+["idx", "parz", "ortho", "vorschau"].forEach(k => { map.getPane(k).style.pointerEvents = "none"; });   // Klicks gehen an die Zonen darunter
+map.getPane("vorschau").style.zIndex = 390;
+function ebOrdnen(){
+  ebFolge.forEach((k, i) => { map.getPane(k).style.zIndex = 380 - i*10; $("ebListe").append(document.querySelector(`[data-eb="${k}"]`)); });
+  document.querySelectorAll("#ebListe [data-r]").forEach(b => { const i = ebFolge.indexOf(b.closest("[data-eb]").dataset.eb); b.disabled = b.dataset.r==="-1" ? i===0 : i===ebFolge.length-1; });
+}
+ebOrdnen();
+$("ebListe").addEventListener("click", e => {
+  const b = e.target.closest("[data-r]"); if (!b) return;
+  const r = b.closest("[data-eb]"), i = ebFolge.indexOf(r.dataset.eb), j = i + +b.dataset.r;
+  if (j<0 || j>=ebFolge.length) return;
+  [ebFolge[i], ebFolge[j]] = [ebFolge[j], ebFolge[i]]; ebOrdnen(); lsSet(LS_EB, ebFolge);
+  (b.disabled ? r.querySelector("[data-r]:not(:disabled)") : b).focus();
+});
+$("bEbStd").addEventListener("click", () => {
+  ebFolge = EB_STD.slice(); ebOrdnen(); lsSet(LS_EB, ebFolge);
+  ebHand = false; pzPref.grz = pzPref.ortho = pzPref.on = true; pzPref.bb = false; pzPref.op = 0.8;
+  map.removeLayer(bbLayer); applyParz(); loadBB(); ebenenFuer(schrittOffen); grzVis(); orVis();
+});
 map.pm.setLang("de");
 const wmts = l => `https://wmts.geo.admin.ch/1.0.0/${l}/default/current/3857/{z}/{x}/{y}.jpeg`;
 const att = '© <a href="https://www.swisstopo.admin.ch" target="_blank">swisstopo</a>';
 const luft = L.tileLayer(wmts("ch.swisstopo.swissimage"), { maxNativeZoom:19, maxZoom:21, attribution:att }).addTo(map);
 const lk = L.tileLayer(wmts("ch.swisstopo.pixelkarte-farbe"), { maxNativeZoom:18, maxZoom:21, attribution:att });
 const kat = L.tileLayer.wms("https://wms.geo.admin.ch/", { layers:"ch.kantone.cadastralwebmap-farbe", format:"image/png", transparent:true, version:"1.3.0", maxZoom:21, attribution:att, pane:"parz" });
-function lkZeigen(an){   // Landeskarte statt Luftbild (Knopf auf der Karte und unter «Ebenen»)
+function lkZeigen(an){   // Landeskarte statt Luftbild (Knopf auf der Karte)
   map.removeLayer(an ? luft : lk); (an ? lk : luft).addTo(map);
-  $("cLk").checked = an; $("bKarte").textContent = an ? "Luftbild" : "Landeskarte";
+  $("bKarte").textContent = an ? "Luftbild" : "Landeskarte";
 }
 $("bKarte").addEventListener("click", () => lkZeigen(!map.hasLayer(lk)));
-$("cLk").addEventListener("change", e => lkZeigen(e.target.checked));
 $("bEbenen").addEventListener("click", () => { const zu = !$("ebenen").hidden; $("ebenen").hidden = zu; $("bEbenen").setAttribute("aria-expanded", String(!zu)); });
 map.on("click", () => { $("ebenen").hidden = true; $("bEbenen").setAttribute("aria-expanded", "false"); });
 const LS_PZ = "appkarte.parzellen";
 let pzPref = { on:true, op:0.8, bb:false, agri:true, zonen:true, idx:true };
 try { const v = JSON.parse(localStorage.getItem(LS_PZ)); if (v) pzPref = Object.assign(pzPref, v); } catch(e){}
-pzPref.zonen = pzPref.idx = true;   // Zonen und Grundlage schaltet seit v1.46 der offene Schritt (ebenenFuer)
+pzPref.zonen = pzPref.idx = pzPref.grz = pzPref.ortho = true;   // beim Start alles sichtbar, was geladen ist
+let ebHand = false;   // Zonen und Grundlage schaltet der offene Schritt (ebenenFuer), bis sie jemand von Hand umschaltet
 function applyParz(){
   $("cZonen").checked = pzPref.zonen; $("cIdxL").checked = pzPref.idx;
   $("cParz").checked = pzPref.on; $("cBB").checked = pzPref.bb; $("rParz").value = pzPref.op; $("rParz").hidden = !pzPref.on;
@@ -600,7 +630,7 @@ async function loadBB(){
     const feats = await avFetch("ms:LCSF", [bb.getSouth(), bb.getWest(), bb.getNorth(), bb.getEast()]);
     if (my!==bbReq) return;
     bbLayer.clearLayers();
-    L.geoJSON({ type:"FeatureCollection", features:feats }, { pmIgnore:true, interactive:true, bubblingMouseEvents:true,
+    L.geoJSON({ type:"FeatureCollection", features:feats }, { pane:"bb", pmIgnore:true, interactive:true, bubblingMouseEvents:true,
       style: f => ({ color:bbColor(f.properties.Art), weight:1, fillColor:bbColor(f.properties.Art), fillOpacity:.3 }),
       onEachFeature: (f, l) => l.bindTooltip(BB_NAME[f.properties.Art] || (f.properties.Art||"").replace(/_/g," "), { sticky:true, className:"zlabel" })
     }).addTo(bbLayer);
@@ -610,7 +640,7 @@ function zoneVis(){
   const show = pzPref.zonen && S.modus!=="grenze";
   zoneLayers.forEach(l => show ? (map.hasLayer(l) || l.addTo(map)) : map.removeLayer(l));
   if (show) { if (!map.hasLayer(previewLayer)) previewLayer.addTo(map); } else map.removeLayer(previewLayer);
-  $("cZonen").checked = pzPref.zonen;
+  $("cZonen").checked = pzPref.zonen; if ($("legend")) $("legend").hidden = !pzPref.zonen;
   $("bZonenVis").textContent = pzPref.zonen ? "Zonen ausblenden" : "Zonen einblenden";
 }
 function setZonen(on){ if (!on) stopEdit(); pzPref.zonen = on; zoneVis(); try { localStorage.setItem(LS_PZ, JSON.stringify(pzPref)); } catch(e){} }
@@ -618,10 +648,20 @@ function idxVis(){
   if (pzPref.idx) { if (!map.hasLayer(s2Layer)) s2Layer.addTo(map); } else map.removeLayer(s2Layer);
   $("cIdxL").checked = pzPref.idx;
 }
-$("cZonen").addEventListener("change", e => setZonen(e.target.checked));
-$("cIdxL").addEventListener("change", e => { pzPref.idx = e.target.checked; idxVis(); try { localStorage.setItem(LS_PZ, JSON.stringify(pzPref)); } catch(err){} });
+function grzVis(){ if (fieldLayer){ if (pzPref.grz) map.hasLayer(fieldLayer) || fieldLayer.addTo(map); else map.removeLayer(fieldLayer); } $("cGrz").checked = pzPref.grz; }
+function orVis(){ if (ortho && ortho.layer){ if (pzPref.ortho) map.hasLayer(ortho.layer) || ortho.layer.addTo(map); else map.removeLayer(ortho.layer); } $("cOrtho").checked = pzPref.ortho; }
+// Liste «Ebenen»: was geladen ist, steht klein darunter; ohne Inhalt nicht wählbar
+function ebUI(){
+  const da = { grz:S.field ? S.feld || "ohne Namen" : "", zonen:S.modus==="grenze" ? "" : S.zones.length ? `${S.zones.length} Zone${S.zones.length>1 ? "n" : ""}` : "nur Grundrate", idx:s2Data ? $("idxTitle").textContent : "", ortho:ortho && ortho.layer ? ortho.name : "" };
+  const leer = { grz:"noch keine Feldgrenze", zonen:"nur bei «Applikationskarte»", idx:"Satellit, NDVI oder Ertrag wählen", ortho:"noch kein Bild geladen" };
+  Object.keys(da).forEach(k => { const r = document.querySelector(`[data-eb="${k}"]`); $("eb_" + k).textContent = da[k] || leer[k]; r.classList.toggle("aus", !da[k]); r.querySelector("input").disabled = !da[k]; });
+}
+$("cGrz").addEventListener("change", e => { if (!e.target.checked && editing==="field") stopEdit(); pzPref.grz = e.target.checked; grzVis(); });
+$("cOrtho").addEventListener("change", e => { pzPref.ortho = e.target.checked; orVis(); });
+$("cZonen").addEventListener("change", e => { ebHand = true; setZonen(e.target.checked); });
+$("cIdxL").addEventListener("change", e => { ebHand = true; pzPref.idx = e.target.checked; idxVis(); try { localStorage.setItem(LS_PZ, JSON.stringify(pzPref)); } catch(err){} });
 document.addEventListener("keydown", e => {
-  if ((e.key==="z" || e.key==="Z") && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) setZonen(!pzPref.zonen);
+  if ((e.key==="z" || e.key==="Z") && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){ ebHand = true; setZonen(!pzPref.zonen); }
 });
 $("cBB").addEventListener("change", e => {
   pzPref.bb = e.target.checked;
@@ -713,7 +753,7 @@ function render(){
   const parts = (c.base?[c.base]:[]).concat(c.zones);
   if (!grenze) parts.forEach(p => {
     if (!p.geom) return;
-    L.geoJSON(p.geom, { pmIgnore:true, interactive:false, style:{ stroke:false, fillColor:color(p.rate,lo,hi), fillOpacity:.55 } }).addTo(previewLayer);
+    L.geoJSON(p.geom, { pane:"zonen", pmIgnore:true, interactive:false, style:{ stroke:false, fillColor:color(p.rate,lo,hi), fillOpacity:.55 } }).addTo(previewLayer);
   });
   zoneLayers.forEach((lay,id) => {
     const z = S.zones.find(x=>x.id===id); if(!z) return;
@@ -802,9 +842,9 @@ function renderVg(){
     } catch(e){ console.warn(e); vgCache = { inner:null, band:clean(field) }; }
   }
   if (!vgCache) return;
-  if (vgCache.band) L.geoJSON(vgCache.band, { pmIgnore:true, interactive:false,
+  if (vgCache.band) L.geoJSON(vgCache.band, { pane:"grz", pmIgnore:true, interactive:false,
     style:{ stroke:false, fillColor:"#ff7a1a", fillOpacity:.38 } }).addTo(vgLayer);
-  if (vgCache.inner) L.geoJSON(vgCache.inner, { pmIgnore:true, interactive:false,
+  if (vgCache.inner) L.geoJSON(vgCache.inner, { pane:"grz", pmIgnore:true, interactive:false,
     style:{ color:"#ff7a1a", weight:2, dashArray:"8 6", fill:false } }).addTo(vgLayer);
   const ha = areaHa(vgCache.band);
   $("vgHa").innerHTML = `<b>${fmt(ha,2)} ha</b>` + (vgCache.inner ? "" : " · Feld zu schmal");
@@ -993,7 +1033,7 @@ map.on("pm:create", e => {
 $("bFieldDraw").addEventListener("click", () => startDraw("field","Polygon"));
 $("bFieldAdd").addEventListener("click", () => { if (!S.field){ startDraw("field","Polygon"); return; } startDraw("add","Polygon"); $("drawTxt").textContent = "Teilfläche: Punkte setzen, Doppelklick oder «Fertig» schliesst"; });
 $("bFieldHole").addEventListener("click", () => { if (!S.field){ toast("Zuerst eine Feldgrenze zeichnen oder laden."); return; } startDraw("hole","Polygon"); $("drawTxt").textContent = "Aussparung: Fläche umranden, die nicht zum Feld gehört"; });
-$("bZonenVis").addEventListener("click", () => setZonen(!pzPref.zonen));
+$("bZonenVis").addEventListener("click", () => { ebHand = true; setZonen(!pzPref.zonen); });
 $("bZonePoly").addEventListener("click", () => startDraw("zone","Polygon"));
 $("bZoneRect").addEventListener("click", () => startDraw("zone","Rectangle"));
 
@@ -1005,7 +1045,8 @@ function setField(f, fit=true){
   if (fieldLayer){ map.removeLayer(fieldLayer); fieldLayer=null; }
   if (!f){ S.field=null; render(); return; }
   S.field = { type:"Feature", properties:{}, geometry:f.geometry };
-  fieldLayer = L.geoJSON(S.field, { style:fieldStyle(), interactive:false }).addTo(map).getLayers()[0];
+  fieldLayer = L.geoJSON(S.field, { pane:"grz", style:fieldStyle(), interactive:false }).getLayers()[0];
+  pzPref.grz = true; grzVis();   // eine neue Grenze ist immer sichtbar
   fieldLayer.on("pm:edit", () => { S.field.geometry = fieldLayer.toGeoJSON().geometry; render(); });
   if (fit) map.fitBounds(fieldLayer.getBounds(), { padding:[30,30] });
   render();
@@ -1015,7 +1056,7 @@ $("bFieldDel").addEventListener("click", () => { stopEdit(); setField(null); });
 $("bFieldEdit").addEventListener("click", () => {
   if (!fieldLayer){ toast("Noch keine Feldgrenze vorhanden."); return; }
   if (editing==="field"){ stopEdit(); return; }
-  stopEdit(); editing = "field"; fieldLayer.pm.enable({ allowSelfIntersection:false, snappable:true });
+  stopEdit(); pzPref.grz = true; grzVis(); editing = "field"; fieldLayer.pm.enable({ allowSelfIntersection:false, snappable:true });
   showEditBar("Feldgrenze bearbeiten: Punkte ziehen, Rechtsklick auf Punkt löscht ihn");
 });
 $("bFieldLoad").addEventListener("click", () => $("fField").click());
@@ -1092,7 +1133,7 @@ function applyImported(f){
 
 /* ---------- Zonen ---------- */
 function addZoneLayer(z){
-  const lay = L.geoJSON(feat(z.geom)).getLayers()[0];
+  const lay = L.geoJSON(feat(z.geom), { pane:"zonen" }).getLayers()[0];
   lay.setStyle({ fill:true, fillOpacity:0.01 });
   lay.bindTooltip("", { sticky:true, className:"zlabel" });
   lay.on("click", () => { if (!drawMode){ schrittAuf(2); select(z.id, false); } });
@@ -1134,6 +1175,7 @@ function loadState(st, fit=true){
   if (!S.betrieb) S.betrieb = BETRIEB_STD;
   syncForm();
   S.zones.forEach(addZoneLayer);
+  ebHand = false; ebenenFuer(schrittOffen);
   applyModus();
   if (S.field) setField(S.field, fit); else render();
   if (fit && !S.field && S.zones.length){ const g=L.featureGroup([...zoneLayers.values()]); map.fitBounds(g.getBounds(),{padding:[30,30]}); }
@@ -1563,7 +1605,7 @@ const S2_RAMP = ["#a50026","#e34a33","#fdae61","#fee08b","#d9ef8b","#91cf60","#1
 const s2Tiff = new Map();
 let s2Items = [], s2Sel = null, s2Data = null, s2Busy = false, s2CheckRun = 0;
 const s2Layer = L.layerGroup();
-const s2Renderer = L.canvas({ padding:0.3 });
+const s2Renderer = L.canvas({ padding:0.3, pane:"idx" }), zrRenderer = L.canvas({ padding:0.3, pane:"vorschau" });
 let s2Op = 0.75;
 
 function s2Hex(c){ return [1,3,5].map(k=>parseInt(c.slice(k,k+2),16)); }
@@ -1734,7 +1776,7 @@ function idxShow(title){
   $("bKbAdd").hidden = s2Data.src==="komb" || !s2Data.nOk;
   $("bKbAdd").textContent = "＋ Zur Kombination"; $("bKbAdd").disabled = false;
   KB.lastTitle = title;
-  ebenenFuer(1); schritteUI();
+  ebenenFuer(1); pzPref.idx = true; idxVis(); schritteUI();   // neues Bild immer zeigen
   $("idxSec").scrollIntoView({ block:"nearest" });
 }
 function s2FillEdge(grid, cls, n, passes){
@@ -1853,7 +1895,7 @@ function zrPreview(){
   for (let j=0;j<T.h;j++) for (let i=0;i<T.w;i++){
     if (!T.inField[j*T.w+i]) continue;
     const ring = [T.corner(i,j), T.corner(i+1,j), T.corner(i+1,j+1), T.corner(i,j+1)].map(c=>[c[1],c[0]]);
-    L.polygon(ring, { renderer:s2Renderer, pmIgnore:true, interactive:false, color:"#ffffff", weight:1, opacity:.9, fill:false }).addTo(zrPrevLayer);
+    L.polygon(ring, { renderer:zrRenderer, pmIgnore:true, interactive:false, color:"#ffffff", weight:1, opacity:.9, fill:false }).addTo(zrPrevLayer);
   }
 }
 function zrUI(){
@@ -2088,10 +2130,10 @@ async function orRender(){
   const url = URL.createObjectURL(blob);
   const ll = c => { const v = proj4("EPSG:3857","EPSG:4326",c); return [v[1], v[0]]; };
   const bounds = L.latLngBounds([ll([mx0,my0]), ll([mx1,my1])]);
-  const layer = L.imageOverlay(url, bounds, { pane:"ortho", opacity:+$("rOr").value, interactive:false }).addTo(map);
+  const layer = L.imageOverlay(url, bounds, { pane:"ortho", opacity:+$("rOr").value, interactive:false });
   if (ortho.layer) map.removeLayer(ortho.layer);
   if (ortho.url) URL.revokeObjectURL(ortho.url);
-  Object.assign(ortho, { layer, url, bounds });
+  Object.assign(ortho, { layer, url, bounds }); orVis();
 }
 // v1.34: Index-GeoTIFF – Name aus dem Dateinamen, gültige Werte (kein NoData, normierte Indizes nur −1 … 1)
 const OR_NORM_IDX = new Set(["NDVI","NDRE","GNDVI","ENDVI","NDWI","NDYI","OSAVI","BNDVI","NDREI","GRVI"]);
@@ -2118,6 +2160,7 @@ async function orLoad(file){
   const nImg = await tiff.getImageCount();
   if (nImg===1 && W*H > 120e6) throw new Error("Das Bild ist sehr gross und hat keine Übersichten. In WebODM mit Option «cog» oder gröberer Auflösung (z. B. 5 cm) neu erstellen.");
   if (ortho) orRemove();
+  pzPref.ortho = true;   // ein neues Bild ist immer sichtbar
   ortho = { tiff, img, def, epsg, bb:img.getBoundingBox(), W, H, spp, bits, name:file.name, size:file.size, date:file.lastModified, metric: epsg!==4326, T:OR_ID, pairs:[], mode:"auto" };
   if (spp===1 && (isFloat || bits>16)){
     // v1.34: Index-GeoTIFF (z. B. NDVI «GeoTIFF (Raw)» aus WebODM) – ein Kanal mit Kommazahlen
@@ -2164,7 +2207,7 @@ function orRemove(){
   if (drawMode && String(drawMode).startsWith("or")) endDraw();
   if (ortho.layer) map.removeLayer(ortho.layer);
   if (ortho.url) URL.revokeObjectURL(ortho.url);
-  ortho = null; orPtLayer.clearLayers();
+  ortho = null; orPtLayer.clearLayers(); ebUI();
   $("orInfo").textContent = ""; ["bOrZoom","bOrDel","orOpRow","orIdx","orAlign"].forEach(id => $(id).hidden = true);
 }
 
@@ -2214,7 +2257,7 @@ async function orApply(){
 function orPickStart(){
   if (!ortho) return;
   endDraw(); stopEdit();
-  drawMode = "or1"; orTmp = null;
+  drawMode = "or1"; orTmp = null; pzPref.ortho = true; orVis();
   orOpacityBefore = +$("rOr").value; ortho.layer.setOpacity(1);
   map.getContainer().classList.add("picking");
   $("drawTxt").textContent = "1/2 · Gut erkennbaren Punkt im DROHNENBILD anklicken (Wegkreuzung, Schachtdeckel, Feldecke)";
@@ -2255,7 +2298,7 @@ function orInit(){
       $("bOrIdx").textContent = isIdx ? `${ortho.idxName} über dem Feld übernehmen` : "Grünindex über dem Feld berechnen";
       if (isIdx) $("orInfo").innerHTML += ` · ${ortho.idxName} ${fmt(ortho.lo,2)} bis ${fmt(ortho.hi,2)}`;
       map.fitBounds(ortho.bounds, { padding:[20,20] });
-      orDrawPts(); orAlignUI();
+      orDrawPts(); orAlignUI(); ebUI();
       toast(ortho.restored ? `Orthophoto geladen – gespeicherte Ausrichtung mit ${ortho.pairs.length} Passpunkt${ortho.pairs.length>1?"en":""} angewendet` : `Orthophoto geladen: ${file.name}`);
     } catch(err){ console.warn(err); $("orInfo").textContent = ""; toast(err.message && !/^[A-Z][a-z]+Error/.test(err.message) ? err.message : "Die Datei konnte nicht als GeoTIFF gelesen werden."); }
   });
@@ -2340,11 +2383,12 @@ function schrittAuf(i){
   schritte.forEach((el, k) => { el.classList.toggle("auf", k===i); el.querySelector(".kopf").setAttribute("aria-expanded", String(k===i)); });
   if (i>=0){ ebenenFuer(i); $("schritte").scrollTop += schritte[i].getBoundingClientRect().top - $("schritte").getBoundingClientRect().top - 10; }
 }
-// Schritt «Grundlage» zeigt das Bild ohne Zonen, alle anderen die Zonen ohne Bild; von Hand jederzeit über «Ebenen»
+// Schritt «Grundlage» zeigt das Bild ohne Zonen, alle anderen die Zonen ohne Bild. Nach dem Umschalten von Hand (ebHand) bleibt es bei dieser Wahl.
 function ebenenFuer(i){
+  if (ebHand) return;
   const bild = i===1 && !!s2Data;
   pzPref.zonen = !bild; pzPref.idx = bild; if (bild) stopEdit();
-  zoneVis(); idxVis(); $("legend").hidden = bild;
+  zoneVis(); idxVis();
 }
 schritte.forEach((el, i) => el.querySelector(".kopf").addEventListener("click", () => schrittAuf(schrittOffen===i ? -1 : i)));
 document.querySelectorAll("[data-weiter]").forEach(b => b.addEventListener("click", () => schrittAuf(+b.dataset.weiter)));
@@ -2372,6 +2416,7 @@ function schritteUI(){
   const w = document.querySelector('[data-weiter="1"], [data-weiter="3"]');   // ohne Zonen geht es vom Feld direkt zum Export
   w.dataset.weiter = grenze ? "3" : "1"; w.textContent = grenze ? "Weiter: Export" : "Weiter: Grundlage";
   $("s2Zones").hidden = !(s2Data && s2Data.nOk);
+  ebUI();
 }
 /* ---------- Fenster «Feld wählen» und «MyJohnDeere und Dropbox» (ohne <dialog>, das auf der RC Pro nicht aufgeht) ---------- */
 function fensterZu(){ document.querySelectorAll(".fbg").forEach(w => { w.hidden = true; }); }

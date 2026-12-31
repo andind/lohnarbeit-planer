@@ -10,7 +10,7 @@ Die Dropbox wird nur nachgebildet (keine echten Daten, kein Netz nötig). Geprü
   - IM-Verwaltung: jede Ansicht und jeder Spritzen-Reiter, Reiter anklicken, Auftrag öffnen
 Ende mit Code 1, wenn etwas fehlschlägt. Am Repository wird nichts geändert.
 """
-import asyncio, json, os, sys, tempfile, threading, functools
+import asyncio, json, os, sys, tempfile, threading, functools, struct
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -221,6 +221,19 @@ async def flugplan(b, base, fehler):
     await ctx.close()
 
 
+def ndvi_tif():
+    """Kleines Index-GeoTIFF (ein Kanal, Kommazahlen, WGS84) über dem erfundenen Feld."""
+    n = 16; daten = struct.pack(f'<{n * n}f', *[.2 + .6 * i / n for j in range(n) for i in range(n)])
+    felder = [(256, 3, [n]), (257, 3, [n]), (258, 3, [32]), (259, 3, [1]), (262, 3, [1]), (273, 4, None), (277, 3, [1]), (278, 3, [n]), (279, 4, [len(daten)]), (339, 3, [3]),
+              (33550, 12, [.004 / n, .0013 / n, 0]), (33922, 12, [0, 0, 0, 7.40, 47.0013, 0]), (34735, 3, [1, 1, 0, 2, 1024, 0, 1, 2, 2048, 0, 1, 4326])]
+    pos = 8 + 2 + 12 * len(felder) + 4; zusatz = b''; ifd = struct.pack('<H', len(felder)); start = pos + sum(struct.calcsize(f"<{len(w)}{ {3: 'H', 12: 'd'}[t]}") for _, t, w in felder if w and len(w) > 1)
+    for tag, t, w in felder:
+        w = w or [start]; roh = struct.pack(f"<{len(w)}{ {3: 'H', 4: 'I', 12: 'd'}[t]}", *w)
+        if len(roh) > 4: ifd += struct.pack('<HHII', tag, t, len(w), pos + len(zusatz)); zusatz += roh
+        else: ifd += struct.pack('<HHI', tag, t, len(w)) + roh.ljust(4, b'\0')
+    return struct.pack('<2sHI', b'II', 42, 8) + ifd + struct.pack('<I', 0) + zusatz + daten
+
+
 async def applikationskarte(b, base, fehler):
     """IM-Applikationskarten (ab v1.46, vier Schritte): vom Feld über Ertragskarte und Zonen bis zum Senden, «Nur Feldgrenze», Handy. Erfundene Felder."""
     ring = lambda x, y, dx, dy: [[[[x, y], [x + dx, y], [x + dx, y + dy], [x, y + dy], [x, y]]]]
@@ -281,7 +294,18 @@ async def applikationskarte(b, base, fehler):
         auftrag = [v for k, v in dateien.items() if k.startswith('/jd-upload/') and k.endswith('.json')]; soll(len(auftrag) == 1 and auftrag[0]['art'] == 'rx' and auftrag[0]['feldId'] == 'f1', 'Auftrag /jd-upload'); soll('übertragen' in await pg.inner_text('#bStand'), 'Knopf oben rechts zeigt die Übertragung nicht')
         async with pg.expect_download() as d: await pg.click('#bExport')
         soll((await d.value).suggested_filename.endswith('.zip'), 'Export als Datei'); await pg.wait_for_timeout(500); soll(len(dateien.get('/applikationskarten.json', {}).get('projekte', [])) == 1, 'Karte nicht in der Dropbox')
-        await pg.click('#bEbenen'); await pg.check('#cLk'); soll(await pg.inner_text('#bKarte') == 'Luftbild', 'Landeskarte'); await pg.click('#bEbenen'); soll(not await pg.is_visible('#ebenen'), 'Ebenen schliessen')
+        await pg.click('#bKarte'); soll(await pg.inner_text('#bKarte') == 'Luftbild', 'Landeskarte')
+        # Ebenen (v1.48): Feldgrenze, Grundlage und GeoTIFF schalten, Wahl bleibt beim Schrittwechsel, Reihenfolge wird gemerkt
+        await pg.click('#bEbenen'); soll(not await pg.locator('#cLk').count() and await pg.is_disabled('#cOrtho'), 'Ebenen: Landeskarte weg, GeoTIFF ohne Bild gesperrt')
+        await pg.uncheck('#cGrz'); soll(not await pg.evaluate('map.hasLayer(fieldLayer)'), 'Feldgrenze ausblenden'); await pg.check('#cGrz'); soll(await pg.evaluate('map.hasLayer(fieldLayer)'), 'Feldgrenze einblenden')
+        await pg.check('#cIdxL'); await pg.evaluate('schrittAuf(2); schrittAuf(3)'); soll(await pg.evaluate('map.hasLayer(s2Layer) && map.hasLayer(previewLayer)'), 'Grundlage von Hand bleibt nicht')
+        z = "k => +map.getPane(k).style.zIndex"; soll(await pg.evaluate(f"({z})('zonen') > ({z})('idx')"), 'Standard-Reihenfolge')
+        await pg.click('[data-eb="idx"] [data-r="-1"]'); soll(await pg.evaluate(f"({z})('idx') > ({z})('zonen') && ({z})('grz') > ({z})('idx')") and await pg.evaluate("localStorage['appkarte.ebenen']") == '["grz","idx","zonen","bb","parz","ortho"]', 'Reihenfolge ändern')
+        await pg.evaluate("stopEdit(); map.fitBounds(zoneLayers.get(S.zones[0].id).getBounds()); select(null)"); await pg.wait_for_timeout(500)
+        soll(await pg.evaluate("(() => { const m = document.querySelector('#map').getBoundingClientRect(), c = turf.pointOnFeature(feat(S.zones[0].geom)).geometry.coordinates, p = map.latLngToContainerPoint([c[1], c[0]]), e = document.elementFromPoint(m.left + p.x, m.top + p.y); return e.matches('path.leaflet-interactive'); })()"), 'Zone unter der Grundlage nicht anklickbar')
+        await pg.set_input_files('#fOr', files=[{'name': 'test_ndvi.tif', 'mimeType': 'image/tiff', 'buffer': ndvi_tif()}]); await pg.wait_for_function("!document.querySelector('#cOrtho').disabled")
+        soll('test_ndvi.tif' in await pg.inner_text('#eb_ortho') and await pg.evaluate('map.hasLayer(ortho.layer)'), 'GeoTIFF laden'); await pg.uncheck('#cOrtho'); soll(not await pg.evaluate('map.hasLayer(ortho.layer)'), 'GeoTIFF ausblenden')
+        await pg.click('#bEbStd'); soll(await pg.evaluate("map.hasLayer(ortho.layer) && !map.hasLayer(s2Layer) && ebFolge.join() === EB_STD.join()"), 'Standard wiederherstellen'); await pg.evaluate('orRemove()'); await pg.click('#bEbenen'); soll(not await pg.is_visible('#ebenen'), 'Ebenen schliessen')
         await pg.click('#bStand'); soll('2 Kunden' in await pg.inner_text('#jdInfo') and await pg.is_visible('#bJdReq'), 'Fenster MyJohnDeere'); await pg.keyboard.press('Escape'); soll(not await pg.is_visible('#wStand'), 'Escape schliesst das Fenster nicht')
         await pg.click('[data-m="grenze"]'); soll(not await pg.is_visible('[data-schritt="2"]') and await pg.is_visible('#bFieldExport') and await pg.is_visible('#bGrzSave') and not await pg.is_visible('#bExport'), '«Nur Feldgrenze»')
         await pg.click('#bGrzSave'); soll(await pg.is_visible('#grzName'), 'Feldgrenze speichern'); await pg.click('#bGrzSaveYes'); await pg.wait_for_timeout(300); soll(any(isinstance(v, dict) and v.get('art') == 'grenze' for v in dateien.values()), 'Auftrag Feldgrenze')
@@ -302,7 +326,7 @@ async def applikationskarte(b, base, fehler):
         for i in range(4):
             if i: await hy.click(f'[data-schritt="{i}"] .kopf')
             soll(await hy.evaluate(passt), f'Handy: Schritt {i + 1} läuft über')
-        soll((await hy.locator('#map').bounding_box())['height'] > 300, 'Handy: Karte zu klein'); await hy.click('#bFieldZoom'); await hy.click('#search', position={'x': 190, 'y': 20}); await hy.click('#bEbenen'); await hy.check('#cLk')
+        soll((await hy.locator('#map').bounding_box())['height'] > 300, 'Handy: Karte zu klein'); await hy.click('#bFieldZoom'); await hy.click('#search', position={'x': 190, 'y': 20}); await hy.click('#bKarte'); await hy.click('#bEbenen'); await hy.click('#bEbStd'); soll(await hy.evaluate("(() => { const r = document.querySelector('#ebenen').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })()"), 'Handy: Ebenen ausserhalb')
         await hy.set_viewport_size({'width': 844, 'height': 390}); await hy.wait_for_timeout(200); soll(await hy.evaluate(passt), 'Handy quer läuft über'); await hy.click('#bEbenen'); await hy.click('#bFieldZoom'); await hy.click('#search', position={'x': 120, 'y': 20})
     except Exception as e: err.append(str(e).split('\n')[0])
     fehler += [f'IM-Applikationskarten: {e}' for e in err]

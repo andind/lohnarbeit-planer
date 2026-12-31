@@ -1,4 +1,4 @@
-IM-Applikationskarten v1.47 als App – by Andreas Indermühle
+IM-Applikationskarten v1.48 als App – by Andreas Indermühle
 =======================================================
 
 Eine Webseite lässt sich nur als App installieren, wenn sie über https aus dem
@@ -37,7 +37,12 @@ Bedienung in vier Schritten (ab v1.46, Aussehen wie IM-Flugplan)
    - 3 Zonen: Arbeit, Produkt, Raten; Zonen erstellen oder von Hand zeichnen.
    - 4 Kontrolle und Export: Fläche und Menge, Operations Center, USB-Stick, Datei, Feldgrenze.
    - Ein Schritt ist offen, die anderen zeigen ihren Stand. In Schritt 2 zeigt die Karte das Bild,
-     sonst die Zonen; umschalten unter «Ebenen» (dort auch Landeskarte, Parzellen, Bodenbedeckung).
+     sonst die Zonen.
+   - «Ebenen» (ab v1.48): Feldgrenze, Zonen, Grundlage (NDVI, Ertrag), Bodenbedeckung, Parzellen und
+     Drohnenbild (GeoTIFF) ein- und ausschalten, mit ▲▼ die Reihenfolge ändern (oben = zuoberst; das
+     Gerät merkt sie sich). Wer Zonen oder Grundlage von Hand umschaltet, behält diese Wahl in allen
+     Schritten; «Standard wiederherstellen» setzt alles zurück.
+   - Luftbild oder Landeskarte: Knopf auf der Karte.
    - Oben rechts: Stand der Dropbox. Antippen für Anmeldung, Neu laden, Abgleich anfordern.
    - «Nur Feldgrenze» blendet Zonen und Export der Applikationskarte aus.
 
