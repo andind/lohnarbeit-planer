@@ -1,4 +1,4 @@
-IM-Applikationskarten v1.46 als App – by Andreas Indermühle
+IM-Applikationskarten v1.47 als App – by Andreas Indermühle
 =======================================================
 
 Eine Webseite lässt sich nur als App installieren, wenn sie über https aus dem
@@ -30,9 +30,10 @@ Internet kommt. Als Datei vom PC (Doppelklick) läuft sie weiterhin, aber ohne
 
 Bedienung in vier Schritten (ab v1.46, Aussehen wie IM-Flugplan)
    - 1 Feld: Feld aus MyJohnDeere wählen (die aktive Grenze wird geladen), Parzellen anklicken
-     oder Grenze zeichnen. Eingeklappt: Feldgrenzen in MyJohnDeere, Grenze anpassen, Kunde und
-     Feld eintippen, Datei oder IM-Vermessung. Dazu das Vorgewende.
-   - 2 Grundlage: Satellit, Drohne (Orthophoto, Flugroute), Ertrag oder Kombi.
+     oder Grenze zeichnen. Eingeklappt: Feldgrenzen in MyJohnDeere, Grenze anpassen, Datei
+     oder IM-Vermessung. Dazu das Vorgewende. Feld, das es in MyJohnDeere noch nicht gibt:
+     Feldliste › «Neues Feld eintippen» (Kunde, Betrieb und Feld).
+   - 2 Grundlage: Satellit, Drohne (Orthophoto), Ertrag oder Kombi.
    - 3 Zonen: Arbeit, Produkt, Raten; Zonen erstellen oder von Hand zeichnen.
    - 4 Kontrolle und Export: Fläche und Menge, Operations Center, USB-Stick, Datei, Feldgrenze.
    - Ein Schritt ist offen, die anderen zeigen ihren Stand. In Schritt 2 zeigt die Karte das Bild,
@@ -56,17 +57,9 @@ Flächen aus der Tablet-App IM-Vermessung (ab v1.36)
      (neueste zuerst, übernommene mit ✓). Fläche wählen → wird als Feldgrenze geladen → Kunde und
      Feld wählen → «In MyJohnDeere speichern …».
 
-Flugeinstellungen für die DJI Mavic 3M (ab v1.41)
-   - Schritt 2 › Drohne › «Flugroute für die Mavic 3M planen»: alle Werte in der Reihenfolge von
-     DJI Pilot 2, für Düngung/Biomasse (80 m) oder Unkraut (25 m). Flughöhe, Überlappung und Rand
-     lassen sich ändern und werden auf dem Gerät gemerkt; Auflösung und Tempo werden berechnet.
-   - Mit geladener Feldgrenze: geschätzte Anzahl Auslösungen und Flugzeit, dazu das heutige
-     Zeitfenster mit Sonne über 30°.
-   - «Flugroute für DJI Pilot 2 (.kmz)» (ab v1.42) speichert Gebiet und Einstellungen als Route:
-     auf eine microSD-Karte kopieren, in die Fernbedienung stecken, in Pilot 2 «Flugroute» ›
-     «Route importieren (KMZ/KML)». Mehrere Teilflächen geben mehrere Dateien.
-   - Direkt auf der Fernbedienung geht es einfacher mit dem Programm IM-Flugplan (gleiche Berechnung).
-   - An der Fernbedienung bleiben: RTK, Rückkehrhöhe, Weissabgleich. Route vor jedem Flug prüfen.
+Flugrouten für die DJI Mavic 3M (seit v1.47 nicht mehr hier)
+   - Flugrouten plant nur noch das Programm IM-Flugplan. Es liest die Feldgrenzen aus MyJohnDeere:
+     eine hier gezeichnete oder geladene Grenze zuerst mit «In MyJohnDeere speichern …» ablegen.
 
 Datensicherung (ab NAS-Dienst jd-sync Version 69)
    - Die gespeicherten Karten (Dropbox /applikationskarten.json) sichert der NAS-Dienst täglich

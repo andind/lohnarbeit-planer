@@ -204,7 +204,7 @@ module.exports = [
     files: ['gemeinsam/im-basis.js'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'script', globals: { ...browser, ...basisGlobals } }
   },
-  // Flugrouten (IM-Applikationskarten und IM-Flugplan): darf nur turf und JSZip voraussetzen
+  // Flugrouten (IM-Flugplan): darf nur turf und JSZip voraussetzen
   {
     files: ['gemeinsam/flugroute.js'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'script', globals: { ...browser, turf: 'readonly', JSZip: 'readonly' } }

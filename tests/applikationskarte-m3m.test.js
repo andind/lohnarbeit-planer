@@ -6,7 +6,7 @@ const { ROOT } = require('./umgebung.js');
 const lies = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const M = vm.runInNewContext(lies('gemeinsam/flugroute.js') + ';({ m3Rechnen, m3SonnenHoehe, m3Fenster, m3Kurs, m3Linien, m3Netz, m3Wpml, M3_STD })');
 
-gruppe('IM-Applikationskarten und IM-Flugplan · Flugeinstellungen M3M');
+gruppe('IM-Flugplan · Flugeinstellungen M3M');
 
 pruefe('60 m, 70/80 %: Auflösung und Tempo wie in DJI Pilot 2', () => {
   const r = M.m3Rechnen(60, 70, 80); wahr(Math.abs(r.ms - 2.77) < 0.006, 'GSD ' + r.ms); gleich(r.v, 5.3);

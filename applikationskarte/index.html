@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-pQmyr4n/FsKlUMU97DTrt8CcKXECOlGjrXOmmiGGc1o=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-iTGgKz6qUns3y35DLvGv6YS5qAsgiLXAiQMjb4U88Zc=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -144,11 +144,6 @@ body.grenze .rx-only{display:none!important}
 .pct.up{color:var(--accent)}.pct.dn{color:var(--warn)}
 .zahlen{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;margin:0}
 .zahlen dt{font-size:13px;color:var(--muted)}.zahlen dd{margin:0;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.m3t{border-collapse:collapse;width:100%;font-size:15px}
-.m3t th{text-align:left;font-size:14px;font-weight:700;color:var(--muted);padding:8px 0 2px}
-.m3t td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
-.m3t td+td{text-align:right;padding-left:10px;font-weight:600;font-variant-numeric:tabular-nums}
-.m3t small{display:block;font-weight:400;color:var(--muted);font-size:13px}
 
 /* Auswahllisten */
 .combo{position:relative;min-width:0}
@@ -163,7 +158,7 @@ body.grenze .rx-only{display:none!important}
 #map{position:absolute;inset:0;z-index:0;background:var(--chip);font:inherit}
 .leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:24px!important}
 .leaflet-container.picking{cursor:pointer}
-.mapbar{position:absolute;top:10px;left:64px;z-index:800;width:min(330px,calc(100% - 330px));min-width:130px}
+.mapbar{position:absolute;top:10px;left:64px;z-index:800;width:min(330px,calc(100% - 385px));min-width:130px}
 .mapbar input{border:0;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 .results{position:absolute;top:62px;left:64px;z-index:803;width:min(420px,calc(100% - 74px));background:var(--panel);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.35);overflow:hidden}
 .results button{width:100%;justify-content:flex-start;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line)}
@@ -190,6 +185,7 @@ dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-
 .fen{display:flex;flex-direction:column;width:100%;max-width:640px;max-height:100%;overflow:hidden}.fen.hoch{max-width:760px;height:100%}
 .dkopf{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
 .dkopf h2{flex:1;margin:0;font-size:19px}.dkopf input{flex:1}
+#bFeldNeu{margin:10px 16px;flex:none}
 .dinhalt{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 14px}#feldListe{padding-top:0}
 .zeile{display:flex;width:100%;gap:12px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:9px 4px;min-height:56px;font-weight:400}
 .zeile:first-child{border-top:0}.zeile.on{background:var(--accent-soft)}
@@ -319,29 +315,6 @@ dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-
 </div>
 <button id="bOrIdx">Grünindex über dem Feld berechnen</button>
 </div>
-<details id="m3Sec"><summary>Flugroute für die Mavic 3M planen</summary>
-<div id="m3Box" class="stapel">
-<div class="seg" id="m3Zweck"><button data-z="duengung">Düngung / Biomasse</button><button data-z="unkraut">Unkraut</button></div>
-<div class="grid2">
-<label class="f">Flughöhe über Boden (m)<input id="m3H" type="number" min="12" max="120" step="1"></label>
-<label class="f">Rand (m)<input id="m3R" type="number" min="0" max="100" step="1"></label>
-<label class="f">Überlappung seitlich (%)<input id="m3Q" type="number" min="10" max="90" step="1"></label>
-<label class="f">Überlappung nach vorne (%)<input id="m3L" type="number" min="10" max="90" step="1"></label>
-<label class="f">Höhenmodus<select id="m3M"><option value="agl">AGL, in Echtzeit folgen</option><option value="rel">Relativ zum Startpunkt</option></select></label>
-<label class="f">Sichere Startflughöhe (m)<input id="m3S" type="number" min="5" max="120" step="1"></label>
-<label class="f">Kurswinkel (°, leer = automatisch)<input id="m3K" type="number" min="0" max="359" step="1"></label>
-</div>
-<table class="m3t"><tbody id="m3Tab"></tbody></table>
-<div class="status" id="m3Feld"></div>
-<div class="status" id="m3Sonne"></div>
-<div class="row"><button id="bM3Kmz" class="pri">Flugroute für DJI Pilot 2 (.kmz)</button><button id="bM3Zeig" aria-pressed="false">Route auf Karte zeigen</button><button id="bM3Std" class="ghost">Vorgaben wiederherstellen</button></div>
-<details class="hilfe"><summary>Hilfe zu Flug und Fernbedienung</summary><div class="stapel">
-<div class="hint"><b>Auf die Fernbedienung:</b> Datei auf eine microSD-Karte kopieren, Karte in die Fernbedienung stecken, in Pilot 2 «Flugroute» › «Route importieren (KMZ/KML)». Vor jedem Flug Route, Höhe, Höhenmodus und Hindernisse in Pilot 2 kontrollieren.</div>
-<div class="hint"><b>Vor dem Flug:</b> höchstens 120 m über Boden. Mit Ausweis A1/A3 (Unterkategorie A3): 150 m Abstand zu Wohn-, Gewerbe-, Industrie- und Erholungsgebieten und zu unbeteiligten Personen mindestens die Flughöhe, nie unter 30 m (BAZL). Flugverbotszonen auf der Drohnenkarte prüfen. Bäume, Masten und Leitungen von Auge kontrollieren.</div>
-<div class="hint">Reihenfolge wie in DJI Pilot 2 (Flugroute › Kartierung). Auflösung nach DJI: Höhe ÷ 21.7 (Multispektral) bzw. ÷ 37.2 (RGB) in cm. In der Datei sind Gebiet, Kamera, Höhe, Überlappung, Rand, Tempo, Startflughöhe und Rückkehr am Ende. Rückkehrhöhe, Weissabgleich und RTK stellst du an der Fernbedienung ein.</div>
-</div></details>
-</div>
-</details>
 </div>
 <div class="stapel" data-quelle="ertrag" hidden>
 <div class="status" id="ykNote"></div><div class="status" id="ykInfo"></div>
@@ -471,6 +444,7 @@ dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-
 <div class="toast" id="toast" role="status"></div>
 <div class="fbg" id="wFeld" hidden><div class="fen hoch" role="dialog" aria-modal="true" aria-label="Feld wählen">
   <div class="dkopf"><input id="feldQ" placeholder="Kunde oder Feld suchen" autocomplete="off" spellcheck="false"><button type="button" data-zu>Schliessen</button></div>
+  <button type="button" id="bFeldNeu">Neues Feld eintippen</button>
   <div class="dinhalt" id="feldListe"></div>
 </div></div>
 <div class="fbg" id="wStand" hidden><div class="fen" role="dialog" aria-modal="true" aria-label="MyJohnDeere und Dropbox">
@@ -543,10 +517,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="lib/jszip.min.js"></script>
 <script src="lib/geotiff.js"></script>
 <script src="lib/proj4.js"></script>
-<script src="../gemeinsam/flugroute.js?v=2"></script>
 <script>
 "use strict";
-const VERSION = "1.46";
+const VERSION = "1.47";
 { const v = document.getElementById("apVer"); if (v) v.textContent = "v" + VERSION; } // v1.40: Version in der Titelleiste aus VERSION (stand fest auf v1.35)
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
@@ -729,10 +702,9 @@ function compute(){
 }
 
 /* ---------- Darstellung ---------- */
-let lastCalc = null, m3Bereit = false;   // m3Bereit: Flugeinstellungen aufgebaut (m3Init am Schluss)
+let lastCalc = null;
 function render(){
   const c = compute(); lastCalc = c;
-  if (m3Bereit) m3FeldUI();
   const rates = [S.grundrate, ...S.zones.map(z=>z.rate)];
   const lo = Math.min(...rates), hi = Math.max(...rates);
 
@@ -1959,102 +1931,6 @@ function s2Init(){
 s2Init();
 zrInit();
 
-/* ---------- v1.41: Flugeinstellungen DJI Mavic 3M (Reihenfolge wie DJI Pilot 2), v1.42: Flugroute als KMZ ---------- */
-// Berechnung der Flugrouten (M3_STD, m3Rechnen … m3Kmz): gemeinsam/flugroute.js, gleich wie in IM-Flugplan
-const LS_M3 = "appkarte.m3m";
-let m3 = Object.assign({ zweck:"duengung", duengung:{}, unkraut:{} }, lsGet(LS_M3) || {});
-if (!M3_STD[m3.zweck]) m3.zweck = "duengung";
-function m3Werte(){ return Object.assign({}, M3_STD[m3.zweck], m3[m3.zweck]); }
-const M3_INP = { m3H:["h",12,120], m3R:["r",0,100], m3Q:["q",10,90], m3L:["l",10,90], m3S:["s",5,120], m3K:["k",0,359] };
-function m3UI(){
-  const w = m3Werte(), c = m3Rechnen(w.h, w.q, w.l), agl = w.m==="agl";
-  document.querySelectorAll("#m3Zweck button").forEach(b => b.classList.toggle("on", b.dataset.z===m3.zweck));
-  Object.entries(M3_INP).forEach(([id,[k]]) => { $(id).value = w[k]; });
-  $("m3M").value = w.m;
-  const zeilen = [
-    ["Route"],
-    ["Kamera", "M3M · RGB+MS"],
-    ["Erfassung", "Ortho Collection"],
-    ["Ortho GSD", `${fmt(c.ms,2)} cm`, `ergibt sich aus der Höhe · RGB ${fmt(c.rgb,2)} cm`],
-    ["Höhenmodus", agl ? "AGL" : "Relativ zum Startpunkt", agl ? (w.h<30 ? "geht in Pilot 2 erst ab 30 m" : "") : "nur auf ebenem Feld, Start auf gleicher Höhe wie das Feld"],
-    ...(agl ? [["In Echtzeit folgen", "EIN", "keine DSM-Datei nötig"]] : []),
-    [agl ? "Terrain-Follow-Flughöhe" : "Routenflughöhe", `${fmt(w.h,0)} m`],
-    ["Höhenlagenoptimierung", "AUS"],
-    ["Sichere Startflughöhe", `${fmt(w.s,0)} m`, "höher als alle Bäume, Masten und Gebäude in der Nähe"],
-    ["Geschwindigkeit", `${fmt(c.v,1)} m/s`, "Regler ganz nach rechts, Pilot 2 begrenzt selbst"],
-    ["Kurswinkel", w.k!=="" ? `${w.k}°` : "automatisch", w.k!=="" ? "" : "Richtung mit den wenigsten Wenden"],
-    ["Aktion beenden", "Rückkehrfunktion", "Rückkehrhöhe über alle Hindernisse stellen"],
-    ["Erweiterte Einstellungen"],
-    ["Seitliche Überlappungsrate", `${fmt(w.q,0)} %`],
-    ["Überlappungsrate nach vorne", `${fmt(w.l,0)} %`],
-    ["Rand", `${fmt(w.r,0)} m`, "0 m, wenn Bahn, Strasse oder Häuser angrenzen"],
-    ["Fotomodus", "Zeitgesteuerte Intervallaufnahme"],
-    ["Benutzerdefinierter Kamerawinkel", "AUS", "Kamera schaut senkrecht nach unten"],
-    ["Startgeschwindigkeit", "10 m/s", "Flug bis zum ersten Punkt der Route"],
-    ["Kamera und RTK"],
-    ["Verzerrungskorrektur (Dewarping)", "AUS"],
-    ["Weissabgleich RGB", "sonnig (fest)"],
-    ["RTK", "FIX vor dem Start"]
-  ];
-  $("m3Tab").innerHTML = zeilen.map(z => z.length===1 ? `<tr><th colspan="2">${z[0]}</th></tr>` : `<tr><td>${z[0]}${z[2] ? `<small>${z[2]}</small>` : ""}</td><td>${z[1]}</td></tr>`).join("");
-  m3FeldUI();
-}
-const m3Ebene = L.layerGroup().addTo(map);
-let m3Zeigen = false;
-function m3Routen(){ return m3GebietRouten(feat(S.field).geometry, m3Werte(), Date.now()); }
-function m3RouteUI(){
-  m3Ebene.clearLayers(); $("bM3Zeig").textContent = m3Zeigen ? "Route ausblenden" : "Route auf Karte zeigen"; $("bM3Zeig").setAttribute("aria-pressed", String(m3Zeigen));
-  if (!m3Zeigen || !S.field) return;
-  m3Routen().forEach(r => {
-    const ll = r.linien.map(p => [p[1],p[0]]);
-    L.polyline(ll, { color:"#c026d3", weight:3, interactive:false, pmIgnore:true }).addTo(m3Ebene);
-    if (ll.length) L.circleMarker(ll[0], { radius:7, color:"#ffffff", weight:2, fillColor:"#16a34a", fillOpacity:1, interactive:false, pmIgnore:true }).addTo(m3Ebene);
-  });
-}
-async function m3Export(){
-  if (!S.field){ toast("Zuerst eine Feldgrenze wählen, zeichnen oder laden."); return; }
-  const w = m3Werte();
-  if (m3Fehler(w)){ toast(m3Fehler(w)); return; }
-  const rs = m3Routen();
-  if (rs.some(r => r.linien.length<2)){ toast("Für dieses Feld konnten keine Fluglinien berechnet werden. Feldgrenze prüfen."); return; }
-  const name = m3Dateiname(S.feld, w.h);
-  try {
-    if (rs.length===1){ const ort = await saveAs(name + ".kmz", () => m3Kmz(rs[0]), "appkarte-dji", "DJI-Flugroute", "application/vnd.google-earth.kmz", ".kmz"); if (ort) toast(`Flugroute gespeichert: ${ort}`); }
-    else { for (let i=0; i<rs.length; i++) download(`${name}_${i+1}.kmz`, await m3Kmz(rs[i])); toast(`${rs.length} Flugrouten gespeichert, je Teilfläche eine (Download-Ordner).`); }
-  } catch(e){ console.warn(e); toast("Flugroute konnte nicht gespeichert werden."); }
-}
-function m3FeldUI(){
-  m3RouteUI();
-  const w = m3Werte(), c = m3Rechnen(w.h, w.q, w.l);
-  let lat = 47.04, lon = 7.38;
-  if (S.field){
-    const p = turf.centroid(feat(S.field)).geometry.coordinates;
-    lon = p[0]; lat = p[1];
-    const weg = m3Routen().reduce((x, r) => x + r.weg, 0);
-    $("m3Feld").innerHTML = `Route für dieses Feld, geschätzt: <b>${fmt(Math.ceil(weg/c.bild),0)}</b> Auslösungen (je 1 RGB- und 4 Multispektralbilder), <b>${fmt(Math.max(1, Math.ceil(weg/c.v/60)),0)} min</b> Flugzeit auf der Route, ohne Start und Rückflug. Linienabstand ${fmt(c.abstand,0)} m.`;
-  } else $("m3Feld").textContent = `Linienabstand ${fmt(c.abstand,0)} m. Mit einer Feldgrenze werden Bilder und Flugzeit geschätzt.`;
-  const d = new Date(), s = m3Fenster(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), lat, lon), uhr = t => new Date(t).toLocaleTimeString("de-CH", { hour:"2-digit", minute:"2-digit" });
-  $("m3Sonne").innerHTML = s.von===null ? `<span class="warn">Sonne heute zu tief:</span> höchstens ${fmt(s.max,0)}°, DJI empfiehlt für Multispektral mindestens 30°.` : `Sonne heute über 30°: <b>${uhr(s.von)}–${uhr(s.bis)}</b> (Empfehlung DJI für Multispektral).`;
-}
-function m3Init(){
-  const merken = () => { lsSet(LS_M3, m3); m3UI(); };
-  document.querySelectorAll("#m3Zweck button").forEach(b => b.addEventListener("click", () => { m3.zweck = b.dataset.z; merken(); }));
-  Object.entries(M3_INP).forEach(([id,[k,min,max]]) => $(id).addEventListener("change", e => {
-    const v = parseFloat(String(e.target.value).replace(",","."));
-    if (isNaN(v) && k==="k") m3[m3.zweck] = Object.assign({}, m3[m3.zweck], { k:"" });
-    if (!isNaN(v)){
-      if (k==="h" && v>120) toast("Höchstens 120 m über Boden sind in der offenen Kategorie erlaubt.");
-      m3[m3.zweck] = Object.assign({}, m3[m3.zweck], { [k]:Math.min(max, Math.max(min, Math.round(v))) });
-    }
-    merken();
-  }));
-  $("m3M").addEventListener("change", e => { m3[m3.zweck] = Object.assign({}, m3[m3.zweck], { m:e.target.value }); merken(); });
-  $("bM3Kmz").addEventListener("click", m3Export);
-  $("bM3Zeig").addEventListener("click", () => { if (!S.field && !m3Zeigen){ toast("Zuerst eine Feldgrenze wählen, zeichnen oder laden."); return; } m3Zeigen = !m3Zeigen; m3RouteUI(); });
-  $("bM3Std").addEventListener("click", () => { m3[m3.zweck] = {}; merken(); });
-  m3Bereit = true; m3UI();
-}
-
 /* ---------- Drohne: Orthophoto (GeoTIFF aus WebODM) ---------- */
 const OR_DEFS = {
   2056:"+proj=somerc +lat_0=46.9524055555556 +lon_0=7.43958333333333 +k_0=1 +x_0=2600000 +y_0=1200000 +ellps=bessel +towgs84=674.374,15.056,405.346,0,0,0,0 +units=m +no_defs",
@@ -2484,7 +2360,7 @@ function schritteUI(){
   $("feldSub").textContent = [S.kunde, ha].filter(Boolean).join(" · ") || "aus MyJohnDeere";
   const stand = [
     [S.field ? [S.feld || "ohne Namen", ha].join(" · ") : "", S.feld ? S.feld + " · noch keine Grenze" : "Feld wählen"],
-    [s2Data ? $("idxTitle").textContent : "", grenze ? "Bild zur Kontrolle, Flugroute" : "Satellit, Drohne oder Ertrag"],
+    [s2Data ? $("idxTitle").textContent : "", grenze ? "Bild zur Kontrolle" : "Satellit, Drohne oder Ertrag"],
     [n ? `${n} Zone${n>1 ? "n" : ""}${S.produkt ? " · " + S.produkt : ""}` : "", "Noch keine Zonen"],
     ["", grenze ? "Feldgrenze speichern oder ausgeben" : n ? `${$("sTot").textContent} · senden, USB-Stick oder Datei` : "Senden, USB-Stick oder Datei"]
   ];
@@ -2509,9 +2385,15 @@ function feldListe(){
     .sort((a, b) => a.k.localeCompare(b.k, "de") || a.f.name.localeCompare(b.f.name, "de"));
   $("feldListe").innerHTML = l.slice(0, 400).map(o => `<button type="button" class="zeile${JD.field && JD.field.id===o.f.id ? " on" : ""}" data-fid="${jdEsc(o.f.id)}"><span><b>${jdEsc(o.f.name)}</b><small>${jdEsc(o.k)}</small></span><em>${o.f.flaeche!=null ? fmt(o.f.flaeche,2) + " ha" : ""}</em></button>`).join("")
     + (l.length>400 ? `<p class="hint">${l.length - 400} weitere Felder – Suche eingrenzen.</p>` : "")
-    || `<p class="hint">${JD.stamm ? "Kein passendes Feld. Neue Felder unter «Kunde und Feld eintippen» erfassen." : "Noch keine Felder geladen. Zuerst oben rechts mit Dropbox anmelden."}</p>`;
+    || `<p class="hint">${JD.stamm ? "Kein passendes Feld. Neue Felder mit «Neues Feld eintippen» erfassen." : "Noch keine Felder geladen. Zuerst oben rechts mit Dropbox anmelden."}</p>`;
 }
 function feldFenster(){ $("feldQ").value = ""; feldListe(); $("wFeld").hidden = false; $("feldQ").focus(); const on = $("feldListe").querySelector(".on"); if (on) on.scrollIntoView({ block:"center" }); }
+// v1.47: mit einem Feld aus MyJohnDeere ist das Eintippen ausgeblendet (jdFieldCheck); ein neues Feld beginnt eine neue Karte beim gleichen Kunden
+$("bFeldNeu").addEventListener("click", async () => {
+  fensterZu();
+  if ($("feldHand").hidden){ if (!(await askKeep("Es wird ein neues Feld eingetippt."))) return; resetKeep(); }
+  feldEintippen();
+});
 $("bFeld").addEventListener("click", feldFenster);
 $("feldQ").addEventListener("input", feldListe);
 $("feldQ").addEventListener("keydown", e => { if (e.key==="Enter"){ const b = $("feldListe").querySelector("[data-fid]"); if (b) b.click(); } });
@@ -2519,7 +2401,8 @@ $("feldListe").addEventListener("click", async e => {
   const b = e.target.closest("[data-fid]"); if (!b) return;
   const f = jdFields().find(x => x.id===b.dataset.fid); if (!f) return;
   fensterZu();
-  const kunde = (jdClients().find(c => c.id===f.client) || {}).name || "", feld = f.name, betrieb = jdFarmName(f.farm) || S.betrieb;
+  const kunde = (jdClients().find(c => c.id===f.client) || {}).name || "", feld = f.name,
+    betrieb = jdFarmName(f.farm) || (jdNorm(S.kunde)===jdNorm(kunde) ? S.betrieb : BETRIEB_STD);   // nie den Betrieb des vorherigen Kunden behalten
   // gleiche Regel wie beim Eintippen (kfCommit): eine Grenze ohne Kunde/Feld bleibt, sonst Rückfrage und neue Karte
   const wechsel = (S.kunde && jdNorm(S.kunde)!==jdNorm(kunde)) || (S.feld && jdNorm(S.feld)!==jdNorm(feld));
   if (wechsel && hasContent()){
@@ -2724,7 +2607,7 @@ async function kfCommit(kind, v, it){
     saveDraft(); fileNameUI();
   }
   if (kind==="feld" && it && it.kunde && !S.kunde){ S.kunde = it.kunde; $("iKunde").value = it.kunde; cbKunde.revert(it.kunde); saveDraft(); }
-  jdFieldCheck(kind==="feld");
+  jdFieldCheck(kind==="feld"); schritteUI();
 }
 function jdGrenzen(fieldId, mitArch){
   const l = ((JD.geo && JD.geo.fields) || {})[fieldId] || [];
@@ -2734,11 +2617,13 @@ function jdFieldCheck(auto){
   const f = jdFieldOf(S.feld); JD.field = f;
   const row = $("jdFeldRow");
   nfUI();
+  $("feldHand").hidden = false;
   if (!f){ row.hidden = true; ykUI(); return; }
   // Kunde/Betrieb aus MyJohnDeere ergänzen, wenn leer
   if (!S.kunde){ const c = jdClients().find(x => x.id===f.client); if (c){ S.kunde = c.name; $("iKunde").value = c.name; } }
   if (!S.betrieb && f.farm){ S.betrieb = jdFarmName(f.farm); $("iBetrieb").value = S.betrieb; }
   row.hidden = false;
+  $("feldHand").hidden = (jdClientOf(S.kunde) || {}).id===f.client;   // Kunde, Betrieb und Feld kommen dann aus MyJohnDeere
   $("jdFeldInfo").textContent = `MyJohnDeere: ${f.name}${f.flaeche!=null ? " · " + fmt(f.flaeche,2) + " ha" : ""}`;
   grzListUI();
   ykUI();
@@ -3230,7 +3115,6 @@ if (!draft){ const alt = lsGet("appkarte.entwurf"); if (alt){ draft = Object.ass
 if (draft && (draft.field || (draft.zones && draft.zones.length) || draft.feld)) loadState(draft, false);
 else { syncForm(); applyModus(); render(); }
 savedSigInit(); fileNameUI();
-m3Init();
 schrittAuf(0);
 new ResizeObserver(() => map.invalidateSize()).observe($("map"));
 </script>

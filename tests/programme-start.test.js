@@ -33,9 +33,9 @@ pruefe('Gemeinsamer Code: gleiche ?v=-Nummer in allen index.html und sw.js, pass
   }
 });
 
-pruefe('Flugrouten: gleiche ?v=-Nummer in IM-Applikationskarten und IM-Flugplan, passend zu FLUGROUTE', () => {
+pruefe('Flugrouten: gleiche ?v=-Nummer in index.html und sw.js von IM-Flugplan, passend zu FLUGROUTE', () => {
   const v = fs.readFileSync(path.join(ROOT, 'gemeinsam/flugroute.js'), 'utf8').match(/const FLUGROUTE = "(\d+)"/)[1];
-  for (const f of ['applikationskarte/index.html', 'applikationskarte/sw.js', 'flugplan/index.html', 'flugplan/sw.js'])
+  for (const f of ['flugplan/index.html', 'flugplan/sw.js'])
     gleich((fs.readFileSync(path.join(ROOT, f), 'utf8').match(/flugroute\.js\?v=(\d+)/) || [])[1], v, f + ': ?v= von flugroute.js');
 });
 
