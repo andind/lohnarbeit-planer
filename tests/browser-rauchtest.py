@@ -277,7 +277,7 @@ async def applikationskarte(b, base, fehler):
         pg = await geraet(viewport={'width': 1440, 'height': 900})
         await pg.click('#bFeld'); await pg.fill('#feldQ', 'muster'); soll(await pg.locator('.zeile').count() == 1, 'Feldsuche'); await pg.click('.zeile')
         soll('Hinter Hof' in await pg.inner_text('#bFeld') and 'Fläche 4.3' in await pg.inner_text('#fieldInfo'), 'Feld wählen lädt die aktive Grenze nicht: ' + await pg.inner_text('#fieldInfo'))
-        soll(await pg.evaluate('S.betrieb') == 'Hof Muster', 'Betrieb nicht übernommen'); soll(not await pg.is_visible('#feldHand'), 'Eintippen trotz John-Deere-Feld sichtbar')
+        soll(await pg.evaluate('S.betrieb') == 'Hof Muster', 'Betrieb nicht übernommen'); soll(not await pg.is_visible('#bFeldAendern'), 'Name ändern trotz John-Deere-Feld sichtbar')
         await pg.click('#jdFeldRow summary'); soll(await pg.locator('.grzi').count() == 2, 'Feldgrenzen in MyJohnDeere fehlen')
         await pg.check('#cVg'); soll(await pg.is_visible('#iVgBreite') and 'ha' in await pg.inner_text('#vgHa'), 'Vorgewende'); await pg.uncheck('#cVg'); soll(await pg.evaluate(passt), 'Schritt 1 läuft über')
         await pg.click('[data-weiter="1"]'); await pg.click('[data-q="ertrag"]'); await pg.check('[data-yk]'); await pg.click('#bYkShow'); await pg.wait_for_selector('#idxSec', state='visible')
@@ -313,12 +313,26 @@ async def applikationskarte(b, base, fehler):
         await pg.click('[data-m="rx"]'); await pg.click('[data-schritt="2"] .kopf'); await pg.fill('#iProdukt', 'geändert'); await pg.click('[data-schritt="0"] .kopf'); await pg.click('#bFeld'); await pg.click('.zeile:has-text("Längmatt")'); await pg.click('#askBtns [value="no"]'); await pg.wait_for_timeout(300)
         soll('Längmatt' in await pg.inner_text('#bFeld') and await pg.evaluate('S.zones.length') == 0 and 'Fläche' in await pg.inner_text('#fieldInfo'), 'Feldwechsel')
         soll(await pg.evaluate('S.betrieb') != 'Hof Muster', 'Betrieb des vorherigen Kunden behalten')
-        # neues Feld eintippen: neue Karte beim gleichen Kunden; Abbrechen ändert nichts; ein bekannter Name verknüpft wieder
+        # neues Feld erfassen: zuerst der Kunde; Abbrechen ändert nichts; bestehender Name nimmt das Feld aus MyJohnDeere
+        async def neu(kunde, feld):
+            await pg.click('#bFeld'); await pg.click('#bFeldNeu'); soll(not await pg.is_visible('#neuFeld'), 'Neues Feld: zuerst der Kunde'); await pg.fill('#neuQ', kunde); await pg.press('#neuQ', 'Enter'); await pg.fill('#neuFeld', feld); await pg.press('#neuFeld', 'Enter'); await pg.wait_for_timeout(150)
         await pg.click('[data-schritt="2"] .kopf'); await pg.fill('#iProdukt', 'nochmals'); await pg.click('[data-schritt="0"] .kopf')
-        await pg.click('#bFeld'); await pg.click('#bFeldNeu'); await pg.click('#askBtns [value="cancel"]'); await pg.wait_for_timeout(200); soll(await pg.evaluate('S.feld') == 'Längmatt' and not await pg.is_visible('#feldHand'), 'Neues Feld: Abbrechen')
-        await pg.click('#bFeld'); await pg.click('#bFeldNeu'); await pg.click('#askBtns [value="no"]'); await pg.wait_for_selector('#iFeld', state='visible'); soll(await pg.evaluate("S.feld === '' && !S.field && S.kunde === 'Beispiel Anna'"), 'Neues Feld: leere Karte beim gleichen Kunden')
-        await pg.fill('#iFeld', 'Neuland'); await pg.press('#iFeld', 'Enter'); await pg.wait_for_selector('#bNfOpen', state='visible'); soll(await pg.is_visible('#iFeld') and 'Neuland' in await pg.inner_text('#bFeld'), 'Neues Feld bleibt bearbeitbar und steht im Knopf')
-        await pg.fill('#iFeld', 'Längmatt'); await pg.press('#iFeld', 'Enter'); await pg.wait_for_selector('#feldHand', state='hidden'); soll(await pg.evaluate('JD.field.id === "f2" && !!S.field'), 'Bekannter Name verknüpft nicht')
+        await neu('muster', 'Neuland'); await pg.click('#askBtns [value="cancel"]'); await pg.wait_for_timeout(150); soll(await pg.evaluate("S.feld === 'Längmatt' && S.kunde === 'Beispiel Anna'"), 'Neues Feld: Abbrechen')
+        await neu('muster', 'Neuland'); await pg.click('#askBtns [value="no"]'); await pg.wait_for_selector('#bNfOpen', state='visible'); soll(await pg.evaluate("S.feld === 'Neuland' && !S.field && S.kunde === 'Muster Hans' && S.betrieb === 'Hof Muster'") and 'Neuland' in await pg.inner_text('#bFeld'), 'Neues Feld erfassen')
+        await pg.click('#bFeldAendern'); soll(await pg.input_value('#neuFeld') == 'Neuland', 'Name ändern: Vorgabe'); await pg.fill('#neuFeld', 'Neuland 2'); await pg.click('#bNeuOk'); await pg.wait_for_timeout(150); soll(await pg.evaluate("S.feld") == 'Neuland 2', 'Name ändern')
+        await neu('Beispiel', 'längmatt'); soll(await pg.evaluate('JD.field.id === "f2" && !!S.field'), 'Bestehendes Feld wird nicht verwendet')
+        # Kunde ausserhalb MyJohnDeere: nie mit dem gleichnamigen Feld eines anderen Kunden verknüpfen
+        await neu('Fremd Kurt', 'Hinter Hof'); await pg.click('#askBtns [value="no"]'); await pg.wait_for_timeout(200); soll(await pg.evaluate("S.kunde === 'Fremd Kurt' && !JD.field && !S.field") and not await pg.is_visible('#nfRow'), 'Kunde ausserhalb MyJohnDeere')
+        # Grenze aus Datei: Name ist nur Vorschlag, die Grenze bleibt beim Zuordnen, auch bei anderem Kunden
+        gj = json.dumps({'type': 'Feature', 'properties': {'name': 'Feld aus Datei'}, 'geometry': {'type': 'Polygon', 'coordinates': ring(7.43, 47.02, .002, .001)[0]}}).encode()
+        for ziel in ('neu', 'liste'):
+            await pg.evaluate("resetKeep()"); await pg.set_input_files('#fField', files=[{'name': 'x.geojson', 'mimeType': 'application/json', 'buffer': gj}]); await pg.wait_for_function('!!S.field'); await pg.evaluate("window.ha1 = areaHa(feat(S.field))")
+            if ziel == 'neu':
+                await pg.click('#bFeld'); await pg.click('#bFeldNeu'); await pg.click('[data-kunde="Muster Hans"]'); soll(await pg.input_value('#neuFeld') == 'Feld aus Datei' and 'bleibt' in await pg.inner_text('#neuInfo'), 'Name aus der Datei als Vorschlag'); await pg.click('#bNeuOk')
+            else: await pg.click('#bFeld'); await pg.click('.zeile:has-text("Längmatt")')
+            await pg.wait_for_timeout(200); soll(await pg.evaluate("areaHa(feat(S.field)) === ha1 && !S.feldVorl && S.feld") == ('Feld aus Datei' if ziel == 'neu' else 'Längmatt'), f'Grenze aus Datei zuordnen ({ziel})')
+        # Aufruf aus der IM-Verwaltung
+        iv = await geraet(viewport={'width': 1100, 'height': 760}); await iv.goto(base + 'applikationskarte/?kunde=Muster%20Hans&feld=Hinter%20Hof&fid=f1'); await iv.wait_for_function("JD.field && S.field"); soll('Hinter Hof' in await iv.inner_text('#bFeld') and await iv.evaluate('S.kunde + S.betrieb') == 'Muster HansHof Muster', 'Aufruf aus der IM-Verwaltung'); await iv.close()
         # Grenze ohne Kunde und Feld bleibt beim Wählen des Feldes erhalten
         await pg.evaluate("S.kunde = S.feld = ''; syncForm(); render(); window.ha0 = areaHa(feat(S.field))"); await pg.click('#bFeld'); await pg.click('.zeile:has-text("Hinter Hof")'); await pg.wait_for_timeout(200); soll(await pg.evaluate('areaHa(feat(S.field)) === ha0 && S.feld === "Hinter Hof"'), 'gezeichnete Grenze beim Feldwählen verloren')
         # zweites Gerät: Handy hochkant, gespeicherte Karte öffnen

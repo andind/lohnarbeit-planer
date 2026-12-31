@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-m+WLxsKp4GrBVuUtPxa9HT8OWY2NIAu83VV9he4fsBs=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-iehPf8V2uiUAuNJOiAKjkY2O0Zaoaqt1pf1thsAVyfU=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -146,12 +146,6 @@ body.grenze .rx-only{display:none!important}
 .zahlen dt{font-size:13px;color:var(--muted)}.zahlen dd{margin:0;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Auswahllisten */
-.combo{position:relative;min-width:0}
-.combo-sug{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:900;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-height:300px;overflow-y:auto}
-.combo-sug button{justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-radius:0;background:transparent;font-weight:400}
-.combo-sug button span{color:var(--muted);font-size:13px;white-space:nowrap}
-.combo-sug button.on,.combo-sug button:hover{background:var(--accent-soft)}
-.combo-sug .none{padding:10px;color:var(--muted);font-size:14px}
 
 /* Karte */
 .mapwrap{flex:1;min-width:0;position:relative;isolation:isolate}
@@ -191,7 +185,7 @@ dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-
 .fen{display:flex;flex-direction:column;width:100%;max-width:640px;max-height:100%;overflow:hidden}.fen.hoch{max-width:760px;height:100%}
 .dkopf{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
 .dkopf h2{flex:1;margin:0;font-size:19px}.dkopf input{flex:1}
-#bFeldNeu{margin:10px 16px;flex:none}
+#bFeldNeu{margin:10px 16px;flex:none}#neuSuche{padding:10px 16px;flex:none}#neuKunden{padding-top:0}#neuForm{padding-top:14px}#neuForm>*{flex:none}
 .dinhalt{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 14px}#feldListe{padding-top:0}
 .zeile{display:flex;width:100%;gap:12px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:9px 4px;min-height:56px;font-weight:400}
 .zeile:first-child{border-top:0}.zeile.on{background:var(--accent-soft)}
@@ -239,6 +233,7 @@ dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-
 <button class="kopf" type="button" aria-expanded="false"><span><i>1 · Feld</i><b></b></span><em aria-hidden="true"></em></button>
 <div class="leib">
 <button id="bFeld" class="feldBtn" type="button"><b id="feldTxt"></b><small id="feldSub"></small></button>
+<button id="bFeldAendern" type="button" hidden>Kunde und Feldname ändern</button>
 <div id="nfRow" hidden class="nfrow"><span class="status" id="nfInfo"></span><button id="bNfOpen" type="button">In MyJohnDeere anlegen …</button></div>
 <div class="zwei"><button id="bParzPick" type="button" title="Parzellen auf der Karte anklicken und als Feldgrenze übernehmen">Parzellen anklicken</button><button id="bFieldDraw" type="button">Grenze zeichnen</button></div>
 <div class="status" id="fieldInfo"></div>
@@ -252,11 +247,6 @@ dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-
 <div class="zwei"><button id="bFieldAdd" type="button" title="Weitere Teilfläche zum Feld hinzufügen">+ Teilfläche</button><button id="bFieldHole" type="button" title="Hof, Hecke, Teich usw. aus dem Feld ausschneiden">− Aussparung</button>
 <button id="bFieldEdit" type="button">Bearbeiten</button><button id="bFieldDel" type="button">Entfernen</button></div>
 </div></details>
-<details id="feldHand"><summary>Kunde und Feld eintippen</summary><div class="stapel">
-<label class="f">Kunde<input id="iKunde" placeholder="Kunde wählen oder eingeben" autocomplete="off" spellcheck="false"></label>
-<label class="f">Betrieb<input id="iBetrieb" placeholder="optional" autocomplete="off" spellcheck="false"></label>
-<label class="f">Feld<input id="iFeld" placeholder="Feld wählen oder eingeben" autocomplete="off" spellcheck="false"></label>
-</div></details>
 <details><summary>Grenze aus Datei oder IM-Vermessung</summary><div class="stapel">
 <div class="zwei"><button id="bFieldLoad" type="button" title="Shapefile (ZIP) oder GeoJSON">Datei laden</button><button id="bVmLoad" type="button" title="Mit der Tablet-App IM-Vermessung (RTK) aufgezeichnete Flächen">Aus IM-Vermessung</button></div>
 <input type="file" id="fField" accept=".zip,.geojson,.json" hidden>
@@ -268,7 +258,7 @@ dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-
 <button class="pri big" type="button" data-weiter="1">Weiter: Grundlage</button>
 <details class="hilfe"><summary>Hilfe zu diesem Schritt</summary><div class="stapel">
 <div class="hint">«Parzellen anklicken»: eine oder mehrere Parzellen der amtlichen Vermessung wählen und als Feldgrenze übernehmen. Mit «Nur Acker/Wiese/Weide» werden Wege, Gebäude, Wald und Gewässer gemäss Bodenbedeckung automatisch weggeschnitten. Ist schon eine Feldgrenze da, werden sie dazugefügt. Wege oder Waldränder danach mit «− Aussparung» oder «Bearbeiten» anpassen.</div>
-<div class="hint">«Aus IM-Vermessung»: Flächen, die mit der Tablet-App IM-Vermessung (RTK-Empfänger) abgeschritten oder umfahren wurden (Dropbox <b>vermessung.json</b>). Nach dem Übernehmen Kunde und Feld wählen und mit «In MyJohnDeere speichern …» als Feldgrenze ablegen. Bereits übernommene Flächen sind mit ✓ markiert.</div>
+<div class="hint">«Aus IM-Vermessung»: Flächen, die mit der Tablet-App IM-Vermessung (RTK-Empfänger) abgeschritten oder umfahren wurden (Dropbox <b>vermessung.json</b>). Nach dem Übernehmen das Feld wählen oder neu erfassen (die Grenze bleibt) und mit «In MyJohnDeere speichern …» als Feldgrenze ablegen. Bereits übernommene Flächen sind mit ✓ markiert.</div>
 <div class="hint rx-only">Feldgrenze aus dem Operations Center: Feld exportieren als Shapefile (ZIP) und hier laden. Zonen werden automatisch auf die Feldgrenze zugeschnitten.</div>
 </div></details>
 </div></section>
@@ -453,8 +443,20 @@ dialog form{display:flex;flex-direction:column;gap:12px}dialog h3{margin:0;font-
 <div class="toast" id="toast" role="status"></div>
 <div class="fbg" id="wFeld" hidden><div class="fen hoch" role="dialog" aria-modal="true" aria-label="Feld wählen">
   <div class="dkopf"><input id="feldQ" placeholder="Kunde oder Feld suchen" autocomplete="off" spellcheck="false"><button type="button" data-zu>Schliessen</button></div>
-  <button type="button" id="bFeldNeu">Neues Feld eintippen</button>
+  <button type="button" id="bFeldNeu">Neues Feld erfassen</button>
   <div class="dinhalt" id="feldListe"></div>
+</div></div>
+<div class="fbg" id="wNeu" hidden><div class="fen hoch" role="dialog" aria-modal="true" aria-labelledby="neuTitel">
+  <div class="dkopf"><h2 id="neuTitel"></h2><button type="button" data-zu>Schliessen</button></div>
+  <div id="neuSuche"><input id="neuQ" placeholder="Kunde suchen" aria-label="Kunde suchen" autocomplete="off" spellcheck="false"></div>
+  <div class="dinhalt" id="neuKunden"></div>
+  <div class="dinhalt stapel" id="neuForm" hidden>
+    <button id="bNeuKunde" class="feldBtn" type="button" title="Anderen Kunden wählen"><b id="neuKunde"></b><small>Antippen für einen anderen Kunden</small></button>
+    <label class="f" id="neuBetriebRow">Betrieb<select id="neuBetrieb"></select></label>
+    <label class="f">Feldname<input id="neuFeld" maxlength="100" autocomplete="off" spellcheck="false"></label>
+    <div class="status" id="neuInfo"></div>
+    <button id="bNeuOk" class="pri big" type="button">Übernehmen</button>
+  </div>
 </div></div>
 <div class="fbg" id="wStand" hidden><div class="fen" role="dialog" aria-modal="true" aria-label="MyJohnDeere und Dropbox">
   <div class="dkopf"><h2>MyJohnDeere und Dropbox</h2><button type="button" data-zu>Schliessen</button></div>
@@ -858,9 +860,8 @@ function renderVg(){
   $("vgHa").innerHTML = `<b>${fmt(ha,2)} ha</b>` + (vgCache.inner ? "" : " · Feld zu schmal");
 }
 function syncForm(){
-  $("iBetrieb").value = S.betrieb || "";
   $("cVg").checked = !!S.vgShow; $("iVgBreite").value = S.vgBreite; $("iVgRunden").value = S.vgRunden;
-  $("iKunde").value = S.kunde; $("iFeld").value = S.feld; $("iProdukt").value = S.produkt; $("iGrund").value = S.grundrate;
+  $("iProdukt").value = S.produkt; $("iGrund").value = S.grundrate;
   document.querySelectorAll("#segArbeit button").forEach(b => b.classList.toggle("on", b.dataset.a===S.arbeit));
   fillUnits();
   if (window.jdOnForm) window.jdOnForm();
@@ -1006,7 +1007,7 @@ async function finishPick(){
   let final = res;
   if (mode==="add") final = safe(()=>turf.union(feat(S.field), res)) || res;
   endDraw();
-  if (!S.feld){ S.feld = "Parz. " + nrs.join(", "); $("iFeld").value = S.feld; }
+  if (!S.feld){ S.feld = "Parz. " + nrs.join(", "); S.feldVorl = true; }
   setField(final, mode==="new");
   toast((mode==="add" ? `Parzelle${nrs.length>1?"n":""} ${nrs.join(", ")} zum Feld hinzugefügt` : `Feldgrenze aus Parzelle${nrs.length>1?"n":""} ${nrs.join(", ")} übernommen`) + agriNote);
 }
@@ -1135,8 +1136,8 @@ $("vmSel").addEventListener("change", e => {
 });
 
 function applyImported(f){
-  if (!S.feld){ const n = featName(f,0); if (!/^Fläche /.test(n)){ S.feld = n; $("iFeld").value = n; } }
-  setField(f); toast("Feldgrenze geladen");
+  if (!S.feld){ const n = featName(f,0); if (!/^Fläche /.test(n)){ S.feld = n; S.feldVorl = true; } }
+  setField(f); jdFieldCheck(false); toast("Feldgrenze geladen");
 }
 
 /* ---------- Zonen ---------- */
@@ -1422,7 +1423,7 @@ function fieldInfoUpdate(){
 $("bFieldExport").addEventListener("click", async () => {
   stopEdit();
   if (!S.field){ toast("Zuerst eine Feldgrenze zeichnen oder laden."); return; }
-  if (!S.feld.trim()){ toast("Bitte einen Feldnamen eintragen."); feldEintippen(); return; }
+  if (!S.feld.trim()){ toast("Zuerst ein Feld wählen oder neu erfassen."); feldFenster(); return; }
   const f = clean(feat(S.field)); if (!f){ toast("Die Feldgrenze ist ungültig."); return; }
   const ha = areaHa(f);
   const fields = [ {name:"CLIENT",type:"C",len:40}, {name:"FARM",type:"C",len:40}, {name:"FIELD",type:"C",len:40}, {name:"AREA_HA",type:"N",len:12,dec:4} ];
@@ -2430,7 +2431,6 @@ function schritteUI(){
 function fensterZu(){ document.querySelectorAll(".fbg").forEach(w => { w.hidden = true; }); }
 document.querySelectorAll(".fbg").forEach(w => w.addEventListener("click", e => { if (e.target===w || e.target.closest("[data-zu]")) fensterZu(); }));
 document.addEventListener("keydown", e => { if (e.key==="Escape") fensterZu(); });
-function feldEintippen(){ schrittAuf(0); $("feldHand").open = true; $("iFeld").focus(); }
 function feldListe(){
   const kunden = new Map(jdClients().map(c => [c.id, c.name])), toks = jdFold($("feldQ").value).split(" ").filter(Boolean);
   const l = jdFields().map(f => ({ f, k:kunden.get(f.client) || "" }))
@@ -2438,33 +2438,76 @@ function feldListe(){
     .sort((a, b) => a.k.localeCompare(b.k, "de") || a.f.name.localeCompare(b.f.name, "de"));
   $("feldListe").innerHTML = l.slice(0, 400).map(o => `<button type="button" class="zeile${JD.field && JD.field.id===o.f.id ? " on" : ""}" data-fid="${jdEsc(o.f.id)}"><span><b>${jdEsc(o.f.name)}</b><small>${jdEsc(o.k)}</small></span><em>${o.f.flaeche!=null ? fmt(o.f.flaeche,2) + " ha" : ""}</em></button>`).join("")
     + (l.length>400 ? `<p class="hint">${l.length - 400} weitere Felder – Suche eingrenzen.</p>` : "")
-    || `<p class="hint">${JD.stamm ? "Kein passendes Feld. Neue Felder mit «Neues Feld eintippen» erfassen." : "Noch keine Felder geladen. Zuerst oben rechts mit Dropbox anmelden."}</p>`;
+    || `<p class="hint">${JD.stamm ? "Kein passendes Feld. Neue Felder mit «Neues Feld erfassen»." : "Noch keine Felder geladen. Zuerst oben rechts mit Dropbox anmelden."}</p>`;
 }
 function feldFenster(){ $("feldQ").value = ""; feldListe(); $("wFeld").hidden = false; $("feldQ").focus(); const on = $("feldListe").querySelector(".on"); if (on) on.scrollIntoView({ block:"center" }); }
-// v1.47: mit einem Feld aus MyJohnDeere ist das Eintippen ausgeblendet (jdFieldCheck); ein neues Feld beginnt eine neue Karte beim gleichen Kunden
-$("bFeldNeu").addEventListener("click", async () => {
-  fensterZu();
-  if ($("feldHand").hidden){ if (!(await askKeep("Es wird ein neues Feld eingetippt."))) return; resetKeep(); }
-  feldEintippen();
-});
 $("bFeld").addEventListener("click", feldFenster);
 $("feldQ").addEventListener("input", feldListe);
 $("feldQ").addEventListener("keydown", e => { if (e.key==="Enter"){ const b = $("feldListe").querySelector("[data-fid]"); if (b) b.click(); } });
-$("feldListe").addEventListener("click", async e => {
-  const b = e.target.closest("[data-fid]"); if (!b) return;
-  const f = jdFields().find(x => x.id===b.dataset.fid); if (!f) return;
-  fensterZu();
-  const kunde = (jdClients().find(c => c.id===f.client) || {}).name || "", feld = f.name,
-    betrieb = jdFarmName(f.farm) || (jdNorm(S.kunde)===jdNorm(kunde) ? S.betrieb : BETRIEB_STD);   // nie den Betrieb des vorherigen Kunden behalten
-  // gleiche Regel wie beim Eintippen (kfCommit): eine Grenze ohne Kunde/Feld bleibt, sonst Rückfrage und neue Karte
-  const wechsel = (S.kunde && jdNorm(S.kunde)!==jdNorm(kunde)) || (S.feld && jdNorm(S.feld)!==jdNorm(feld));
-  if (wechsel && hasContent()){
-    if (!(await askKeep(`Es wird das Feld «${feld}» von «${kunde || "–"}» gewählt.`))) return;
-    resetKeep({ kunde, feld, betrieb });
-  } else Object.assign(S, { kunde, feld, betrieb });
-  syncForm(); cbKunde.revert(kunde); cbFeld.revert(feld);
-  jdFieldCheck(true); render();
+$("feldListe").addEventListener("click", e => {
+  const b = e.target.closest("[data-fid]"), f = b && jdFields().find(x => x.id===b.dataset.fid);
+  if (f){ fensterZu(); feldWaehlen(f); }
 });
+function feldWaehlen(f, behalten){
+  const kunde = (jdClients().find(c => c.id===f.client) || {}).name || "";
+  return feldSetzen({ kunde, feld:f.name, betrieb:jdFarmName(f.farm) || (jdNorm(S.kunde)===jdNorm(kunde) ? S.betrieb : BETRIEB_STD) }, behalten);   // nie den Betrieb des vorherigen Kunden behalten
+}
+// Kunde und Feld der Karte setzen. Eine Grenze, die noch zu keinem Feld gehört (gezeichnet, aus Datei, Parzellen, IM-Vermessung), bleibt; sonst Rückfrage und neue Karte.
+// S.feldVorl: Name nur aus Datei/Parzellen vorgeschlagen · S.kundeFrei: Kunde steht nicht in MyJohnDeere (nie mit dem Feld eines anderen verknüpfen)
+async function feldSetzen(n, behalten){
+  const offen = behalten || !S.feld || (S.feldVorl && !JD.field), frei = !!(JD.stamm && n.kunde && !jdClientOf(n.kunde));
+  if (!offen && hasContent() && (jdNorm(S.kunde)!==jdNorm(n.kunde) || jdNorm(S.feld)!==jdNorm(n.feld))){
+    if (!(await askKeep(`Es wird das Feld «${n.feld}» von «${n.kunde || "–"}» gewählt.`))) return;
+    resetKeep(n);
+  } else Object.assign(S, n);
+  delete S.feldVorl; if (frei) S.kundeFrei = true; else delete S.kundeFrei;
+  syncForm(); jdFieldCheck(true); render();
+}
+/* Neues Feld erfassen (v1.49): zuerst der Kunde, dann Betrieb und Feldname */
+let neu = { kunde:"", aendern:false };
+function neuFenster(aendern){
+  fensterZu(); neu = { kunde:aendern ? S.kunde : "", aendern };
+  $("neuQ").value = ""; $("neuFeld").value = aendern || S.feldVorl ? S.feld : "";
+  $("wNeu").hidden = false;
+  if (neu.kunde) neuFormular(); else neuListe(true);
+}
+function neuListe(auf){
+  const q = $("neuQ").value.trim(), toks = jdFold(q).split(" ").filter(Boolean), alle = jdClients();
+  const l = alle.filter(c => { const t = jdFold(c.name); return toks.every(k => t.includes(k)); }).sort((a, b) => a.name.localeCompare(b.name, "de"));
+  $("neuTitel").textContent = neu.aendern ? "Kunde wählen" : "Neues Feld: Kunde wählen";
+  $("neuSuche").hidden = $("neuKunden").hidden = false; $("neuForm").hidden = true;
+  $("neuKunden").innerHTML = l.map(c => `<button type="button" class="zeile${jdNorm(c.name)===jdNorm(neu.kunde || S.kunde) ? " on" : ""}" data-kunde="${jdEsc(c.name)}"><span><b>${jdEsc(c.name)}</b></span></button>`).join("")
+    + (q && !alle.some(c => jdNorm(c.name)===jdNorm(q)) ? `<button type="button" class="zeile" data-kunde="${jdEsc(q)}"><span><b>«${jdEsc(q)}» als Kunde verwenden</b><small>steht nicht in MyJohnDeere, gilt nur für diese Karte</small></span></button>` : "")
+    || `<p class="hint">Noch keine Kunden geladen. Oben rechts mit Dropbox anmelden oder den Namen eintippen.</p>`;
+  if (auf){ $("neuQ").focus(); const on = $("neuKunden").querySelector(".on"); if (on) on.scrollIntoView({ block:"center" }); }
+}
+function neuFormular(){
+  const c = jdClientOf(neu.kunde), farms = c ? ((JD.stamm && JD.stamm.farms) || []).filter(f => f.client===c.id).sort((a, b) => a.name.localeCompare(b.name, "de")) : [];
+  $("neuTitel").textContent = neu.aendern ? "Kunde und Feldname" : "Neues Feld";
+  $("neuSuche").hidden = $("neuKunden").hidden = true; $("neuForm").hidden = false;
+  $("neuKunde").textContent = neu.kunde; $("neuBetriebRow").hidden = !farms.length;
+  $("neuBetrieb").innerHTML = farms.map(f => `<option>${jdEsc(f.name)}</option>`).join("");
+  const std = farms.find(f => jdNorm(f.name)===jdNorm(S.betrieb)) || farms[0]; if (std) $("neuBetrieb").value = std.name;
+  $("neuInfo").textContent = S.field && (neu.aendern || !S.feld || (S.feldVorl && !JD.field)) ? "Die Feldgrenze auf der Karte bleibt." : "";
+  $("neuFeld").focus();
+}
+async function neuOk(){
+  const feld = $("neuFeld").value.trim(), c = jdClientOf(neu.kunde), kunde = c ? c.name : neu.kunde;
+  if (!feld){ toast("Bitte einen Feldnamen eingeben."); $("neuFeld").focus(); return; }
+  const betrieb = $("neuBetrieb").value || (jdNorm(S.kunde)===jdNorm(kunde) ? S.betrieb : BETRIEB_STD), da = c && jdFields(c.id).filter(f => jdNorm(f.name)===jdNorm(feld));
+  const f = da && (da.find(x => jdNorm(jdFarmName(x.farm))===jdNorm(betrieb)) || da[0]);
+  fensterZu();
+  if (f) toast(`«${f.name}» gibt es bei ${kunde} schon in MyJohnDeere. Das bestehende Feld wird verwendet.`);
+  await (f ? feldWaehlen(f, neu.aendern) : feldSetzen({ kunde, feld, betrieb }, neu.aendern));
+}
+$("bFeldNeu").addEventListener("click", () => neuFenster(false));
+$("bFeldAendern").addEventListener("click", () => neuFenster(true));
+$("neuQ").addEventListener("input", () => neuListe(false));
+$("neuQ").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); const b = $("neuKunden").querySelector("[data-kunde]"); if (b) b.click(); } });
+$("neuKunden").addEventListener("click", e => { const b = e.target.closest("[data-kunde]"); if (b){ neu.kunde = b.dataset.kunde; neuFormular(); } });
+$("bNeuKunde").addEventListener("click", () => neuListe(true));
+$("neuFeld").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); neuOk(); } });
+$("bNeuOk").addEventListener("click", neuOk);
 $("bStand").addEventListener("click", () => { $("wStand").hidden = false; });
 // Knopf oben rechts: Anmeldung, laufender Abgleich, Übertragungen, Fehler
 function standUI(){
@@ -2593,75 +2636,12 @@ function jdFields(clientId, farmName){
   return fs;
 }
 function jdFieldOf(name){
-  const n = jdNorm(name); if (!n) return null;
+  const n = jdNorm(name); if (!n || S.kundeFrei) return null;
   const c = jdClientOf(S.kunde);
   const hits = jdFields(c ? c.id : null, S.betrieb).filter(f => jdNorm(f.name)===n);
   return hits.length===1 ? hits[0] : (hits.length>1 && !c ? null : hits[0] || null);
 }
-function jdFill(){}   // seit v1.24 Auswahllisten (comboBind) statt Datalists – Einträge werden beim Öffnen frisch berechnet
 const jdFold = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
-/* Auswahlfeld wie in der IM-Verwaltung: öffnet beim Antippen, Eingabe schränkt laufend ein; freie Eingabe bleibt möglich */
-function comboBind(inp, items, commit){
-  const wrap = document.createElement("div"); wrap.className = "combo";
-  inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
-  const box = document.createElement("div"); box.className = "combo-sug"; box.hidden = true; wrap.appendChild(box);
-  let hits = [], idx = -1, start = "";
-  const show = q => {
-    const all = items(); if (!all.length){ box.hidden = true; return; }
-    const toks = jdFold(q).split(" ").filter(Boolean);
-    hits = (toks.length ? all.filter(it => { const t = jdFold(it.v + " " + (it.sub || "")); return toks.every(k => t.includes(k)); }) : all).slice(0, 150);
-    idx = toks.length && hits.length ? 0 : hits.findIndex(it => jdFold(it.v)===jdFold(inp.value));
-    box.innerHTML = hits.map((it, i) => `<button type="button" tabindex="-1" data-i="${i}" class="${i===idx ? "on" : ""}">${jdEsc(it.v)}${it.sub ? `<span>${jdEsc(it.sub)}</span>` : ""}</button>`).join("") || '<div class="none">Kein Eintrag – Text wird so übernommen</div>';
-    box.hidden = false; const on = box.querySelector(".on"); if (on) on.scrollIntoView({ block:"nearest" });
-  };
-  const mark = () => { [...box.children].forEach((b, i) => b.classList.toggle("on", i===idx)); if (box.children[idx]) box.children[idx].scrollIntoView({ block:"nearest" }); };
-  const pick = it => { box.hidden = true; inp.value = it.v; start = it.v; commit(it.v, it); };
-  inp.addEventListener("focus", () => { start = inp.value; show(""); setTimeout(() => inp.select(), 0); });
-  inp.addEventListener("click", () => { if (box.hidden) show(""); });
-  inp.addEventListener("input", () => show(inp.value));
-  inp.addEventListener("blur", () => setTimeout(() => {
-    if (document.activeElement===inp) return;
-    box.hidden = true;
-    const t = inp.value.trim(); if (t===start.trim()) return;
-    const ex = items().find(it => jdFold(it.v)===jdFold(t));
-    if (ex) pick(ex); else { start = t; commit(t, null); }
-  }, 150));
-  inp.addEventListener("keydown", e => {
-    if (e.key==="ArrowDown" || e.key==="ArrowUp"){ if (box.hidden) show(""); else if (hits.length){ idx = (idx + (e.key==="ArrowDown" ? 1 : -1) + hits.length) % hits.length; mark(); } e.preventDefault(); }
-    else if (e.key==="Enter"){ e.preventDefault(); if (!box.hidden && hits[idx]) pick(hits[idx]); else inp.blur(); }
-    else if (e.key==="Tab"){ if (!box.hidden && hits[idx] && jdFold(inp.value) && jdFold(inp.value)!==jdFold(start)) pick(hits[idx]); }
-    else if (e.key==="Escape" && !box.hidden){ box.hidden = true; inp.value = start; e.preventDefault(); e.stopPropagation(); }
-  });
-  box.addEventListener("pointerdown", e => e.preventDefault());   // Fokus im Feld behalten
-  box.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) pick(hits[+b.dataset.i]); });
-  return { revert:v => { inp.value = v; start = v; } };
-}
-const byName = (a, b) => a.v.localeCompare(b.v, "de");
-const cbKunde = comboBind($("iKunde"), () => jdClients().map(c => ({ v:c.name })).sort(byName), (v, it) => kfCommit("kunde", v, it));
-const cbFeld = comboBind($("iFeld"), () => { const c = jdClientOf(S.kunde), cName = id => (jdClients().find(x => x.id===id) || {}).name || "";
-  return jdFields(c ? c.id : null, S.betrieb).map(f => ({ v:f.name, kunde:cName(f.client), sub:[f.flaeche!=null ? fmt(f.flaeche,2) + " ha" : "", c ? "" : cName(f.client)].filter(Boolean).join(" · ") })).sort(byName); },
-  (v, it) => kfCommit("feld", v, it));
-comboBind($("iBetrieb"), () => { const c = jdClientOf(S.kunde); return (((JD.stamm && JD.stamm.farms) || []).filter(f => !c || f.client===c.id)).map(f => ({ v:f.name })).sort(byName); },
-  v => { S.betrieb = v; saveDraft(); jdFieldCheck(false); });
-let kfBusy = false;
-async function kfCommit(kind, v, it){
-  v = (v || "").trim(); const old = S[kind] || "";
-  if (v===old || kfBusy) return;
-  const cb = kind==="kunde" ? cbKunde : cbFeld;
-  if (old && hasContent()){
-    kfBusy = true;
-    const ok = await askKeep(kind==="kunde" ? `Der Kunde wechselt von «${old}» zu «${v || "–"}».` : `Das Feld wechselt von «${old}» zu «${v || "–"}».`);
-    kfBusy = false;
-    if (!ok){ cb.revert(old); return; }
-    resetKeep(kind==="kunde" ? { kunde:v, feld:"" } : { feld:v });
-  } else {
-    S[kind] = v;
-    if (kind==="kunde" && old && S.feld){ S.feld = ""; $("iFeld").value = ""; cbFeld.revert(""); }   // Feld gehört zum alten Kunden
-    saveDraft(); fileNameUI();
-  }
-  if (kind==="feld" && it && it.kunde && !S.kunde){ S.kunde = it.kunde; $("iKunde").value = it.kunde; cbKunde.revert(it.kunde); saveDraft(); }
-  jdFieldCheck(kind==="feld"); schritteUI();
-}
 function jdGrenzen(fieldId, mitArch){
   const l = ((JD.geo && JD.geo.fields) || {})[fieldId] || [];
   return l.filter(g => g.geo && (mitArch || !g.archiviert)).slice().sort((a,b) => (b.aktiv - a.aktiv) || (a.archiviert - b.archiviert) || String(b.geaendert).localeCompare(String(a.geaendert)));
@@ -2670,13 +2650,12 @@ function jdFieldCheck(auto){
   const f = jdFieldOf(S.feld); JD.field = f;
   const row = $("jdFeldRow");
   nfUI();
-  $("feldHand").hidden = false;
+  $("bFeldAendern").hidden = !(S.feld && !(f && (!S.kunde || (jdClientOf(S.kunde) || {}).id===f.client)));   // nur für Felder, die nicht aus MyJohnDeere kommen
   if (!f){ row.hidden = true; ykUI(); return; }
   // Kunde/Betrieb aus MyJohnDeere ergänzen, wenn leer
-  if (!S.kunde){ const c = jdClients().find(x => x.id===f.client); if (c){ S.kunde = c.name; $("iKunde").value = c.name; } }
-  if (!S.betrieb && f.farm){ S.betrieb = jdFarmName(f.farm); $("iBetrieb").value = S.betrieb; }
+  if (!S.kunde){ const c = jdClients().find(x => x.id===f.client); if (c)S.kunde = c.name; }
+  if (!S.betrieb && f.farm)S.betrieb = jdFarmName(f.farm);
   row.hidden = false;
-  $("feldHand").hidden = (jdClientOf(S.kunde) || {}).id===f.client;   // Kunde, Betrieb und Feld kommen dann aus MyJohnDeere
   $("jdFeldInfo").textContent = `MyJohnDeere: ${f.name}${f.flaeche!=null ? " · " + fmt(f.flaeche,2) + " ha" : ""}`;
   grzListUI();
   ykUI();
@@ -2766,8 +2745,8 @@ async function nfOpen(){
       geo:(g.type==="Polygon" ? [g.coordinates] : g.coordinates).map(poly => poly.map(ring => ring.map(([x, y]) => [r7(x), r7(y)]))) };
   }
   if (await upSend(job)){
-    if (jdNorm(name)!==jdNorm(S.feld)){ S.feld = name; $("iFeld").value = name; cbFeld.revert(name); saveDraft(); fileNameUI(); }
-    if (!jdNorm(S.betrieb) && job.betrieb){ S.betrieb = job.betrieb; $("iBetrieb").value = job.betrieb; saveDraft(); }
+    if (jdNorm(name)!==jdNorm(S.feld)){ S.feld = name; saveDraft(); fileNameUI(); schritteUI(); }
+    if (!jdNorm(S.betrieb) && job.betrieb){ S.betrieb = job.betrieb; saveDraft(); }
     nfUI();
   }
 }
@@ -2974,7 +2953,7 @@ async function jdLoad(manual){
     if (e.auth) toast("Dropbox-Anmeldung abgelaufen – bitte neu anmelden.");
     else if (manual) toast("Stammdaten konnten nicht geladen werden: " + e.message);
   } finally {
-    JD.busy = false; $("bJdLoad").disabled = false; jdUI(); jdFill(); jdFieldCheck(false);
+    JD.busy = false; $("bJdLoad").disabled = false; jdUI(); jdFieldCheck(false);
   }
   ykLoad();
 }
@@ -3126,7 +3105,7 @@ $("bSendOC").addEventListener("click", sendRx);
 $("bGrzSave").addEventListener("click", grzSaveOpen);
 $("bGrzSaveYes").addEventListener("click", grzSaveDo);
 $("bGrzSaveNo").addEventListener("click", () => $("grzSaveRow").hidden = true);
-window.jdOnForm = () => { jdFill(); jdFieldCheck(false); };
+window.jdOnForm = () => { jdFieldCheck(false); };
 /* v1.29: Aufruf aus der IM-Verwaltung (Auftrag › «In IM-Applikationskarten öffnen») mit ?kunde=…&feld=…&fid=<MyJohnDeere-Feld-ID>:
    Kunde, Betrieb und Feld vorbelegen; aktive Grenze wird automatisch geladen. Liegt eine andere Karte vor, Rückfrage wie bei einem Feldwechsel. */
 async function urlPrefill(){
@@ -3141,9 +3120,9 @@ async function urlPrefill(){
   if (hasContent()){
     if (!(await askKeep(`Aus der IM-Verwaltung: Kunde «${kunde || "–"}», Feld «${feld || "–"}».`))) return;
     resetKeep({ kunde, feld, betrieb });
-  } else { S.kunde = kunde; S.feld = feld; S.betrieb = betrieb; syncForm(); }
-  cbKunde.revert(kunde); cbFeld.revert(feld); saveDraft(); fileNameUI();
-  jdFieldCheck(true);
+  } else { S.kunde = kunde; S.feld = feld; S.betrieb = betrieb; delete S.feldVorl; delete S.kundeFrei; syncForm(); }
+  saveDraft(); fileNameUI();
+  jdFieldCheck(true); schritteUI();
   toast(`Aus der IM-Verwaltung übernommen: ${kunde ? kunde + " · " : ""}${feld}${JD.field ? "" : " (Feld nicht in den MyJohnDeere-Daten dieses Geräts)"}`);
 }
 $("bJdLogin").addEventListener("click", () => DBX.login());
@@ -3154,7 +3133,7 @@ $("jdRedirect").textContent = DBX.redirectUri();
 (async () => {
   await DBX.handleRedirect();
   await jdFromCache();
-  jdUI(); jdFill(); jdFieldCheck(false); schritteUI();
+  jdUI(); jdFieldCheck(false); schritteUI();
   await urlPrefill();
   projCloudUI(); upUI();
   if (DBX.hasSession()) { jdLoad(false); projSync(false); upPollStart(3000); }

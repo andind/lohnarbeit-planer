@@ -32,7 +32,7 @@ Bedienung in vier Schritten (ab v1.46, Aussehen wie IM-Flugplan)
    - 1 Feld: Feld aus MyJohnDeere wählen (die aktive Grenze wird geladen), Parzellen anklicken
      oder Grenze zeichnen. Eingeklappt: Feldgrenzen in MyJohnDeere, Grenze anpassen, Datei
      oder IM-Vermessung. Dazu das Vorgewende. Feld, das es in MyJohnDeere noch nicht gibt:
-     Feldliste › «Neues Feld eintippen» (Kunde, Betrieb und Feld).
+     «Feld wählen» › «Neues Feld erfassen», zuerst den Kunden wählen, dann Betrieb und Feldname (ab v1.49).
    - 2 Grundlage: Satellit, Drohne (Orthophoto), Ertrag oder Kombi.
    - 3 Zonen: Arbeit, Produkt, Raten; Zonen erstellen oder von Hand zeichnen.
    - 4 Kontrolle und Export: Fläche und Menge, Operations Center, USB-Stick, Datei, Feldgrenze.
