@@ -4,7 +4,7 @@
    Liest /jd-sync.json und /jd-feldgrenzen.json aus der Dropbox (schreibt der NAS-Dienst jd-sync); geplante Routen und eigene Felder in /flugplan.json (siehe ablage.js, parzellen.js).
    Eigene Angaben (Werte, zuletzt benutzte Gebiete) bleiben auf dem Gerät: localStorage fp_*, Felder in IndexedDB im-flugplan.
    Berechnung der Route: gemeinsam/flugroute.js (gleich wie IM-Applikationskarten). */
-const APP_VERSION = '1.9', APP_STAND = '31.12.2026';
+const APP_VERSION = '1.10', APP_STAND = '31.12.2026';
 const CFG = window.APP_CONFIG || {};
 const lsJson = k => { try { return JSON.parse(ls(k) || 'null'); } catch { return null; } };
 const fmtN = (n, d = 0) => Number(n).toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -187,6 +187,8 @@ const Dlg = {
   },
   zu() { $('#dlgBg').hidden = true; $('#dlg').innerHTML = ''; $('main').inert = $('header').inert = false; FeldDlg.offen = false; FeldDlg.nah = false; PlanDlg.offen = false; }
 };
+// Herkunft eines Feldes (Wunsch 31.12.2026), Farben wie die Grenzen auf der Karte
+const herkunft = f => f.fid ? '<span class="herk jd">John Deere</span>' : '<span class="herk eigen">IM-Flugplan</span>';
 const FeldDlg = {
   offen: false, nah: false, Z: [],
   auf() {
@@ -205,7 +207,7 @@ const FeldDlg = {
   liste() {
     const q = $('#fSuche').value, F = this.treffer(q, this.nah ? Ort.pos : null), letzte = q || this.nah ? [] : App.letzte, MAX = 80; this.Z = [...letzte, ...F.slice(0, MAX)];
     const zeile = (f, i) => { const m = f.m, weg = m === undefined || m === Infinity ? '' : m === 0 ? 'hier' : m < 1000 ? `${fmtN(Math.round(m / 10) * 10)} m` : `${fmtN(m / 1000, 1)} km`, ohne = f.fid && !f.geo && !f.g;
-      return `<button type="button" class="zeile${ohne ? ' ohne' : ''}" data-i="${i}"><span><b>${esc(f.name)}</b><small>${esc([f.kunde, f.fid ? '' : Eigen.get(f.id) ? 'eigenes Feld' : 'gezeichnet', ohne ? 'keine Feldgrenze' : ''].filter(Boolean).join(' · '))}</small></span><em>${weg ? weg + ' · ' : ''}${f.ha != null ? fmtN(f.ha, 2) + ' ha' : ''}</em></button>`; };
+      return `<button type="button" class="zeile${ohne ? ' ohne' : ''}" data-i="${i}"><span><b>${esc(f.name)}</b><small>${esc([f.kunde, f.fid || Eigen.get(f.id) ? '' : 'nur auf diesem Gerät', ohne ? 'keine Feldgrenze' : ''].filter(Boolean).join(' · '))}</small></span>${herkunft(f)}<em>${weg ? weg + ' · ' : ''}${f.ha != null ? fmtN(f.ha, 2) + ' ha' : ''}</em></button>`; };
     const leer = !Auth.hasSession() && !Daten.stamm ? '<p>Zuerst oben rechts bei Dropbox anmelden. Ist IM-Applikationskarten auf diesem Gerät schon angemeldet, gilt das auch hier.</p>' : !Daten.stamm ? `<p>${Daten.busy ? 'Felder werden geladen …' : 'Noch keine Felder auf diesem Gerät. Einmal mit Internet öffnen.'}</p>` : '<p>Kein Feld gefunden.</p>';
     $('#fListe').innerHTML = (letzte.length ? '<h3>Zuletzt benutzt</h3>' + letzte.map(zeile).join('') : '') + (F.length ? `<h3>${this.nah ? 'Nächstgelegene Felder' : 'Alle Felder'}</h3>` + F.slice(0, MAX).map((f, i) => zeile(f, i + letzte.length)).join('') + (F.length > MAX ? `<p class="klein">${F.length - MAX} weitere Felder. Suche eingrenzen.</p>` : '') : leer);
   },
@@ -272,7 +274,7 @@ const App = {
     try { if (gelFehlt) this.rs = []; else if (f && w.i) { const x = inFeldRouten(f.geo, w, Date.now(), gel ? { G: f.gel, start: f.start } : null); this.rs = x.routen; this.fehlt = x.fehlt; } else this.rs = f ? m3GebietRouten(f.geo, w, Date.now()) : []; } catch (e) { console.warn(e); this.rs = []; }
     const ok = this.rs.length > 0 && this.rs.every(r => r.linien.length >= 2);
     if (!Zeichnen.aktiv) { Karte.zeigen(f && f.geo, einpassen); Karte.routen(ok ? this.rs : []); Karte.startZeigen(gel && f ? f.start : null); }
-    $('#bFeld').innerHTML = f ? `<b>${esc(f.name)}</b><small>${esc([f.kunde, fmtN(f.ha, 2) + ' ha'].filter(Boolean).join(' · '))}</small>` : '<b>Feld wählen</b><small>suchen oder auf der Karte antippen</small>';
+    $('#bFeld').innerHTML = f ? `<b>${esc(f.name)}</b><small>${esc([f.kunde, fmtN(f.ha, 2) + ' ha'].filter(Boolean).join(' · '))}</small>${herkunft(f)}` : '<b>Feld wählen</b><small>suchen oder auf der Karte antippen</small>';
     const p = this.plan, G = f && f.fid ? Daten.grenzen(f.fid) : [], x = p && Daten.geo && grenzeGeaendert(f, G), anders = this.planGeaendert(), n = Plaene.liste().length; $('#grzRow').hidden = G.length < 2 || !!x;
     $('#bEigen').hidden = !f || !!f.fid || !!p; $('#bEigen').textContent = f && Eigen.get(f.id) ? 'Feld umbenennen oder löschen' : 'Als eigenes Feld speichern';
     $('#planBox').hidden = !p; $('#planTxt').innerHTML = p ? `<b>${esc(p.name)}</b><small>${esc([p.bem, anders ? 'geändert, noch nicht abgelegt' : 'abgelegt ' + datumZeit(p.upd)].filter(Boolean).join(' · '))}</small>` : '';

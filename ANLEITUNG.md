@@ -13,7 +13,7 @@ Alle nutzen **dieselbe Dropbox-App** (gleicher App key in jeder `config.js`, je 
 | IM-Rindermast (Zukauf, Wägungen und Schlachtungen der Rindviehmast auswerten, Schlachtungen planen) | `mast/` | v1.6 | `/mast.json` | `mast/ANLEITUNG.md` |
 | IM-Wetter (Wetterstation: Auswertung ab 2013, Korrekturen, Spritzwetter, Bild für Social Media) | `wetter/` | v1.0 | `/wetter.json` (liest `/wetter-daten.json`, `/wetter-intervall/`) | `wetter/ANLEITUNG.md` |
 | IM-Applikationskarten (Rx-Karten, Feldgrenzen) | `applikationskarte/` | v1.49 | `/applikationskarten.json` | `applikationskarte/ANLEITUNG.txt` |
-| IM-Flugplan (Flugrouten für die Mavic 3M, direkt auf der Fernbedienung RC Pro) | `flugplan/` | v1.9 | `/flugplan.json` (liest `/jd-sync.json`, `/jd-feldgrenzen.json`, Geländehöhen und Parzellen von swisstopo, Bodenbedeckung von geodienste.ch) | `flugplan/ANLEITUNG.md` |
+| IM-Flugplan (Flugrouten für die Mavic 3M, direkt auf der Fernbedienung RC Pro) | `flugplan/` | v1.10 | `/flugplan.json` (liest `/jd-sync.json`, `/jd-feldgrenzen.json`, Geländehöhen und Parzellen von swisstopo, Bodenbedeckung von geodienste.ch) | `flugplan/ANLEITUNG.md` |
 | IM-Feldbereinigung (Felder/Grenzen im Operations Center aufräumen, nur PC) | `feldbereinigung/` | v1.7 | `/feldbereinigung.json` | `feldbereinigung/ANLEITUNG.txt` |
 | NAS-Dienst jd-sync (MyJohnDeere, Aufträge an JD, **Datensicherung aller Programme**, Wetterstation) | `nas-dienst/jd-sync/` (auf dem Synology-NAS) | v82 | `jd-*.json`, `wetter-daten.json`, `Sicherungen/` | `nas-dienst/jd-sync/ANLEITUNG-NAS.md` |
 | NAS-Dienst im-web (Notbetrieb: Programme und Daten vom NAS) | `nas-dienst/im-web/` (auf dem Synology-NAS) | v1.3 | – (Cloud-Sync-Ordner) | `nas-dienst/im-web/ANLEITUNG-NAS.md` |
