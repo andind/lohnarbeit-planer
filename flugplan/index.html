@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://api3.geo.admin.ch; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://api3.geo.admin.ch https://wfs.geodienste.ch; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>IM-Flugplan</title>
 <meta name="theme-color" content="#2f6b3a">
@@ -33,7 +33,8 @@
         <button class="btn feldBtn" id="bFeld" type="button"></button>
         <label class="fld" id="grzRow" hidden><span>Feldgrenze</span><select class="input" id="sGrz"></select></label>
         <div class="hinw" id="planHinw" hidden><span id="planHinwTxt"></span><button class="btn" id="bGrzNeu" type="button">Neue Grenze übernehmen</button></div>
-        <div class="zwei"><button class="btn" id="bPlaene" type="button">Geplante Routen</button><button class="btn" id="bZeichnen" type="button">Gebiet zeichnen</button></div>
+        <button class="btn" id="bEigen" type="button" hidden></button>
+        <div class="drei"><button class="btn" id="bPlaene" type="button">Geplante Routen</button><button class="btn" id="bParz" type="button">Parzellen antippen</button><button class="btn" id="bZeichnen" type="button">Gebiet zeichnen</button></div>
       </div>
       <div class="karte">
         <h2>2 · Zweck</h2>
@@ -65,7 +66,7 @@
   <section id="kartenteil" aria-label="Karte">
     <div id="map"></div>
     <div id="kartenknoepfe"><button class="btn" id="bOrt" type="button">Mein Standort</button><button class="btn" id="bKarte" type="button">Landeskarte</button></div>
-    <div id="zeichnen" hidden><span id="zTxt"></span><button class="btn" id="bZurueck" type="button">Letzte Ecke weg</button><button class="btn" id="bAbbruch" type="button">Abbrechen</button><button class="btn primary" id="bFertig" type="button">Fertig</button></div>
+    <div id="zeichnen" hidden><span id="zTxt"></span><label id="agriRow" hidden><input type="checkbox" id="cAgri">Nur Acker/Wiese/Weide</label><button class="btn" id="bZurueck" type="button">Letzte Ecke weg</button><button class="btn" id="bAbbruch" type="button">Abbrechen</button><button class="btn primary" id="bFertig" type="button">Fertig</button></div>
   </section>
 </main>
 
@@ -81,6 +82,7 @@
 <script src="infeld.js"></script>
 <script src="gelaende.js"></script>
 <script src="ablage.js"></script>
+<script src="parzellen.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

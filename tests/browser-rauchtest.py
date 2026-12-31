@@ -119,7 +119,13 @@ async def flugplan(b, base, fehler):
         await cx.route('https://*.dropboxapi.com/**', dropbox)
         async def hoehen(r):  # swisstopo-Höhen: erfundener Hang, 1 m je 20 m nach Norden
             L = json.loads(r.request.post_data)['coordinates']; await r.fulfill(json=[{'easting': e, 'northing': n, 'dist': 0, 'alts': {'COMB': 500 + (n - L[0][1]) / 20}} for e, n in L])
-        await cx.route('https://api3.geo.admin.ch/**', hoehen); await cx.route('https://wmts.geo.admin.ch/**', lambda r: r.abort())
+        await cx.route('https://api3.geo.admin.ch/**', hoehen)
+        async def parzelle(r):  # erfundene Parzellen: je 0.001° breit, 0.001° hoch, Nummer 101 und 102
+            x = float(r.request.url.split('geometry=')[1].split(',')[0]); i = int((x - 7.46) * 1000)
+            await r.fulfill(json={'results': [{'id': i, 'properties': {'number': str(101 + i), 'egris_egrid': f'CH{i}'}, 'geometry': {'type': 'Polygon', 'coordinates': ring(7.46 + i / 1000, 47.03, .001, .001)[0]}}]})
+        await cx.route('https://api3.geo.admin.ch/**/identify**', parzelle)
+        await cx.route('https://wfs.geodienste.ch/**', lambda r: r.fulfill(json={'features': [{'properties': {'Art': 'Acker_Wiese_Weide'}, 'geometry': {'type': 'Polygon', 'coordinates': ring(7.4601, 47.0299, .003, .002)[0]}}, {'properties': {'Art': 'Strasse_Weg'}, 'geometry': {'type': 'Polygon', 'coordinates': ring(7.4599, 47.0299, .0002, .002)[0]}}]}))
+        await cx.route('https://wmts.geo.admin.ch/**', lambda r: r.abort())
         await cx.add_init_script("if (!localStorage.getItem('fp_tok')) localStorage.setItem('fp_tok', JSON.stringify({access:'A0',refresh:'R',exp:Date.now()+3600e3}))")
         await cx.add_init_script('HTMLDialogElement.prototype.showModal = undefined')  # wie ein Firefox ohne <dialog> (RC Pro)
         s = await cx.new_page(); s.set_default_timeout(8000)
@@ -165,13 +171,22 @@ async def flugplan(b, base, fehler):
         await pg.click('#bZeichnen')
         for x0, y0 in [(80, 60), (300, 60), (300, 200), (80, 200)]: await pg.click('#map', position={'x': x0, 'y': y0})
         await pg.click('#bFertig'); await pg.fill('#gName', 'Müller Süd/West'); await pg.click('#gOk'); n, x, l = await speichern(); soll(n == 'Mueller_Sued_West_25m.kmz', 'gezeichnetes Gebiet: ' + n)
+        # Parzellen antippen: zwei Nachbarn, die erste mit 10 m Weg am Rand; Kunde ohne MyJohnDeere
+        await pg.evaluate('Karte.map.setView([47.0309, 7.4614], 17, { animate: false })'); await pg.click('#bParz'); soll(await pg.is_disabled('#bFertig') and await pg.is_hidden('#bZurueck'), 'Parzellen: Knöpfe')
+        tipp = lambda x: pg.evaluate(f"Karte.map.fire('click', {{ latlng: L.latLng(47.0305, {x}) }})"); fertig = "document.querySelector('#zTxt').textContent.startsWith('%s')"
+        await tipp(7.4605); await pg.wait_for_function(fertig % '1 Parzelle · 0.7'); await tipp(7.4615); await pg.wait_for_function(fertig % '2 Parzellen · 1.6'); await tipp(7.4615); await pg.wait_for_function(fertig % '1 Parzelle · 0.7'); await tipp(7.4615); await pg.wait_for_function(fertig % '2 Parzellen · 1.6')
+        ganz = await pg.inner_text('#zTxt'); soll('von 1.69 ha' in ganz, 'Parzellen: ' + ganz); await pg.click('#cAgri'); soll('1.69 ha' in await pg.inner_text('#zTxt') and 'von' not in await pg.inner_text('#zTxt'), 'ganze Parzellen'); await pg.click('#cAgri')
+        await pg.click('#bFertig'); soll(await pg.input_value('#gName') == 'Parz. 101, 102', 'Name aus Parzellen'); await pg.fill('#gName', 'Hang'); await pg.fill('#gKunde', 'Neukunde Ruth'); await pg.click('#gOk')
+        soll('Neukunde Ruth' in await pg.inner_text('#bFeld') and await pg.is_enabled('#bSpeichern') and await pg.evaluate("App.feld.geo.type") == 'Polygon', 'Feld aus Parzellen'); n, x, l = await speichern(); soll(n == 'Hang_25m.kmz', 'KMZ aus Parzellen: ' + n)
+        await pg.click('#bEigen'); await pg.fill('#gName', 'Rain'); await pg.click('#gOk'); soll('Rain' in await pg.inner_text('#bFeld'), 'Umbenennen'); await pg.wait_for_function("!localStorage.getItem('fp_dirty')")
         # Geplante Routen: am PC ablegen, auf der Fernbedienung öffnen, speichern, ändern, löschen
         pcx = await b.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True); pc = await geraet(pcx)
         bereit = "document.querySelector('#syncText').textContent.startsWith('Felder vom')"
         await pc.goto(base + 'flugplan/'); await pc.wait_for_function(bereit)
         await pc.click('#bFeld'); await pc.fill('#fSuche', 'hinter'); await pc.click('.zeile'); await pc.click('#einst summary'); await pc.click('[data-k=h][data-d="-1"]'); await pc.click('#cInnen'); await pc.click('#cGel'); await pc.wait_for_function("App.feld.gel"); await pc.evaluate('App.startSetzen([7.402, 47.0006])')
         await pc.click('#bAblegen'); await pc.fill('#pName', 'Hinter Hof 2. Gabe'); await pc.fill('#pBem', 'vor <b>2.</b> Gabe'); await pc.click('#pOk'); await pc.wait_for_function("!localStorage.getItem('fp_dirty')")
-        soll(len(ablage['d']['routen']) == 1 and ablage['d']['routen'][0]['w']['h'] == 75, 'Route nicht in der Dropbox')
+        routen = lambda: [x for x in ablage['d']['routen'] if x.get('art') != 'flaeche' and not x.get('del')]; eigene = lambda: [x for x in ablage['d']['routen'] if x.get('art') == 'flaeche']
+        soll(len(routen()) == 1 and routen()[0]['w']['h'] == 75, 'Route nicht in der Dropbox'); soll(sorted((x['name'], x['kunde']) for x in eigene()) == [('Müller Süd/West', ''), ('Rain', 'Neukunde Ruth')], f'eigene Felder in der Dropbox: {eigene()}')
         linien = 'JSON.stringify(App.rs.map(r => [r.linien, r.H]))'; am_pc = await pc.evaluate(linien)
         await pg.click('#bPlaene'); await pg.wait_for_selector('.planzeile'); soll('vor <b>2.</b> Gabe' in await pg.inner_text('.planzeile'), 'Bemerkung: ' + await pg.inner_text('.planzeile'))
         await pg.click('.planzeile .zeile'); soll(await pg.evaluate(linien) == am_pc and len(am_pc) > 100, 'Fluglinien auf beiden Geräten verschieden'); n, x, l = await speichern(); soll(n == 'Hinter_Hof_2_Gabe_75m_innen_gelaende.kmz', 'KMZ der geplanten Route: ' + n)
@@ -183,9 +198,13 @@ async def flugplan(b, base, fehler):
         daten['/jd-feldgrenzen.json']['fields']['f1'][1]['geo'] = ring(7.40, 47.0, .0042, .0013)
         await pc.evaluate("Daten.geo.rev = 'alt'"); await pc.click('#syncBtn'); await pc.wait_for_selector('#bGrzNeu'); soll('seither geändert' in await pc.inner_text('#planHinw'), 'Hinweis Feldgrenze')
         await pc.click('#bGrzNeu'); soll(await pc.is_hidden('#planHinw') and await pc.inner_text('#bAblegen') == 'Änderung ablegen', 'neue Grenze nicht übernommen')
+        # eigenes Feld am PC suchen und löschen
+        await pc.click('#bPlanZu'); await pc.click('#bFeld'); await pc.fill('#fSuche', 'ruth rain'); soll('eigenes Feld' in await pc.inner_text('.zeile'), 'eigenes Feld am PC'); await pc.click('.zeile'); await pc.click('#bEigen'); await pc.click('#gWeg'); await pc.click('#gNein'); soll('Rain' in await pc.inner_text('#bFeld'), 'Abbrechen löscht Feld')
+        await pc.click('#bEigen'); await pc.click('#gWeg'); await pc.click('#gJa'); await pc.wait_for_function("!localStorage.getItem('fp_dirty')"); soll('Feld wählen' in await pc.inner_text('#bFeld') and len([x for x in eigene() if not x.get('del')]) == 1, 'eigenes Feld löschen')
+        await pg.click('#syncBtn'); await pg.wait_for_function("!App.letzte.some(f => f.name === 'Rain')"); soll(await pg.evaluate("!Karte.F.some(f => f.name === 'Rain')"), 'gelöschtes Feld noch auf der Karte')
         # ohne Internet ablegen, danach abgleichen
         await ctx.set_offline(True); await pg.click('#bAblegen'); await pg.fill('#pName', 'Offline'); await pg.click('#pNeu'); await pg.wait_for_function("document.querySelector('#syncText').textContent.includes('noch nicht in der Dropbox')")
-        await ctx.set_offline(False); await pg.wait_for_function("!localStorage.getItem('fp_dirty')"); soll(len(ablage['d']['routen']) == 2, 'offline abgelegte Route fehlt')
+        await ctx.set_offline(False); await pg.wait_for_function("!localStorage.getItem('fp_dirty')"); soll(len(routen()) == 2, 'offline abgelegte Route fehlt')
         await pc.click('#bPlaene'); await pc.wait_for_function("document.querySelectorAll('.planzeile').length === 2"); soll('Offline' in await pc.locator('.planzeile').first.inner_text(), 'neuste nicht zuoberst')
         await pc.locator('[data-weg]').first.click(); await pc.click('#pNein'); soll(await pc.locator('.planzeile').count() == 2, 'Abbrechen löscht'); await pc.locator('[data-weg]').first.click(); await pc.click('#pJa')
         await pc.wait_for_function("!localStorage.getItem('fp_dirty')"); soll(await pc.locator('.planzeile').count() == 1, 'Löschen')
@@ -194,11 +213,11 @@ async def flugplan(b, base, fehler):
         await pg.evaluate("ls('fp_werte', JSON.stringify({ zweck: 'unkraut', duengung: {}, unkraut: {} })); App.werteLaden(); App.setFeld(App.letzte.find(f => f.name.startsWith('Müller')))")
         await ctx.unroute('https://*.dropboxapi.com/**'); await ctx.route('https://*.dropboxapi.com/**', lambda r: r.abort())
         await pg.reload(); await pg.wait_for_timeout(800); soll('Müller' in await pg.inner_text('#bFeld') and await pg.is_enabled('#bSpeichern'), 'letztes Gebiet nach Neustart weg')
-        await pg.click('#bFeld'); soll(await pg.locator('.zeile').count() == 6, 'Felder ohne Dropbox nicht auf dem Gerät'); await pg.click('#dlg [data-zu]')
+        await pg.click('#bFeld'); soll(await pg.locator('.zeile').count() == 7, 'Felder ohne Dropbox nicht auf dem Gerät'); await pg.click('#dlg [data-zu]')
         soll(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), 'Seite grösser als der Bildschirm')
     except Exception as e: err.append(str(e).split('\n')[0])
     fehler += [f'IM-Flugplan: {e}' for e in err]
-    print(f"  {'✓' if not err else '✗'} IM-Flugplan: Feld wählen, Werte, Speichern, Standort, Antippen, Zeichnen, geplante Routen mit zwei Geräten, ohne Dropbox")
+    print(f"  {'✓' if not err else '✗'} IM-Flugplan: Feld wählen, Werte, Speichern, Standort, Antippen, Zeichnen, Parzellen, eigene Felder, geplante Routen mit zwei Geräten, ohne Dropbox")
     await ctx.close()
 
 

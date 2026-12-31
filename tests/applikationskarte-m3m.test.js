@@ -121,6 +121,25 @@ pruefe('Hinweis bei geänderter, gelöschter oder nicht mehr aktiver Feldgrenze'
   gleich(an({ ...feld, aktiv: false }, [g('g2', eng, true), g('g1', rechteck, false)]), null); // bewusst eine nicht aktive gewählt
 });
 
+gruppe('IM-Flugplan (v1.9) · Eigene Felder, Parzellen');
+const parz = lies('flugplan/parzellen.js'); vm.runInContext(parz.slice(parz.indexOf('const PARZ_AGRI'), parz.indexOf('async function parzHolen')), c);
+const V = vm.runInContext('({ parzVerbinden, parzSchneiden })', c), kasten = (x, y, b, h) => ({ type: 'Polygon', coordinates: [zu([[x, y], [x + b, y], [x + b, y + h], [x, y + h]].map(N.zurueck))] }), flaeche = g => vm.runInContext('turf', c).area(g);
+
+pruefe('Parzellen: Nachbarn mit 20 cm Spalt werden ein Gebiet, mit 6 m Strasse dazwischen bleiben es zwei', () => {
+  const a = V.parzVerbinden([kasten(0, 0, 100, 80), kasten(100.2, 0, 50, 80)]), b = V.parzVerbinden([kasten(0, 0, 100, 80), kasten(106, 0, 50, 80)]);
+  gleich([a.type, a.coordinates.length, b.type, b.coordinates.length], ['Polygon', 1, 'MultiPolygon', 2]); // 150.2 x 80 = 12016 m2
+  wahr(Math.abs(flaeche(a) - 12016) < 60, 'Fläche ' + flaeche(a)); wahr(Math.abs(flaeche(b) - 12000) < 60, 'Fläche ' + flaeche(b)); gleich(V.parzVerbinden([]), null);
+});
+pruefe('Parzellen: nur Acker/Wiese/Weide und Reben zählen, Reste unter 100 m² fallen weg, ohne Kulturland null', () => {
+  const art = (Art, g) => ({ properties: { Art }, geometry: g }), p = kasten(0, 0, 100, 80);
+  const g = V.parzSchneiden(p, [art('Acker_Wiese_Weide', kasten(-20, -20, 80, 200)), art('Strasse_Weg', kasten(60, -20, 5, 200)), art('Reben', kasten(65, -20, 5, 28)), art('geschlossener_Wald', kasten(70, -20, 100, 200))]);
+  gleich(g.type, 'Polygon'); wahr(Math.abs(flaeche(g) - 4800) < 30, 'Fläche ' + flaeche(g)); // 60 x 80 m; Reben 5 x 8 = 40 m2 fällt weg
+  gleich(V.parzSchneiden(p, [art('Gebaeude', p)]), null);
+});
+pruefe('Eigene Felder überstehen den Abgleich mit einem Gerät, das nur Routen kennt', () => {
+  const f = { id: 'f-1', art: 'flaeche', upd: 3, name: 'Rain', kunde: 'Muster Hans' }; gleich(J(P.mergeData({ routen: [{ id: 'r-1', upd: 1 }] }, { routen: [f] })).routen, [{ id: 'r-1', upd: 1 }, f]);
+});
+
 gruppe('IM-Flugplan (v1.4) · Im Feld bleiben');
 vm.runInContext(lies('flugplan/infeld.js'), c); vm.runInContext(lies('flugplan/gelaende.js'), c);
 const I = vm.runInContext('({ inFeldRechnen, inFeldRouten, inFeldAbstand, inFeldKanten, inFeldSicht, inFeldWege, inFeldBahnen })', c);

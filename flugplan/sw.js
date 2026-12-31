@@ -1,8 +1,8 @@
 // Service Worker IM-Flugplan. Programm: Netz zuerst (höchstens 4 s warten), sonst Zwischenspeicher – auf dem Feld ist das Netz oft schwach.
-// Luftbild und Landeskarte (swisstopo): zuerst Zwischenspeicher, damit angesehene Felder auch ohne Internet ein Bild haben.
-const CACHE = 'flugplan-v1.8', KARTE = 'flugplankarte', KARTE_MAX = 1500;
+// Luftbild und Landeskarte (swisstopo): zuerst Zwischenspeicher, damit angesehene Felder auch ohne Internet ein Bild haben. Parzellengrenzen nicht: sie sollen aktuell sein und den Platz nicht belegen.
+const CACHE = 'flugplan-v1.9', KARTE = 'flugplankarte', KARTE_MAX = 1500;
 const LIB = ['../applikationskarte/lib/leaflet.css', '../applikationskarte/lib/leaflet.js', '../applikationskarte/lib/turf.min.js', '../applikationskarte/lib/jszip.min.js'];
-const FILES = ['./', 'index.html', '../gemeinsam/im-basis.js?v=4', '../gemeinsam/flugroute.js?v=2', 'styles.css', 'infeld.js', 'gelaende.js', 'ablage.js', 'app.js', 'config.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', '../gemeinsam/im-basis.js?v=4', '../gemeinsam/flugroute.js?v=2', 'styles.css', 'infeld.js', 'gelaende.js', 'ablage.js', 'parzellen.js', 'app.js', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', ...LIB];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => null))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -30,6 +30,6 @@ async function programm(req) {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
-  if (u.hostname === 'wmts.geo.admin.ch') e.respondWith(kachel(e.request));
+  if (u.hostname === 'wmts.geo.admin.ch' && !u.pathname.includes('cadastralwebmap')) e.respondWith(kachel(e.request));
   else if (u.origin === location.origin && !u.searchParams.has('code')) e.respondWith(programm(e.request));
 });

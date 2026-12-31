@@ -1,6 +1,6 @@
 'use strict';
 /* IM-Flugplan – geplante Routen ablegen und auf anderen Geräten öffnen (v1.5, 29.12.2026).
-   Dropbox /flugplan.json: { v, format:'im-flugplan', routen:[{ id, upd, erstellt, name, bem, zweck, w, feld }] }, gelöscht = { id, del:true, upd }, neuere upd gewinnt.
+   Dropbox /flugplan.json: { v, format:'im-flugplan', routen:[{ id, upd, erstellt, name, bem, zweck, w, feld }, eigene Felder siehe parzellen.js] }, gelöscht = { id, del:true, upd }, neuere upd gewinnt.
    Abgelegt werden das Gebiet (Grenze, wie sie beim Ablegen war) und alle Einstellungen, nicht die Fluglinien: die rechnet jedes Gerät daraus gleich.
    Auf dem Gerät: IndexedDB im-flugplan › plaene, noch nicht hochgeladen = localStorage fp_dirty (setzt imSync). */
 const COLL = ['routen'];
@@ -35,7 +35,7 @@ const Plaene = {
     this.sync = Object.assign(imSync({ pre: 'fp', Auth, Drive, daten: () => this.d, uebernehmen: (d, neu) => { if (neu) { this.d = d; this.sichern(); App.plaeneNeu(); } } }), {
       setState(s) { // Anzeige oben rechts gehört den Feldern (Daten.status), hier nur den Zustand merken
         if (s) this.state = s; Daten.status(); PlanDlg.stand();
-        if (s === 'error' && ls('fp_dirty')) toast('Noch nicht in der Dropbox, die Route liegt erst auf diesem Gerät: ' + this.err);
+        if (s === 'error' && ls('fp_dirty')) toast('Noch nicht in der Dropbox, die letzte Änderung liegt erst auf diesem Gerät: ' + this.err);
       }
     });
   },

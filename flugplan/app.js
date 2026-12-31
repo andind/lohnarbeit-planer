@@ -1,10 +1,10 @@
 'use strict';
 /* IM-Flugplan – Flugrouten für die DJI Mavic 3M direkt auf der Fernbedienung (RC Pro Enterprise) erstellen.
    Feld wählen oder zeichnen → Zweck → Kontrolle auf der Karte → KMZ speichern → in DJI Pilot 2 von Hand importieren.
-   Liest /jd-sync.json und /jd-feldgrenzen.json aus der Dropbox (schreibt der NAS-Dienst jd-sync); geplante Routen in /flugplan.json (siehe ablage.js).
+   Liest /jd-sync.json und /jd-feldgrenzen.json aus der Dropbox (schreibt der NAS-Dienst jd-sync); geplante Routen und eigene Felder in /flugplan.json (siehe ablage.js, parzellen.js).
    Eigene Angaben (Werte, zuletzt benutzte Gebiete) bleiben auf dem Gerät: localStorage fp_*, Felder in IndexedDB im-flugplan.
    Berechnung der Route: gemeinsam/flugroute.js (gleich wie IM-Applikationskarten). */
-const APP_VERSION = '1.8', APP_STAND = '29.12.2026';
+const APP_VERSION = '1.9', APP_STAND = '31.12.2026';
 const CFG = window.APP_CONFIG || {};
 const lsJson = k => { try { return JSON.parse(ls(k) || 'null'); } catch { return null; } };
 const fmtN = (n, d = 0) => Number(n).toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -47,16 +47,16 @@ const Daten = {
   },
   status() {
     const S = Plaene.sync, fehler = this.err || (S && S.state === 'error' ? S.err : ''), offen = !!ls('fp_dirty'), n = this.stamm && this.geo, tag = n && this.geo.stand ? new Date(this.geo.stand).toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric' }) : '';
-    const [c, t] = !Auth.hasSession() ? ['warn', 'Bei Dropbox anmelden'] : this.busy ? ['busy', 'Felder laden …'] : S && S.state === 'busy' ? ['busy', 'Routen abgleichen …'] : fehler && navigator.onLine ? ['err', this.err ? 'Laden fehlgeschlagen' : 'Abgleich fehlgeschlagen'] : !navigator.onLine ? ['warn', offen ? 'Offline · Route noch nicht in der Dropbox' : n ? `Offline · Felder vom ${tag}` : 'Offline · keine Felder'] : n ? ['ok', `Felder vom ${tag}`] : ['warn', 'Keine Felder'];
+    const [c, t] = !Auth.hasSession() ? ['warn', 'Bei Dropbox anmelden'] : this.busy ? ['busy', 'Felder laden …'] : S && S.state === 'busy' ? ['busy', 'Routen abgleichen …'] : fehler && navigator.onLine ? ['err', this.err ? 'Laden fehlgeschlagen' : 'Abgleich fehlgeschlagen'] : !navigator.onLine ? ['warn', offen ? 'Offline · noch nicht in der Dropbox' : n ? `Offline · Felder vom ${tag}` : 'Offline · keine Felder'] : n ? ['ok', `Felder vom ${tag}`] : ['warn', 'Keine Felder'];
     $('#syncDot').className = 'dot ' + c; $('#syncText').textContent = t; $('#syncBtn').title = fehler || 'Felder aus MyJohnDeere und geplante Routen neu laden';
   },
   grenzen(fid) { // aktive zuerst, dann neueste; ohne archivierte
     return ((this.geo && this.geo.d[fid]) || []).filter(g => g.geo && !g.archiviert).sort((a, b) => (!!b.aktiv - !!a.aktiv) || String(b.geaendert).localeCompare(String(a.geaendert)));
   },
-  felder() { // Liste für die Auswahl
-    if (!this.stamm) return [];
+  felder() { // Liste für die Auswahl: eigene Felder und die aus MyJohnDeere
+    const E = Eigen.felder(); if (!this.stamm) return E;
     const k = new Map(this.stamm.d.clients.map(c => [c.id, c])), b = new Map(this.stamm.d.farms.map(f => [f.id, f.name]));
-    return this.stamm.d.fields.filter(f => !f.archived && !(k.get(f.client) || {}).archived).map(f => ({ fid: f.id, name: f.name, kunde: (k.get(f.client) || {}).name || '', betrieb: b.get(f.farm) || '', ha: f.flaeche, g: this.grenzen(f.id)[0] }));
+    return E.concat(this.stamm.d.fields.filter(f => !f.archived && !(k.get(f.client) || {}).archived).map(f => ({ fid: f.id, name: f.name, kunde: (k.get(f.client) || {}).name || '', betrieb: b.get(f.farm) || '', ha: f.flaeche, g: this.grenzen(f.id)[0] })));
   }
 };
 const geometrie = mp => mp.length === 1 ? { type: 'Polygon', coordinates: mp[0] } : { type: 'MultiPolygon', coordinates: mp };
@@ -81,18 +81,22 @@ const Karte = {
   start() {
     this.map = L.map('map', { zoomControl: true }).setView([47.04, 7.38], 14); this.map.attributionControl.setPrefix(false);
     this.luft = kachel('ch.swisstopo.swissimage', 19).addTo(this.map); this.lk = kachel('ch.swisstopo.pixelkarte-farbe', 18);
-    this.map.createPane('alle').style.zIndex = 390; this.leinwand = L.canvas({ pane: 'alle', padding: 0.3 }); // alle Felder unter dem gewählten
+    this.map.createPane('kataster').style.zIndex = 380; this.map.createPane('alle').style.zIndex = 390; this.leinwand = L.canvas({ pane: 'alle', padding: 0.3 }); // alle Felder unter dem gewählten
     this.alle = L.layerGroup().addTo(this.map); this.namen = L.layerGroup().addTo(this.map); this.F = [];
     this.feld = L.layerGroup().addTo(this.map); this.route = L.layerGroup().addTo(this.map); this.wpNamen = L.layerGroup().addTo(this.map); this.WP = []; this.ort = L.layerGroup().addTo(this.map); this.zeichnung = L.layerGroup().addTo(this.map); this.startpunkt = L.layerGroup().addTo(this.map);
-    this.map.on('click', e => { if (Zeichnen.aktiv) Zeichnen.ecke(e.latlng); else if (App.startWahl) App.startSetzen([e.latlng.lng, e.latlng.lat]); else this.antippen([e.latlng.lng, e.latlng.lat]); });
+    this.map.on('click', e => { if (Zeichnen.aktiv) { if (Zeichnen.parz) Parz.tippen(e.latlng); else Zeichnen.ecke(e.latlng); } else if (App.startWahl) App.startSetzen([e.latlng.lng, e.latlng.lat]); else this.antippen([e.latlng.lng, e.latlng.lat]); });
     this.map.on('moveend', () => { this.beschriften(); this.wegpunkte(); });
     new ResizeObserver(() => this.map.invalidateSize()).observe($('#map'));
   },
   wechseln() { const lk = this.map.hasLayer(this.lk); this.map.removeLayer(lk ? this.lk : this.luft); (lk ? this.luft : this.lk).addTo(this.map); $('#bKarte').textContent = lk ? 'Landeskarte' : 'Luftbild'; },
-  alleZeigen() { // Grenzen aller Felder aus MyJohnDeere (v1.1), je Feld die aktive bzw. neueste
+  kataster(an) { // Parzellengrenzen der amtlichen Vermessung, nur während der Auswahl
+    if (!this.kat) this.kat = L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.kantone.cadastralwebmap-farbe/default/current/3857/{z}/{x}/{y}.png', { pane: 'kataster', minZoom: 15, maxNativeZoom: 20, maxZoom: 21, crossOrigin: true });
+    if (an) this.kat.addTo(this.map); else this.map.removeLayer(this.kat);
+  },
+  alleZeigen() { // Grenzen aller Felder aus MyJohnDeere (v1.1), je Feld die aktive bzw. neueste; eigene Felder orange (v1.9)
     this.alle.clearLayers(); this.F = Daten.felder().filter(f => f.g).map(f => Object.assign(f, { geo: geometrie(f.g.geo) }));
     for (const f of this.F) {
-      const l = L.geoJSON(f.geo, { pane: 'alle', renderer: this.leinwand, interactive: false, style: { color: '#00e5ff', weight: 2, fillOpacity: 0.06 } }).addTo(this.alle); f.mitte = l.getBounds().getCenter();
+      const l = L.geoJSON(f.geo, { pane: 'alle', renderer: this.leinwand, interactive: false, style: { color: f.eigen ? '#ff9f1c' : '#00e5ff', weight: 2, fillOpacity: 0.06 } }).addTo(this.alle); f.mitte = l.getBounds().getCenter();
     }
     this.beschriften();
   },
@@ -103,7 +107,7 @@ const Karte = {
   },
   antippen(pos) { // Feld unter dem Finger wählen; liegen mehrere übereinander, das kleinste
     const f = this.F.filter(x => abstandZu(pos, x.g.geo) === 0).sort((a, b) => turf.area(a.geo) - turf.area(b.geo))[0];
-    if (f && !(App.feld && App.feld.id === f.fid)) App.setFeld(App.ausGrenze(f, f.g));
+    if (f && !(App.feld && App.feld.id === (f.fid || f.id))) App.setFeld(f.eigen ? Eigen.alsFeld(f) : App.ausGrenze(f, f.g));
   },
   zeigen(geo, einpassen) {
     this.feld.clearLayers(); if (!geo) return;
@@ -146,11 +150,11 @@ const Ort = {
   }
 };
 
-/* ---------- Gebiet zeichnen ---------- */
+/* ---------- Gebiet zeichnen oder Parzellen antippen (parzellen.js) ---------- */
 const Zeichnen = {
-  aktiv: false, P: [],
-  start() { this.aktiv = true; this.P = []; $('#zeichnen').hidden = false; App.startWahl = false; Karte.startZeigen(null); Karte.feld.clearLayers(); Karte.routen([]); this.anzeigen(); },
-  ende() { this.aktiv = false; this.P = []; $('#zeichnen').hidden = true; Karte.zeichnung.clearLayers(); App.neu(); },
+  aktiv: false, parz: false, P: [],
+  start(parz) { this.aktiv = true; this.parz = !!parz; this.P = []; $('#zeichnen').hidden = false; $('#agriRow').hidden = !parz; $('#zeichnen').classList.toggle('parz', !!parz); $('#bZurueck').hidden = !!parz; App.startWahl = false; Karte.startZeigen(null); Karte.feld.clearLayers(); Karte.routen([]); if (parz) { Parz.start(); Parz.zeigen(); } else this.anzeigen(); },
+  ende() { if (this.parz) Parz.ende(); this.aktiv = this.parz = false; this.P = []; $('#zeichnen').hidden = true; Karte.zeichnung.clearLayers(); App.neu(); },
   ecke(ll) { if (!this.aktiv) return; this.P.push([ll.lng, ll.lat]); this.anzeigen(); },
   zurueck() { this.P.pop(); this.anzeigen(); },
   anzeigen() {
@@ -166,12 +170,11 @@ const Zeichnen = {
     $('#zTxt').textContent = n < 3 ? `Ecken der Reihe nach antippen (${n} von mind. 3)` : `${n} Ecken · ${fmtN(turf.area(this.gebiet()) / 10000, 2)} ha. Ecken lassen sich ziehen.`;
   },
   fertig() {
+    if (this.parz) { Parz.fertig(); return; }
     const geo = this.gebiet();
     if (turf.kinks(geo).features.length) { toast('Die Linien kreuzen sich. Ecken der Reihe nach rund um das Gebiet setzen.'); return; }
     const d = new Date(), vorgabe = `Gebiet ${d.getDate()}.${d.getMonth() + 1}. ${d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
-    const dlg = Dlg.auf(`<div class="dkopf"><h2>Gebiet benennen</h2></div><div class="dinhalt"><label class="fld"><span>Name (wird zum Dateinamen)</span><input class="input" id="gName" maxlength="40" value="${esc(vorgabe)}"></label></div>
-      <div class="dfuss"><button class="btn" data-zu type="button">Zurück</button><button class="btn primary" id="gOk" type="button">Übernehmen</button></div>`);
-    $('#gOk', dlg).addEventListener('click', () => { const name = $('#gName', dlg).value.trim() || vorgabe; Dlg.zu(); App.feld = { id: 'z' + Date.now(), name, kunde: '', geo }; this.ende(); App.setFeld(App.feld); });
+    Eigen.neu(vorgabe, geo);
   }
 };
 
@@ -202,13 +205,13 @@ const FeldDlg = {
   liste() {
     const q = $('#fSuche').value, F = this.treffer(q, this.nah ? Ort.pos : null), letzte = q || this.nah ? [] : App.letzte, MAX = 80; this.Z = [...letzte, ...F.slice(0, MAX)];
     const zeile = (f, i) => { const m = f.m, weg = m === undefined || m === Infinity ? '' : m === 0 ? 'hier' : m < 1000 ? `${fmtN(Math.round(m / 10) * 10)} m` : `${fmtN(m / 1000, 1)} km`, ohne = f.fid && !f.geo && !f.g;
-      return `<button type="button" class="zeile${ohne ? ' ohne' : ''}" data-i="${i}"><span><b>${esc(f.name)}</b><small>${esc([f.kunde || (f.fid ? '' : 'gezeichnet'), ohne ? 'keine Feldgrenze' : ''].filter(Boolean).join(' · '))}</small></span><em>${weg ? weg + ' · ' : ''}${f.ha != null ? fmtN(f.ha, 2) + ' ha' : ''}</em></button>`; };
+      return `<button type="button" class="zeile${ohne ? ' ohne' : ''}" data-i="${i}"><span><b>${esc(f.name)}</b><small>${esc([f.kunde, f.fid ? '' : Eigen.get(f.id) ? 'eigenes Feld' : 'gezeichnet', ohne ? 'keine Feldgrenze' : ''].filter(Boolean).join(' · '))}</small></span><em>${weg ? weg + ' · ' : ''}${f.ha != null ? fmtN(f.ha, 2) + ' ha' : ''}</em></button>`; };
     const leer = !Auth.hasSession() && !Daten.stamm ? '<p>Zuerst oben rechts bei Dropbox anmelden. Ist IM-Applikationskarten auf diesem Gerät schon angemeldet, gilt das auch hier.</p>' : !Daten.stamm ? `<p>${Daten.busy ? 'Felder werden geladen …' : 'Noch keine Felder auf diesem Gerät. Einmal mit Internet öffnen.'}</p>` : '<p>Kein Feld gefunden.</p>';
     $('#fListe').innerHTML = (letzte.length ? '<h3>Zuletzt benutzt</h3>' + letzte.map(zeile).join('') : '') + (F.length ? `<h3>${this.nah ? 'Nächstgelegene Felder' : 'Alle Felder'}</h3>` + F.slice(0, MAX).map((f, i) => zeile(f, i + letzte.length)).join('') + (F.length > MAX ? `<p class="klein">${F.length - MAX} weitere Felder. Suche eingrenzen.</p>` : '') : leer);
   },
   waehlen(f) {
-    if (f.fid) { const g = Daten.grenzen(f.fid)[0]; if (g) f = App.ausGrenze(f, g); else if (!f.geo) { toast('Zu diesem Feld gibt es in MyJohnDeere keine Feldgrenze. Das Gebiet lässt sich auf der Karte zeichnen.'); return; } }
-    Dlg.zu(); App.setFeld(f);
+    if (f.fid) { const g = Daten.grenzen(f.fid)[0]; if (g) f = App.ausGrenze(f, g); else if (!f.geo) { toast('Zu diesem Feld gibt es in MyJohnDeere keine Feldgrenze. Das Gebiet lässt sich auf der Karte zeichnen oder mit Parzellen wählen.'); return; } }
+    Dlg.zu(); App.setFeld(f.eigen ? Eigen.alsFeld(f) : f);
   }
 };
 
@@ -229,8 +232,8 @@ const App = {
     this.werteLaden(); this.E = { ...this.E, zweck: p.zweck, [p.zweck]: { ...p.w } }; this.setFeld(p.feld, p);
   },
   planZu() { this.planSetzen(null); this.werteLaden(); this.grenzeNachfuehren(); },
-  plaeneNeu() { // Routen geändert (Abgleich, Löschen)
-    PlanDlg.liste(); const alt = this.plan; if (Zeichnen.aktiv) return; if (!alt) { this.neu(); return; }
+  plaeneNeu() { // Routen oder eigene Felder geändert (Abgleich, Löschen)
+    Eigen.nachfuehren(); PlanDlg.liste(); const alt = this.plan; if (Zeichnen.aktiv) return; if (!alt) { this.neu(); return; }
     const p = Plaene.get(alt.id);
     if (!p) { this.planZu(); toast(`Die Route «${alt.name}» wurde gelöscht.`); } else if (p.upd !== alt.upd && !this.planGeaendert()) { this.planAuf(p); toast(`Die Route «${p.name}» wurde auf einem anderen Gerät geändert und ist hier nachgeführt.`); } else { if (p.upd !== alt.upd) toast(`Die Route «${p.name}» wurde auch auf einem anderen Gerät geändert. Beim Ablegen gilt der Stand von hier.`); this.plan = p; this.neu(); }
   },
@@ -271,6 +274,7 @@ const App = {
     if (!Zeichnen.aktiv) { Karte.zeigen(f && f.geo, einpassen); Karte.routen(ok ? this.rs : []); Karte.startZeigen(gel && f ? f.start : null); }
     $('#bFeld').innerHTML = f ? `<b>${esc(f.name)}</b><small>${esc([f.kunde, fmtN(f.ha, 2) + ' ha'].filter(Boolean).join(' · '))}</small>` : '<b>Feld wählen</b><small>suchen oder auf der Karte antippen</small>';
     const p = this.plan, G = f && f.fid ? Daten.grenzen(f.fid) : [], x = p && Daten.geo && grenzeGeaendert(f, G), anders = this.planGeaendert(), n = Plaene.liste().length; $('#grzRow').hidden = G.length < 2 || !!x;
+    $('#bEigen').hidden = !f || !!f.fid || !!p; $('#bEigen').textContent = f && Eigen.get(f.id) ? 'Feld umbenennen oder löschen' : 'Als eigenes Feld speichern';
     $('#planBox').hidden = !p; $('#planTxt').innerHTML = p ? `<b>${esc(p.name)}</b><small>${esc([p.bem, anders ? 'geändert, noch nicht abgelegt' : 'abgelegt ' + datumZeit(p.upd)].filter(Boolean).join(' · '))}</small>` : '';
     $('#planHinw').hidden = !x; $('#planHinwTxt').textContent = x ? x.text : ''; $('#bGrzNeu').hidden = !(x && x.g); $('#bPlaene').textContent = 'Geplante Routen' + (n ? ` (${n})` : ''); $('#bAblegen').textContent = p ? (anders ? 'Änderung ablegen' : 'Ändern') : 'Route ablegen';
     $('#sGrz').innerHTML = G.map((g, i) => `<option value="${i}"${(g.id || g.name || '') === f.gid ? ' selected' : ''}>${esc(g.name || 'Grenze')}${g.ha != null ? ' · ' + fmtN(g.ha, 2) + ' ha' : ''}${g.aktiv ? ' · aktiv' : ''}</option>`).join('');
@@ -281,7 +285,7 @@ const App = {
     this.kontrolle(f, c, ok, w, gelFehlt); $('#bSpeichern').disabled = $('#bAblegen').disabled = !ok || !!fehler;
   },
   kontrolle(f, c, ok, w, gelFehlt) {
-    let h = '<p class="klein" style="margin:0">Zuerst ein Feld wählen, auf der Karte antippen oder ein Gebiet zeichnen.</p>', lat = 47.04, lon = 7.38; $('#fussTxt').textContent = '';
+    let h = '<p class="klein" style="margin:0">Zuerst ein Feld wählen, auf der Karte antippen, ein Gebiet zeichnen oder Parzellen antippen.</p>', lat = 47.04, lon = 7.38; $('#fussTxt').textContent = '';
     if (f && gelFehlt) h = `<p class="klein" style="margin:0">${esc(gelFehlt)}</p>`;
     else if (f && !ok) h = `<p class="hinw">Für dieses Gebiet liessen sich keine Fluglinien berechnen. ${w.i ? 'Das Feld ist wohl zu schmal für den Abstand zur Grenze.' : 'Gebiet prüfen oder tiefer fliegen.'}</p>`;
     if (f && ok) {
@@ -334,7 +338,7 @@ const App = {
     $('#bPlaene').addEventListener('click', () => PlanDlg.auf()); $('#bAblegen').addEventListener('click', () => PlanDlg.ablegen()); $('#bPlanZu').addEventListener('click', () => this.planZu());
     $('#bGrzNeu').addEventListener('click', () => { const x = grenzeGeaendert(this.feld, Daten.grenzen(this.feld.fid)); if (x && x.g) { this.setFeld(this.ausGrenze(this.feld, x.g), this.plan); toast('Neue Feldgrenze übernommen. Mit «Änderung ablegen» gilt sie auf allen Geräten.'); } });
     $('#bFeld').addEventListener('click', () => FeldDlg.auf()); document.addEventListener('keydown', ev => { if (ev.key === 'Escape') Dlg.zu(); });
-    $('#bZeichnen').addEventListener('click', () => Zeichnen.start()); $('#bZurueck').addEventListener('click', () => Zeichnen.zurueck());
+    $('#bZeichnen').addEventListener('click', () => Zeichnen.start()); $('#bParz').addEventListener('click', () => Zeichnen.start(true)); $('#cAgri').addEventListener('change', ev => Parz.umschalten(ev.target.checked)); $('#bEigen').addEventListener('click', () => Eigen.aendern()); $('#bZurueck').addEventListener('click', () => Zeichnen.zurueck());
     $('#bAbbruch').addEventListener('click', () => Zeichnen.ende()); $('#bFertig').addEventListener('click', () => Zeichnen.fertig());
     $('#bOrt').addEventListener('click', async () => { const p = await Ort.holen(); if (p) Karte.map.setView([p[1], p[0]], 17); }); $('#bKarte').addEventListener('click', () => Karte.wechseln());
     $('#bSpeichern').addEventListener('click', () => this.speichern());
@@ -345,7 +349,7 @@ const App = {
 
 (async () => {
   const tk = lsJson('fp_tok'); if (tk && tk.access === 'nas' && !IM_NAS.aktiv) ls('fp_tok', null); // Ersatz-Anmeldung aus dem Notbetrieb nicht weiterverwenden
-  Karte.start(); App.init(); await Daten.start(); await Plaene.start(); Karte.alleZeigen();
+  Karte.start(); App.init(); await Daten.start(); await Plaene.start(); Eigen.nachfuehren();
   const plan = Plaene.liste().find(p => p.id === ls('fp_plan')); // zuletzt geöffnete Route, sonst stünden nach einem Neustart unbemerkt andere Werte da
   if (plan) App.planAuf(plan); else if (App.letzte[0]) App.setFeld(App.letzte[0]); else App.neu();
   try { await Auth.handleRedirect(); } catch (e) { toast('Anmeldung fehlgeschlagen: ' + e.message); }
