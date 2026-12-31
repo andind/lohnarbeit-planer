@@ -7,7 +7,7 @@
 const Eigen = {
   get(id) { return Plaene.d.routen.find(x => x.id === id && x.art === 'flaeche' && !x.del); },
   liste() { return Plaene.d.routen.filter(x => x.art === 'flaeche' && !x.del && x.geo && x.geo.coordinates); },
-  felder() { return this.liste().map(x => ({ id: x.id, eigen: true, name: x.name, kunde: x.kunde || '', betrieb: 'eigenes Feld', ha: x.ha, geo: x.geo, g: { geo: x.geo.type === 'MultiPolygon' ? x.geo.coordinates : [x.geo.coordinates] } })); },
+  felder() { return this.liste().map(x => ({ id: x.id, eigen: true, name: x.name, kunde: x.kunde || '', betrieb: 'IM-Flugplan eigenes Feld', ha: x.ha, geo: x.geo, g: { geo: x.geo.type === 'MultiPolygon' ? x.geo.coordinates : [x.geo.coordinates] } })); },
   alsFeld(x) { return { id: x.id, name: x.name, kunde: x.kunde || '', ha: x.ha, geo: x.geo }; },
   nachfuehren() { // eigene Felder geändert (hier oder auf einem anderen Gerät): Liste «Zuletzt benutzt», gewähltes Feld und Karte
     const weg = id => { const x = Plaene.d.routen.find(y => y.id === id); return !!(x && x.del); };

@@ -107,6 +107,9 @@ summary::before { content: "▸"; margin-right: 8px; } details[open] summary::be
 .zeile span { flex: 1; min-width: 0; } .zeile b { display: block; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; } .zeile small { color: var(--muted); font-size: 14px; }
 .zeile em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
 .zeile.ohne { opacity: .5; }
+.zeile em { min-width: 84px; text-align: right; }
+.herk, .zeile .herk { flex: none; min-width: 0; border: 1px solid var(--line); border-left: 6px solid; border-radius: 6px; padding: 1px 8px; font-size: 13px; font-weight: 600; line-height: 20px; white-space: nowrap; background: var(--surface-2); }
+.herk.jd { border-left-color: #00bcd4; } .herk.eigen { border-left-color: #ff9f1c; } .feldBtn { position: relative; } .feldBtn .herk { position: absolute; right: 10px; bottom: 9px; } .feldBtn small:not(:last-child) { padding-right: 112px; }
 .dfuss { display: flex; justify-content: flex-end; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
 
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); max-width: min(720px, 94vw); background: #1d211e; color: #fff; border-radius: 12px; padding: 14px 20px; font-size: 18px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 1000; }

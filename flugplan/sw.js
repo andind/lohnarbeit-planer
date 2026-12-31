@@ -1,6 +1,6 @@
 // Service Worker IM-Flugplan. Programm: Netz zuerst (höchstens 4 s warten), sonst Zwischenspeicher – auf dem Feld ist das Netz oft schwach.
 // Luftbild und Landeskarte (swisstopo): zuerst Zwischenspeicher, damit angesehene Felder auch ohne Internet ein Bild haben. Parzellengrenzen nicht: sie sollen aktuell sein und den Platz nicht belegen.
-const CACHE = 'flugplan-v1.9', KARTE = 'flugplankarte', KARTE_MAX = 1500;
+const CACHE = 'flugplan-v1.10', KARTE = 'flugplankarte', KARTE_MAX = 1500;
 const LIB = ['../applikationskarte/lib/leaflet.css', '../applikationskarte/lib/leaflet.js', '../applikationskarte/lib/turf.min.js', '../applikationskarte/lib/jszip.min.js'];
 const FILES = ['./', 'index.html', '../gemeinsam/im-basis.js?v=4', '../gemeinsam/flugroute.js?v=2', 'styles.css', 'infeld.js', 'gelaende.js', 'ablage.js', 'parzellen.js', 'app.js', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', ...LIB];
