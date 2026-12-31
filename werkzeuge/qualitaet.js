@@ -236,6 +236,7 @@ const inline = html =>
       const r = spawnSync(py, ['tests/browser-rauchtest.py'], { cwd: ROOT, encoding: 'utf8', timeout: 600000 });
       const letzte = ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
       schritt('6 Browser-Rauchtest', r.status === 0, letzte);
+      if (r.status !== 0) console.log((r.stdout || '') + (r.stderr || '')); // sonst fehlt auf GitHub die Ursache
     }
   }
 
