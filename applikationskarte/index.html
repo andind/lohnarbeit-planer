@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-BZum83DEiDtcPEoT+SJKGC8BH1/dw05GOwTG6NqjMRI=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qkCGmWRyItzee+m9O680CKW0ZnU9bHAXm4SY0PrN/J0=' 'sha256-m+WLxsKp4GrBVuUtPxa9HT8OWY2NIAu83VV9he4fsBs=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://wmts.geo.admin.ch https://wms.geo.admin.ch https://api3.geo.admin.ch https://wfs.geodienste.ch https://earth-search.aws.element84.com https://*.amazonaws.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>IM-Applikationskarten</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -156,13 +156,14 @@ body.grenze .rx-only{display:none!important}
 /* Karte */
 .mapwrap{flex:1;min-width:0;position:relative;isolation:isolate}
 #map{position:absolute;inset:0;z-index:0;background:var(--chip);font:inherit}
+#map.ohneGrund{background:#f6f6f3}
 .leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:24px!important}
 .leaflet-container.picking{cursor:pointer}
-.mapbar{position:absolute;top:10px;left:64px;z-index:800;width:min(330px,calc(100% - 400px));min-width:130px}
+.mapbar{position:absolute;top:10px;left:64px;z-index:800;width:min(330px,calc(100% - 440px));min-width:130px}
 .mapbar input{border:0;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 .results{position:absolute;top:62px;left:64px;z-index:803;width:min(420px,calc(100% - 74px));background:var(--panel);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.35);overflow:hidden}
 .results button{width:100%;justify-content:flex-start;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line)}
-#kartenknoepfe{position:absolute;right:10px;top:10px;z-index:802;display:flex;gap:8px}
+#kartenknoepfe{position:absolute;right:10px;top:10px;z-index:802;display:flex;gap:8px;pointer-events:none}#kartenknoepfe>*{pointer-events:auto}
 #kartenknoepfe>button{border-color:transparent;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 #kartenknoepfe>button[aria-expanded=true]{background:var(--accent);color:var(--accent-fg)}
 .parzctl{position:absolute;right:0;top:54px;width:330px;max-width:calc(100vw - 20px);max-height:calc(100vh - 150px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--panel);box-shadow:0 4px 18px rgba(0,0,0,.35)}
@@ -527,7 +528,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="lib/proj4.js"></script>
 <script>
 "use strict";
-const VERSION = "1.48";
+const VERSION = "1.49";
 { const v = document.getElementById("apVer"); if (v) v.textContent = "v" + VERSION; } // v1.40: Version in der Titelleiste aus VERSION (stand fest auf v1.35)
 const UNITS = { Saat:["Kö/m²","kg/ha","Kö/ha"], Duengung:["kg/ha","l/ha","m³/ha","t/ha"], PS:["l/ha","kg/ha"] };
 const DEF_RATE = { Saat:350, Duengung:100, PS:200 };
@@ -576,11 +577,18 @@ const att = '© <a href="https://www.swisstopo.admin.ch" target="_blank">swissto
 const luft = L.tileLayer(wmts("ch.swisstopo.swissimage"), { maxNativeZoom:19, maxZoom:21, attribution:att }).addTo(map);
 const lk = L.tileLayer(wmts("ch.swisstopo.pixelkarte-farbe"), { maxNativeZoom:18, maxZoom:21, attribution:att });
 const kat = L.tileLayer.wms("https://wms.geo.admin.ch/", { layers:"ch.kantone.cadastralwebmap-farbe", format:"image/png", transparent:true, version:"1.3.0", maxZoom:21, attribution:att, pane:"parz" });
-function lkZeigen(an){   // Landeskarte statt Luftbild (Knopf auf der Karte)
-  map.removeLayer(an ? luft : lk); (an ? lk : luft).addTo(map);
-  $("bKarte").textContent = an ? "Luftbild" : "Landeskarte";
+// Hintergrund (v1.49): der Knopf schaltet reihum Luftbild → Landeskarte → aus und nennt, was als Nächstes kommt
+const GRUND = { luft:["lk", "Landeskarte"], lk:["aus", "Hintergrund aus"], aus:["luft", "Luftbild"] };
+let grund = "luft";
+const linie = () => grund==="aus" ? "#1d211e" : "#ffffff";   // weisse Linien wären ohne Hintergrund unsichtbar
+function grundZeigen(g){
+  grund = g; map.removeLayer(luft); map.removeLayer(lk);
+  if (g!=="aus") (g==="lk" ? lk : luft).addTo(map);
+  $("map").classList.toggle("ohneGrund", g==="aus"); $("bKarte").textContent = GRUND[g][1];
+  if (fieldLayer) fieldLayer.setStyle(fieldStyle());
+  render(); if (zrPrevLayer) zrPreview();
 }
-$("bKarte").addEventListener("click", () => lkZeigen(!map.hasLayer(lk)));
+$("bKarte").addEventListener("click", () => grundZeigen(GRUND[grund][0]));
 $("bEbenen").addEventListener("click", () => { const zu = !$("ebenen").hidden; $("ebenen").hidden = zu; $("bEbenen").setAttribute("aria-expanded", String(!zu)); });
 map.on("click", () => { $("ebenen").hidden = true; $("bEbenen").setAttribute("aria-expanded", "false"); });
 const LS_PZ = "appkarte.parzellen";
@@ -757,7 +765,7 @@ function render(){
   });
   zoneLayers.forEach((lay,id) => {
     const z = S.zones.find(x=>x.id===id); if(!z) return;
-    lay.setStyle({ color: id===selId ? "#ffffff" : color(z.rate,lo,hi), weight: id===selId ? 3 : 2, dashArray: id===selId ? null : "5 4", fillOpacity:0.01 });
+    lay.setStyle({ color: id===selId ? linie() : color(z.rate,lo,hi), weight: id===selId ? 3 : 2, dashArray: id===selId ? null : "5 4", fillOpacity:0.01 });
     lay.setTooltipContent(`${z.name} · ${fmt(z.rate, z.rate%1?1:0)} ${S.einheit}`);
   });
 
@@ -886,12 +894,12 @@ $("iVgBreite").addEventListener("change", e => { S.vgBreite = num(e.target.value
 $("iVgRunden").addEventListener("change", e => { S.vgRunden = Math.max(1, Math.round(num(e.target.value))); e.target.value = S.vgRunden; render(); });
 
 /* ---------- Zeichnen ---------- */
-const DRAW_OPTS = { snappable:true, snapDistance:18, allowSelfIntersection:false, finishOn:"dblclick",
-  templineStyle:{ color:"#ffffff" }, hintlineStyle:{ color:"#ffffff", dashArray:[5,5] }, pathOptions:{ color:"#ffffff", weight:2 } };
+const drawOpts = () => ({ snappable:true, snapDistance:18, allowSelfIntersection:false, finishOn:"dblclick",
+  templineStyle:{ color:linie() }, hintlineStyle:{ color:linie(), dashArray:[5,5] }, pathOptions:{ color:linie(), weight:2 } });
 function startDraw(mode, shape){
   stopEdit();
   drawMode = mode;
-  map.pm.enableDraw(shape, DRAW_OPTS);
+  map.pm.enableDraw(shape, drawOpts());
   $("drawTxt").textContent = shape==="Rectangle" ? "Ecke klicken, ziehen bzw. zweite Ecke klicken" :
     (mode==="field" ? "Feldgrenze: Punkte setzen, Doppelklick oder «Fertig» schliesst" : "Zone: Punkte setzen, Doppelklick oder «Fertig» schliesst");
   $("bFinish").hidden = shape==="Rectangle";
@@ -1039,7 +1047,7 @@ $("bZoneRect").addEventListener("click", () => startDraw("zone","Rectangle"));
 
 /* ---------- Feldgrenze ---------- */
 // Im Modus «Nur Feldgrenze» fehlt die farbige Vorschau der Raten → Fläche selbst füllen, sonst ist die weisse Linie auf hellem Grund kaum sichtbar
-function fieldStyle(){ return S.modus==="grenze" ? { color:"#ffffff", weight:3, fill:true, fillColor:"#41b6c4", fillOpacity:.55 } : { color:"#ffffff", weight:3, fill:false }; }
+function fieldStyle(){ return S.modus==="grenze" ? { color:linie(), weight:3, fill:true, fillColor:"#41b6c4", fillOpacity:.55 } : { color:linie(), weight:3, fill:false }; }
 function setField(f, fit=true){
   s2Reset();
   if (fieldLayer){ map.removeLayer(fieldLayer); fieldLayer=null; }
@@ -1895,7 +1903,7 @@ function zrPreview(){
   for (let j=0;j<T.h;j++) for (let i=0;i<T.w;i++){
     if (!T.inField[j*T.w+i]) continue;
     const ring = [T.corner(i,j), T.corner(i+1,j), T.corner(i+1,j+1), T.corner(i,j+1)].map(c=>[c[1],c[0]]);
-    L.polygon(ring, { renderer:zrRenderer, pmIgnore:true, interactive:false, color:"#ffffff", weight:1, opacity:.9, fill:false }).addTo(zrPrevLayer);
+    L.polygon(ring, { renderer:zrRenderer, pmIgnore:true, interactive:false, color:linie(), weight:1, opacity:.9, fill:false }).addTo(zrPrevLayer);
   }
 }
 function zrUI(){
@@ -2257,7 +2265,7 @@ async function orApply(){
 function orPickStart(){
   if (!ortho) return;
   endDraw(); stopEdit();
-  drawMode = "or1"; orTmp = null; pzPref.ortho = true; orVis();
+  drawMode = "or1"; orTmp = null; pzPref.ortho = true; orVis(); if (grund==="aus") grundZeigen("luft");   // Vergleich mit dem Luftbild nötig
   orOpacityBefore = +$("rOr").value; ortho.layer.setOpacity(1);
   map.getContainer().classList.add("picking");
   $("drawTxt").textContent = "1/2 · Gut erkennbaren Punkt im DROHNENBILD anklicken (Wegkreuzung, Schachtdeckel, Feldecke)";

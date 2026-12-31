@@ -1,4 +1,4 @@
-IM-Applikationskarten v1.48 als App – by Andreas Indermühle
+IM-Applikationskarten v1.49 als App – by Andreas Indermühle
 =======================================================
 
 Eine Webseite lässt sich nur als App installieren, wenn sie über https aus dem
@@ -42,7 +42,7 @@ Bedienung in vier Schritten (ab v1.46, Aussehen wie IM-Flugplan)
      Drohnenbild (GeoTIFF) ein- und ausschalten, mit ▲▼ die Reihenfolge ändern (oben = zuoberst; das
      Gerät merkt sie sich). Wer Zonen oder Grundlage von Hand umschaltet, behält diese Wahl in allen
      Schritten; «Standard wiederherstellen» setzt alles zurück.
-   - Luftbild oder Landeskarte: Knopf auf der Karte.
+   - Hintergrund: Knopf auf der Karte schaltet reihum Luftbild, Landeskarte, Hintergrund aus (ab v1.49).
    - Oben rechts: Stand der Dropbox. Antippen für Anmeldung, Neu laden, Abgleich anfordern.
    - «Nur Feldgrenze» blendet Zonen und Export der Applikationskarte aus.
 

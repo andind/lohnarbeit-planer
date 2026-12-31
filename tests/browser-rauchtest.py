@@ -294,7 +294,8 @@ async def applikationskarte(b, base, fehler):
         auftrag = [v for k, v in dateien.items() if k.startswith('/jd-upload/') and k.endswith('.json')]; soll(len(auftrag) == 1 and auftrag[0]['art'] == 'rx' and auftrag[0]['feldId'] == 'f1', 'Auftrag /jd-upload'); soll('übertragen' in await pg.inner_text('#bStand'), 'Knopf oben rechts zeigt die Übertragung nicht')
         async with pg.expect_download() as d: await pg.click('#bExport')
         soll((await d.value).suggested_filename.endswith('.zip'), 'Export als Datei'); await pg.wait_for_timeout(500); soll(len(dateien.get('/applikationskarten.json', {}).get('projekte', [])) == 1, 'Karte nicht in der Dropbox')
-        await pg.click('#bKarte'); soll(await pg.inner_text('#bKarte') == 'Luftbild', 'Landeskarte')
+        await pg.click('#bKarte'); soll(await pg.evaluate('map.hasLayer(lk) && !map.hasLayer(luft)'), 'Landeskarte'); await pg.click('#bKarte'); soll(await pg.evaluate('!map.hasLayer(lk) && !map.hasLayer(luft) && fieldLayer.options.color') == '#1d211e' and await pg.inner_text('#bKarte') == 'Luftbild', 'Hintergrund aus')
+        await pg.click('#bKarte'); soll(await pg.evaluate('map.hasLayer(luft) && fieldLayer.options.color') == '#ffffff', 'Luftbild'); await pg.click('#bKarte')
         # Ebenen (v1.48): Feldgrenze, Grundlage und GeoTIFF schalten, Wahl bleibt beim Schrittwechsel, Reihenfolge wird gemerkt
         await pg.click('#bEbenen'); soll(not await pg.locator('#cLk').count() and await pg.is_disabled('#cOrtho'), 'Ebenen: Landeskarte weg, GeoTIFF ohne Bild gesperrt')
         await pg.uncheck('#cGrz'); soll(not await pg.evaluate('map.hasLayer(fieldLayer)'), 'Feldgrenze ausblenden'); await pg.check('#cGrz'); soll(await pg.evaluate('map.hasLayer(fieldLayer)'), 'Feldgrenze einblenden')
@@ -328,7 +329,7 @@ async def applikationskarte(b, base, fehler):
             soll(await hy.evaluate(passt), f'Handy: Schritt {i + 1} läuft über')
         soll((await hy.locator('#map').bounding_box())['height'] > 300, 'Handy: Karte zu klein'); await hy.click('#bFieldZoom'); await hy.click('#search', position={'x': 190, 'y': 20}); await hy.click('#bKarte'); await hy.click('#bEbenen'); await hy.click('#bEbStd'); soll(await hy.evaluate("(() => { const r = document.querySelector('#ebenen').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })()"), 'Handy: Ebenen ausserhalb')
         await hy.set_viewport_size({'width': 844, 'height': 390}); await hy.wait_for_timeout(200); soll(await hy.evaluate(passt), 'Handy quer läuft über'); await hy.click('#bEbenen'); await hy.click('#bFieldZoom'); await hy.click('#search', position={'x': 120, 'y': 20})
-    except Exception as e: err.append(str(e).split('\n')[0])
+    except Exception as e: err.append(' '.join(str(e).split('\n')[:3]))
     fehler += [f'IM-Applikationskarten: {e}' for e in err]
     print(f"  {'✓' if not err else '✗'} IM-Applikationskarten: Feld, Ertragskarte, Zonen, Senden, Export, «Nur Feldgrenze», Feldwechsel, Karte auf dem Handy öffnen")
 
