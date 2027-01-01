@@ -141,6 +141,7 @@ Führt die Docs «Entstehungsgeschichte», «Programmbeschrieb» (IM-Verwaltung)
 - Vorrang je Tag und Messgrösse (`tageBauen`): Korrektur → Meteoplug → Excel-Import → WeatherLink. Korrektur `{ id: Datum, w: { feld: Zahl | '-' }, bem, ok }` in `/wetter.json`; `'-'` = ungültig. 14 Messgrössen in der Reihenfolge der Meteoplug-Tabelle (`FELDER`, gleich in `nas-dienst/jd-sync/app/wetter.js` `MP_KOPF`).
 - `/wetter-daten.json` schreibt **nur der NAS-Dienst** (`{ mp: {Tag: [14]}, wl: {Tag: {w, n, voll}}, status: {mp, wl} }`); die App liest und speichert grosse Dateien in IndexedDB (localStorage ist mit allen IM-Programmen geteilt). Excel-Import schreibt `/wetter-import.json`.
 - Regenverlauf auf der Achse eines Schaltjahrs (366 Tage); im Nicht-Schaltjahr übernimmt der 29.2. den Wert vom 28.2. Referenzperiode Vorgabe 2014 bis letztes ganzes Jahr. Spritzwetter-Grenzen Wind Ø 10, Böen 15 km/h, Tmax 20 °C (zu wenig Wind ist kein Kriterium).
+- **Höchstwerte** in der Übersicht (v1.1, Wunsch 01.01.2027; `REKORDE`/`rekorde` in rechnen.js): ganze Aufzeichnung und gewähltes Jahr aus den Tageswerten. Unplausible Werte werden nur mit «prüfen» markiert, nie still weggelassen.
 - `wx_tok` steht wie `tt_tok`/`rm_tok` nicht in `IM_TOK_KEYS`. Meteoplug-Adresse und Stations-IP nur in `data/config.json` des NAS.
 
 ### IM-Verwaltung – Stammdaten und Kulturen

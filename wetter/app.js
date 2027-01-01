@@ -5,7 +5,7 @@
    Rechnen: rechnen.js, Diagramme/Bild: grafik.js, Excel lesen: excel-lesen.js, gemeinsamer Code: ../gemeinsam/im-basis.js */
 'use strict';
 
-const APP_VERSION = '1.0', APP_STAND = '24.12.2026';
+const APP_VERSION = '1.1', APP_STAND = '01.01.2027';
 const CFG = Object.assign({ appKey: '', dataPath: '/wetter.json' }, window.APP_CONFIG || {});
 const COLL = ['korrekturen', 'einstellungen'];
 const P_DATEN = '/wetter-daten.json', P_IMPORT = '/wetter-import.json', P_IV = '/wetter-intervall/', P_ANFRAGE = '/wetter-anfrage.json';
@@ -180,6 +180,11 @@ function datenHinweise(T) {
   const Hn = [...Calc.hinweise().entries()].filter(([t, h]) => !(Store.get('korrekturen', t)?.ok) && !h.every(x => x.startsWith('letzter'))); if (Hn.length) H.push(['warn', 'Prüfen', `${Hn.length} Tage mit Prüfhinweis (mögliche Messfehler oder Lücken). <button class="link" data-act="tfilter" data-v="hinweis">Anzeigen</button>`]);
   return H;
 }
+function rekordeHtml(T, j) {
+  const H = Calc.hinweise(), zelle = (r, x) => x.t ? `<td class="n"><b class="${QK[T.q.get(x.t)[FI[r.f]]] || ''}">${fw(r.f, x.v)}</b> ${esc(FELDER[FI[r.f]].u)}<div class="nr"><button class="link" data-act="korr" data-id="${x.t}" title="Tageswerte ansehen und korrigieren">${fmtDate(x.t)}</button>${x.n > 1 ? ` (${fmtN(x.n)} Tage)` : ''}${H.has(x.t) && !Store.get('korrekturen', x.t)?.ok ? ' ' + chip('prüfen', 'warn') : ''}</div></td>` : '<td class="n">–</td>';
+  return `<div class="panel"><h2>Höchstwerte seit Beginn der Aufzeichnung (${fmtDate(T.erster)})</h2><p>Grundlage sind die Tageswerte. Datum anklicken = Tag ansehen und Messfehler korrigieren. Bei mehreren Tagen mit dem gleichen Wert steht der erste.</p>
+    <div class="tw"><table class="dtab rek"><thead><tr><th>Messgrösse</th><th class="n">Seit Beginn</th><th class="n">${j}</th></tr></thead><tbody>${rekorde(T, j).map(r => `<tr><td>${esc(r.n)}</td>${zelle(r, r.alle)}${zelle(r, r.jahr)}</tr>`).join('')}</tbody></table></div></div>`;
+}
 function viewUebersicht() {
   const T = Calc.T(); if (!T.tage.length) return { tb: '<h1>Übersicht</h1>', html: leer() };
   const c = Store.cfg(), jw = jahrWahl('jahr', 'Jahr'), j = +App.f.jahr, bt = bisTag(T, j), J = jahresWerte(T, c, j, bt), R = refWerte(T, c, bt), lauf = bt < 366;
@@ -202,6 +207,7 @@ function viewUebersicht() {
     ${kpi('Windspitze', J.wind.v != null ? fmtN(J.wind.v) + ' km/h' : '', J.wind.t ? 'am ' + fmtDate(J.wind.t) : '', 'grau')}
     ${kpi('Bodentemperatur Ø', J.boden != null ? fmtN(J.boden, 1) + ' °C' : '', R.boden != null && J.boden != null ? `${fmtD(J.boden - R.boden)} °C ggü. Ø` : '', 'braun')}</div>
     ${H.length ? `<div class="panel"><h2>Hinweise zu den Daten</h2><ul class="hinw">${H.map(([k, t, x]) => `<li>${chip(t, k)} ${x}</li>`).join('')}</ul></div>` : ''}
+    ${rekordeHtml(T, j)}
     <div class="cols"><div class="panel"><h2>Temperatur Ø je Monat (°C)</h2>${diagramm({ n: 12, xLabel: xL, xTip: i => MONLANG[i], fmt: v => fmtN(v, 1), serien: [{ name: 'Ø ' + refText(), v: mT.ref.slice(1), cls: 'ref' }, { name: String(j), v: (mT[j] || []).slice(1), cls: 'a', punkte: true }] })}</div>
     <div class="panel"><h2>Regen je Monat (mm)</h2>${diagramm({ n: 12, xLabel: xL, xTip: i => MONLANG[i], serien: [{ name: 'Ø ' + refText(), v: mR.ref.slice(1), art: 'saeule', cls: 'ref' }, { name: String(j), v: (mR[j] || []).slice(1), art: 'saeule', cls: 'a' }] })}</div>
     <div class="panel"><h2>Sonneneinstrahlung Ø je Monat (W/m²)</h2>${diagramm({ n: 12, xLabel: xL, xTip: i => MONLANG[i], serien: [{ name: 'Ø ' + refText(), v: mS.ref.slice(1), art: 'saeule', cls: 'ref' }, { name: String(j), v: (mS[j] || []).slice(1), art: 'saeule', cls: 'gelb' }] })}</div>

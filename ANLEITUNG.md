@@ -11,7 +11,7 @@ Alle nutzen **dieselbe Dropbox-App** (gleicher App key in jeder `config.js`, je 
 | IM-Vermietung (Maschinenvermietung) | `vermietung/` | v1.29 | `/vermietung.json` | `vermietung/ANLEITUNG.md` |
 | IM-Teile (Teilebestellungen aus Mails übernehmen und abrechnen) | `teile/` | v1.1 | `/teile.json` | `teile/ANLEITUNG.md` |
 | IM-Rindermast (Zukauf, Wägungen und Schlachtungen der Rindviehmast auswerten, Schlachtungen planen) | `mast/` | v1.6 | `/mast.json` | `mast/ANLEITUNG.md` |
-| IM-Wetter (Wetterstation: Auswertung ab 2013, Korrekturen, Spritzwetter, Bild für Social Media) | `wetter/` | v1.0 | `/wetter.json` (liest `/wetter-daten.json`, `/wetter-intervall/`) | `wetter/ANLEITUNG.md` |
+| IM-Wetter (Wetterstation: Auswertung ab 2013, Korrekturen, Spritzwetter, Bild für Social Media) | `wetter/` | v1.1 | `/wetter.json` (liest `/wetter-daten.json`, `/wetter-intervall/`) | `wetter/ANLEITUNG.md` |
 | IM-Applikationskarten (Rx-Karten, Feldgrenzen) | `applikationskarte/` | v1.49 | `/applikationskarten.json` | `applikationskarte/ANLEITUNG.txt` |
 | IM-Flugplan (Flugrouten für die Mavic 3M, direkt auf der Fernbedienung RC Pro) | `flugplan/` | v1.10 | `/flugplan.json` (liest `/jd-sync.json`, `/jd-feldgrenzen.json`, Geländehöhen und Parzellen von swisstopo, Bodenbedeckung von geodienste.ch) | `flugplan/ANLEITUNG.md` |
 | IM-Feldbereinigung (Felder/Grenzen im Operations Center aufräumen, nur PC) | `feldbereinigung/` | v1.7 | `/feldbereinigung.json` | `feldbereinigung/ANLEITUNG.txt` |
