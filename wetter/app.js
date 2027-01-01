@@ -5,7 +5,7 @@
    Rechnen: rechnen.js, Diagramme/Bild: grafik.js, Excel lesen: excel-lesen.js, gemeinsamer Code: ../gemeinsam/im-basis.js */
 'use strict';
 
-const APP_VERSION = '1.1', APP_STAND = '01.01.2027';
+const APP_VERSION = '1.2', APP_STAND = '01.01.2027';
 const CFG = Object.assign({ appKey: '', dataPath: '/wetter.json' }, window.APP_CONFIG || {});
 const COLL = ['korrekturen', 'einstellungen'];
 const P_DATEN = '/wetter-daten.json', P_IMPORT = '/wetter-import.json', P_IV = '/wetter-intervall/', P_ANFRAGE = '/wetter-anfrage.json';
@@ -180,10 +180,20 @@ function datenHinweise(T) {
   const Hn = [...Calc.hinweise().entries()].filter(([t, h]) => !(Store.get('korrekturen', t)?.ok) && !h.every(x => x.startsWith('letzter'))); if (Hn.length) H.push(['warn', 'Prüfen', `${Hn.length} Tage mit Prüfhinweis (mögliche Messfehler oder Lücken). <button class="link" data-act="tfilter" data-v="hinweis">Anzeigen</button>`]);
   return H;
 }
+const RANG_MAX = 100; // so viele Tage zeigt die Rangliste höchstens
+const pruefChip = t => Calc.hinweise().has(t) && !Store.get('korrekturen', t)?.ok ? ' ' + chip('prüfen', 'warn') : '';
+function rangDlg(f, j) {
+  const T = Calc.T(), r = REKORDE.find(x => x.f === f); if (!r) return;
+  const L = rangliste(T, r, j), F = FELDER[FI[f]];
+  openDlg(`${r.n}: Rangliste ${j || 'seit Beginn'}`, `<p class="muted">${L.length > RANG_MAX ? `Die ersten ${RANG_MAX} von ${fmtN(L.length)} Tagen` : `${fmtN(L.length)} Tage`}, ${r.art === 'min' ? 'tiefster' : 'höchster'} Wert zuerst. Gleiche Werte haben den gleichen Rang. Datum anklicken = Tag ansehen und korrigieren.</p>
+    <table class="dtab rang"><thead><tr><th class="n">Rang</th><th>Datum</th><th class="n">${esc(F.u || 'Wert')}</th></tr></thead><tbody>${L.slice(0, RANG_MAX).map(x => `<tr><td class="n">${x.rang}.</td><td><button type="button" class="link" data-act="korr" data-id="${x.t}">${fmtDate(x.t)}</button>${pruefChip(x.t)}</td><td class="n"><b class="${QK[T.q.get(x.t)[FI[f]]] || ''}">${fw(f, x.v)}</b></td></tr>`).join('')}</tbody></table>`,
+  '<span class="spacer"></span><button type="button" class="btn" data-act="dlgClose">Schliessen</button>');
+  $('#dlgForm .db').scrollTop = 0;
+}
 function rekordeHtml(T, j) {
-  const H = Calc.hinweise(), zelle = (r, x) => x.t ? `<td class="n"><b class="${QK[T.q.get(x.t)[FI[r.f]]] || ''}">${fw(r.f, x.v)}</b> ${esc(FELDER[FI[r.f]].u)}<div class="nr"><button class="link" data-act="korr" data-id="${x.t}" title="Tageswerte ansehen und korrigieren">${fmtDate(x.t)}</button>${x.n > 1 ? ` (${fmtN(x.n)} Tage)` : ''}${H.has(x.t) && !Store.get('korrekturen', x.t)?.ok ? ' ' + chip('prüfen', 'warn') : ''}</div></td>` : '<td class="n">–</td>';
-  return `<div class="panel"><h2>Höchstwerte seit Beginn der Aufzeichnung (${fmtDate(T.erster)})</h2><p>Grundlage sind die Tageswerte. Datum anklicken = Tag ansehen und Messfehler korrigieren. Bei mehreren Tagen mit dem gleichen Wert steht der erste.</p>
-    <div class="tw"><table class="dtab rek"><thead><tr><th>Messgrösse</th><th class="n">Seit Beginn</th><th class="n">${j}</th></tr></thead><tbody>${rekorde(T, j).map(r => `<tr><td>${esc(r.n)}</td>${zelle(r, r.alle)}${zelle(r, r.jahr)}</tr>`).join('')}</tbody></table></div></div>`;
+  const zelle = (r, x, jahr) => x.t ? `<td class="n"><button class="link rw" data-act="rang" data-id="${r.f}" data-v="${jahr}" title="Rangliste öffnen"><b class="${QK[T.q.get(x.t)[FI[r.f]]] || ''}">${fw(r.f, x.v)}</b> ${esc(FELDER[FI[r.f]].u)}</button><div class="nr"><button class="link" data-act="korr" data-id="${x.t}" title="Tageswerte ansehen und korrigieren">${fmtDate(x.t)}</button>${x.n > 1 ? ` (${fmtN(x.n)} Tage)` : ''}${pruefChip(x.t)}</div></td>` : '<td class="n">–</td>';
+  return `<div class="panel"><h2>Höchstwerte seit Beginn der Aufzeichnung (${fmtDate(T.erster)})</h2><p>Grundlage sind die Tageswerte. Wert anklicken = Rangliste der Tage. Datum anklicken = Tag ansehen und Messfehler korrigieren. Bei mehreren Tagen mit dem gleichen Wert steht der erste.</p>
+    <div class="tw"><table class="dtab rek"><thead><tr><th>Messgrösse</th><th class="n">Seit Beginn</th><th class="n">${j}</th></tr></thead><tbody>${rekorde(T, j).map(r => `<tr><td>${esc(r.n)}</td>${zelle(r, r.alle, 0)}${zelle(r, r.jahr, j)}</tr>`).join('')}</tbody></table></div></div>`;
 }
 function viewUebersicht() {
   const T = Calc.T(); if (!T.tage.length) return { tb: '<h1>Übersicht</h1>', html: leer() };
@@ -452,6 +462,7 @@ document.addEventListener('click', async ev => {
     case 'tfilter': App.f.tFilter = v; App.saveUi(); if (App.view !== 'tage') App.go('tage'); else App.render(); break;
     case 'mon': { let m = +App.f.tMon + +v, j = +App.f.tJahr; if (m < 1) { m = 12; j--; } if (m > 12) { m = 1; j++; } App.f.tMon = m; App.f.tJahr = j; App.saveUi(); App.render(); break; }
     case 'korr': korrDlg(id); break;
+    case 'rang': rangDlg(id, +v); break;
     case 'korrNeu': { const t = await neuerTag(); if (t) korrDlg(t); break; }
     case 'korrDel': if (await frage(`Korrektur vom ${fmtDate(id)} aufheben? Danach gilt wieder der Wert aus Meteoplug.`, { ok: 'Ja, aufheben', gefahr: true })) { Store.remove('korrekturen', id, { silent: true }); closeDlg(); } break;
     case 'tag': { const t = +v ? tagPlus(App.f.spTag || heuteIso(), +v) : heuteIso(); App.f.spTag = t; App.saveUi(); App.render(); break; }

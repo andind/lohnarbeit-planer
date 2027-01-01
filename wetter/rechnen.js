@@ -154,6 +154,13 @@ function rekorde(T, j) {
   const mit = (r, filt) => { const e = extrem(T, r.f, r.art || 'max', filt); return { ...e, n: e.t ? T.tage.filter(t => filt(t) && wert(T, t, r.f) === e.v).length : 0 }; };
   return REKORDE.map(r => ({ ...r, alle: mit(r, () => true), jahr: mit(r, t => +t.slice(0, 4) === j) })).filter(r => r.alle.t);
 }
+// Rangliste der Tage zu einer Messgrösse aus REKORDE (j = Jahr, 0 = ganze Aufzeichnung); gleiche Werte = gleicher Rang, älterer Tag zuerst
+function rangliste(T, r, j = 0) {
+  const L = T.tage.filter(t => (!j || +t.slice(0, 4) === j) && zahl(wert(T, t, r.f))).map(t => ({ t, v: wert(T, t, r.f) }));
+  L.sort((a, b) => (r.art === 'min' ? a.v - b.v : b.v - a.v) || (a.t < b.t ? -1 : 1));
+  L.forEach((x, i) => { x.rang = i && L[i - 1].v === x.v ? L[i - 1].rang : i + 1; });
+  return L;
+}
 // Jahreskennzahlen
 function jahresWerte(T, c, j, bisTdj = 366) {
   const filt = t => +t.slice(0, 4) === j && tagImJahr(t) <= bisTdj;
