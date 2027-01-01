@@ -46,6 +46,14 @@ pruefe('Jahreskennzahlen (Mittel, Extreme mit Datum, Schwellentage, Trockenperio
   const J5 = U.get('jahresWerte')(T, c, 2025);
   gleich([J5.eis, J5.frost], [1, 2]);
 });
+pruefe('Höchstwerte der ganzen Aufzeichnung und des Jahres (erster Tag, Anzahl Tage, leere Messgrössen fehlen)', () => {
+  const U = ladeWetter(), R = Object.fromEntries(U.get('rekorde')(reihe(U), 2025).map(r => [r.f, r]));
+  gleich(Object.keys(R), ['tMax', 'tMin', 'tMit', 'regen']);
+  gleich([R.tMax.alle, R.tMax.jahr], [{ v: 31, t: '2024-01-05', n: 1 }, { v: 2, t: '2025-01-02', n: 1 }]);
+  gleich([R.tMin.alle, R.regen.alle], [{ v: -4, t: '2025-01-01', n: 1 }, { v: 10, t: '2025-01-02', n: 1 }]); // tiefster Wert bzw. nassester Tag
+  const T = U.get('tageBauen')({ mp: { '2024-05-01': W({ feuchte: 100 }), '2024-05-02': W({ feuchte: 90 }), '2024-05-03': W({ feuchte: 100 }) } }, null, [{ id: '2024-05-01', w: { feuchte: '-' } }], U.get('CFG_VORGABE'));
+  gleich(U.get('rekorde')(T, 2025).map(r => [r.f, r.alle, r.jahr]), [['feuchte', { v: 100, t: '2024-05-03', n: 1 }, { v: null, t: null, n: 0 }]]); // ungültiger Wert zählt nicht
+});
 pruefe('Monatstabelle und Mittel der Referenzjahre', () => {
   const U = ladeWetter(), T = reihe(U), c = Object.assign({}, U.get('CFG_VORGABE'), { refVon: 2024, refBis: 2025 }), M = U.get('monatsTabelle')(T, U.get('PI').regen, c);
   ungefaehr(M[2024][1], 4.3); ungefaehr(M[2024][2], 3); ungefaehr(M[2025][1], 10); ungefaehr(M[2025][2], 5);

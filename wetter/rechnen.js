@@ -142,6 +142,18 @@ function extrem(T, f, art, filt) {
   for (const t of T.tage) { if (!filt(t)) continue; const v = wert(T, t, f); if (!zahl(v)) continue; if (best == null || (art === 'max' ? v > best : v < best)) { best = v; tag = t; } }
   return { v: best, t: tag };
 }
+// Höchstwerte der ganzen Aufzeichnung (bei Temperatur Min und Blatttemperatur der tiefste Wert); Grundlage sind die Tageswerte
+const REKORDE = [
+  { n: 'Höchsttemperatur', f: 'tMax' }, { n: 'Tiefsttemperatur', f: 'tMin', art: 'min' }, { n: 'Wärmster Tag (Ø)', f: 'tMit' },
+  { n: 'Nassester Tag', f: 'regen' }, { n: 'Stärkste Regenrate', f: 'regenRate' }, { n: 'Windspitze', f: 'windMax' }, { n: 'Windigster Tag (Ø)', f: 'windMit' },
+  { n: 'Sonneneinstrahlung (Ø des Tages)', f: 'sonne' }, { n: 'Bodentemperatur (Ø des Tages)', f: 'boden' }, { n: 'Saugspannung (Ø des Tages)', f: 'saug' }, { n: 'Luftdruck (Ø des Tages)', f: 'druck' },
+  { n: 'Luftfeuchtigkeit (Ø des Tages)', f: 'feuchte' }, { n: 'Blattfeuchte (Ø des Tages)', f: 'blattFeuchte' }, { n: 'Tiefste Blatttemperatur', f: 'blattMin', art: 'min' }
+];
+// je Messgrösse Wert, erster Tag und Anzahl Tage mit diesem Wert: alle = ganze Aufzeichnung, jahr = Jahr j; Messgrössen ohne Werte fehlen
+function rekorde(T, j) {
+  const mit = (r, filt) => { const e = extrem(T, r.f, r.art || 'max', filt); return { ...e, n: e.t ? T.tage.filter(t => filt(t) && wert(T, t, r.f) === e.v).length : 0 }; };
+  return REKORDE.map(r => ({ ...r, alle: mit(r, () => true), jahr: mit(r, t => +t.slice(0, 4) === j) })).filter(r => r.alle.t);
+}
 // Jahreskennzahlen
 function jahresWerte(T, c, j, bisTdj = 366) {
   const filt = t => +t.slice(0, 4) === j && tagImJahr(t) <= bisTdj;
