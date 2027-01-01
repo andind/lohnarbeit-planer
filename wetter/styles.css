@@ -241,3 +241,4 @@ span.qk, span.qw, span.qx { padding: 0 4px; border-radius: 4px; }
 .warn { color: var(--warn); }
 .empty .link { font-size: inherit; }
 @media (max-width: 599px) { .dtab.rek .n { white-space: normal; } .dtab.rek .n b, .dtab.rek .link { white-space: nowrap; } .dtab.rek td, .dtab.rek th { padding-left: 4px; padding-right: 4px; } }
+.link.rw { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; }

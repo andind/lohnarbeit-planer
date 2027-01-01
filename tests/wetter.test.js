@@ -54,6 +54,12 @@ pruefe('Höchstwerte der ganzen Aufzeichnung und des Jahres (erster Tag, Anzahl 
   const T = U.get('tageBauen')({ mp: { '2024-05-01': W({ feuchte: 100 }), '2024-05-02': W({ feuchte: 90 }), '2024-05-03': W({ feuchte: 100 }) } }, null, [{ id: '2024-05-01', w: { feuchte: '-' } }], U.get('CFG_VORGABE'));
   gleich(U.get('rekorde')(T, 2025).map(r => [r.f, r.alle, r.jahr]), [['feuchte', { v: 100, t: '2024-05-03', n: 1 }, { v: null, t: null, n: 0 }]]); // ungültiger Wert zählt nicht
 });
+pruefe('Rangliste: höchster bzw. tiefster Wert zuerst, gleiche Werte gleicher Rang, nur gewähltes Jahr', () => {
+  const U = ladeWetter(), T = reihe(U), L = (f, j, art) => U.get('rangliste')(T, { f, art }, j).map(x => [x.rang, x.t, x.v]);
+  gleich(L('tMit', 0).slice(0, 5), [[1, '2024-01-03', 5], [2, '2024-01-05', 4], [3, '2024-01-02', 3], [4, '2024-01-04', 2], [5, '2024-01-01', 1]]);
+  gleich(L('tMit', 0).slice(5), [[5, '2025-01-03', 1], [7, '2025-01-02', 0], [8, '2025-01-01', -1]]); // zweimal 1 °C = zweimal Rang 5, dann 7
+  gleich(L('tMin', 2025, 'min'), [[1, '2025-01-01', -4], [2, '2025-01-02', -3], [3, '2025-01-03', 1]]);
+});
 pruefe('Monatstabelle und Mittel der Referenzjahre', () => {
   const U = ladeWetter(), T = reihe(U), c = Object.assign({}, U.get('CFG_VORGABE'), { refVon: 2024, refBis: 2025 }), M = U.get('monatsTabelle')(T, U.get('PI').regen, c);
   ungefaehr(M[2024][1], 4.3); ungefaehr(M[2024][2], 3); ungefaehr(M[2025][1], 10); ungefaehr(M[2025][2], 5);
